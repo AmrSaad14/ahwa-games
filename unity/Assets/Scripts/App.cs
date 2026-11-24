@@ -68,10 +68,28 @@ public class App : MonoBehaviour
     public static void Still(string name)
     {
         if (I == null) return;
+        if (Loc.En) ArabicCheck(name);
         if (I.frame < RecordFps * 330) stills.Add((I.frame, name));
         else ScreenCapture.CaptureScreenshot(Path.Combine(ShotDir, name));
     }
     int frame; bool recordOn = true;
+
+    /// Test runs: in English, every piece of text on screen that is still in Arabic goes to the log ("[ar-in-en]"),
+    /// with where it is, so nothing is missed (players' own names aside).
+    public static void ArabicCheck(string where)
+    {
+        foreach (var t in FindObjectsByType<Text>(FindObjectsSortMode.None))
+            if (t.isActiveAndEnabled && HasArabic(t.text)) Debug.Log("[ar-in-en] " + where + " | " + PathOf(t.transform) + " | " + t.text.Replace("\n", " "));
+        foreach (var m in FindObjectsByType<TextMesh>(FindObjectsSortMode.None))
+            if (m.gameObject.activeInHierarchy && HasArabic(m.text)) Debug.Log("[ar-in-en] " + where + " | " + PathOf(m.transform) + " | " + m.text);
+    }
+    static bool HasArabic(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return false;
+        foreach (char c in s) if ((c >= '\u0600' && c <= '\u06FF') || (c >= '\uFB50' && c <= '\uFEFC')) return true;
+        return false;
+    }
+    static string PathOf(Transform t) { var p = t.name; for (var q = t.parent; q != null && p.Length < 120; q = q.parent) p = q.name + "/" + p; return p; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -1295,10 +1313,28 @@ public class App : MonoBehaviour
             menus.OpenShop(1); yield return new WaitForSeconds(0.8f); Still("m9-shop-en.png");
             menus.OpenHowTo(0); yield return new WaitForSeconds(0.8f); Still("m10-howto-en.png");
             menus.OpenSettings(); yield return new WaitForSeconds(0.8f); Still("m11-settings-en.png"); menus.OpenSupport(); yield return new WaitForSeconds(0.8f); Still("m12-support-en.png");
+            // every other panel in English, looked over for Arabic left behind (the log, no pictures)
+            menus.OpenRewards(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-rewards");
+            menus.OpenDaily(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-daily");
+            menus.OpenMissions(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-missions");
+            menus.OpenSeason(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-season");
+            menus.OpenFriends(); yield return new WaitForSeconds(1f); ArabicCheck("en-friends");
+            menus.OpenTourney(); yield return new WaitForSeconds(1f); ArabicCheck("en-tourney");
+            menus.OpenWheel(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-wheel");
+            menus.OpenPrizes(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-prizes");
+            menus.OpenEvent(); yield return new WaitForSeconds(0.7f); ArabicCheck("en-event");
+            for (int lt = 0; lt < 4; lt++) { menus.OpenLeaders(lt); yield return new WaitForSeconds(1.2f); ArabicCheck("en-leaders-" + lt); }
+            for (int ct = 0; ct < 7; ct++) { menus.OpenCollection(ct); yield return new WaitForSeconds(0.5f); ArabicCheck("en-collection-" + ct); }
+            for (int sg = 0; sg < 3; sg++) for (int st = 0; st < 7; st++) { menus.ShopGame = sg; menus.OpenShop(st); yield return new WaitForSeconds(0.4f); ArabicCheck("en-shop-" + sg + "-" + st); }
+            menus.ShopGame = 0;
+            for (int ht = 0; ht < 5; ht++) { menus.OpenHowTo(ht); yield return new WaitForSeconds(0.4f); ArabicCheck("en-howto-" + ht); }
+            menus.OpenPreview("tawla_pharaoh"); yield return new WaitForSeconds(1f); ArabicCheck("en-preview");
+            menus.Close(); Unpick(); yield return new WaitForSeconds(1f); ArabicCheck("en-cafe"); Pick("domino"); game.HidePicker();
             menus.Close(); Loc.Set(false);
             // the café's five tables, then estimation against the computer (it runs on the server): pass or call,
             // say a number, play the cards that may be played
             game.HidePicker(); cafe.Focus(null); yield return new WaitForSeconds(2.5f); Still("e0-cafe.png");
+            Loc.Set(true);   // estimation in English: its call panel, scores and messages are looked over too
             Pick("estimation"); yield return new WaitForSeconds(2.5f); Still("e1-picker.png");
             Practice("estimation");
             t0 = Time.realtimeSinceStartup;
@@ -1333,6 +1369,7 @@ public class App : MonoBehaviour
                 Leave();
                 yield return new WaitForSeconds(1f);
             }
+            Loc.Set(false);
             recordOn = false;
             Practice("team");      // practice runs on the phone: no server needed
             t0 = Time.realtimeSinceStartup;

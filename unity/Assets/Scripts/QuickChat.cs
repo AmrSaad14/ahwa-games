@@ -83,7 +83,8 @@ public class QuickChat : MonoBehaviour
     }
 
     public static Texture2D Emoji(string k) => k.StartsWith("s_") ? Sticker(k) : Resources.Load<Texture2D>("UI/Emoji/" + k);
-    public static Texture2D Sticker(string k) => Resources.Load<Texture2D>("UI/Stickers/" + k);
+    /// A drawn sticker, with English words when the game is in English (tools/stickers/english.py makes them).
+    public static Texture2D Sticker(string k) => (Loc.En ? Resources.Load<Texture2D>("UI/Stickers/" + k + "_en") : null) ?? Resources.Load<Texture2D>("UI/Stickers/" + k);
 
     void Toggle() { Sfx.Tap(); if (stickers != null) stickers.gameObject.SetActive(false); panel.gameObject.SetActive(!panel.gameObject.activeSelf); }
     void ToggleStickers() { Sfx.Tap(); panel.gameObject.SetActive(false); stickers.gameObject.SetActive(!stickers.gameObject.activeSelf); }
