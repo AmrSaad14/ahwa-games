@@ -246,7 +246,7 @@ public class Tables : ITawla
     public int[] Rolled => rolled;
     public int OpponentBar => 0;
 
-    bool SameWay => v != "mahbousa";
+    bool SameWay => v == "gulbahar";   // محبوسة and ٣١: face to face, toward each other (as عادة)
     public int PointOf(int p, int r) => p == 0 ? r - 1 : SameWay ? (r - 1 + 12) % 24 : 24 - r;
     public int PathOf(int p, int pt) => p == 0 ? pt + 1 : SameWay ? ((pt - 12 + 24) % 24) + 1 : 24 - pt;
 

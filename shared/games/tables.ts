@@ -4,15 +4,16 @@
 // Board points are numbered 0..23 the same way as in tawla.ts, so the same 3D board draws all of them.
 // Each player walks a path of 24 points: path index 24 is where all 15 checkers start, 1 is the last point,
 // and 0 means borne off. Player 0 always starts on point 23 and finishes on points 0..5.
-//   محبوسة: players move toward each other (player 1 starts on point 0 and finishes on 18..23).
-//   ٣١ and جلبهار: both move the same way round the board, starting in diagonally opposite corners
+//   محبوسة and ٣١: players face each other and move toward each other, as in عادة
+//   (player 1 starts on point 0 and finishes on 18..23).
+//   جلبهار: both move the same way round the board, starting in diagonally opposite corners
 //   (player 1 starts on point 11 and finishes on 12..17).
 //
 // محبوسة: landing on a lone opposing checker traps (pins) it under yours until you move away;
 //   a point with two or more opposing checkers, or an opposing checker that is itself trapping, is closed.
 //   Trapping the opponent's last checker on their starting point («الأم», the mother) wins a double game.
-// ٣١: one checker holds a point; before moving a second checker off the start, the first one must get past
-//   the opponent's starting point; you may not build a wall of six points in a row in front of the opponent.
+// ٣١: one checker holds a point; before moving a second checker off the start, the first one must get half way
+//   round (past the 12th point of its path, onto the opponent's side); you may not build a wall of six points in a row in front of the opponent.
 //   The winner scores one point per opposing checker still on the board; the set is played to 31.
 // جلبهار: one checker holds a point; after each player's first three rolls a double is played four times,
 //   then each higher number four times up to six (3-3: four 3s, four 4s, four 5s, four 6s). When the player
@@ -41,7 +42,7 @@ export interface TablesState {
 
 export interface Step { from: number; to: number; die: number }
 
-const same = (v: TablesVariant) => v !== 'mahbousa';
+const same = (v: TablesVariant) => v === 'gulbahar';
 /** Board point of a player's path index (1..24). */
 export function pointOf(v: TablesVariant, p: 0 | 1, r: number) {
   if (p === 0) return r - 1;
@@ -73,7 +74,7 @@ function allHome(s: TablesState, p: 0 | 1) {
   return true;
 }
 
-/** ٣١: the first checker must get past the opponent's start before a second leaves the start. */
+/** ٣١: the first checker must get half way round (onto the opponent's side) before a second leaves the start. */
 function postilionBlocks(s: TablesState, p: 0 | 1, fromR: number) {
   if (s.v !== 'tawla31' || fromR !== 24) return false;
   let out = 0, passed = false;

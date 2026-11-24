@@ -228,21 +228,21 @@ test('محبوسة: two checkers close a point, and a mars counts double', () =>
   assert.deepEqual(V.winner(end), { winner: 0, points: 2, kind: 'mars' });
 });
 
-test('٣١: both race the same way from diagonal corners; one checker holds a point', () => {
+test('٣١: players start face to face and move toward each other; one checker holds a point', () => {
   const s = V.startPosition('tawla31', 0);
-  assert.equal(s.c[0][23], 15); assert.equal(s.c[1][11], 15, 'player 1 starts in the diagonally opposite corner');
-  assert.equal(V.pointOf('tawla31', 1, 1), 12, 'player 1 finishes on points 12..17');
-  s.c[1][11] = 14; s.c[1][20] = 1;   // a single opposing checker on 20
+  assert.equal(s.c[0][23], 15); assert.equal(s.c[1][0], 15, 'player 1 starts facing player 0, as in mahbousa');
+  assert.equal(V.pointOf('tawla31', 1, 1), 23, 'player 1 finishes on points 18..23');
+  s.c[1][0] = 14; s.c[1][20] = 1;   // a single opposing checker on 20
   const r = { ...s, rolled: [3, 1] as [number, number], dice: [3, 1] };
   assert.ok(!V.nextSteps(r).some(st => st.to === 20), 'a single opposing checker blocks the point');
 });
 
-test('٣١: the first checker must pass the opponent start before a second one leaves', () => {
+test('٣١: the first checker must get half way round before a second one leaves', () => {
   const s = V.startPosition('tawla31', 0);
-  s.c[0][23] = 14; s.c[0][18] = 1;   // one runner out, still before the opponent start (point 11)
+  s.c[0][23] = 14; s.c[0][18] = 1;   // one runner out, still on its own side
   const r = { ...s, rolled: [2, 1] as [number, number], dice: [2, 1] };
   assert.ok(V.nextSteps(r).every(st => st.from === 18), 'only the runner may move');
-  s.c[0][18] = 0; s.c[0][9] = 1;     // runner past point 11
+  s.c[0][18] = 0; s.c[0][9] = 1;     // runner past half way
   const r2 = { ...s, rolled: [2, 1] as [number, number], dice: [2, 1] };
   assert.ok(V.nextSteps(r2).some(st => st.from === 23), 'now others may leave the start');
 });
