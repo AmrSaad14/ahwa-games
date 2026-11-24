@@ -29,7 +29,7 @@ public class EstimationTable : MonoBehaviour
     static readonly Color Dim = new Color(0.35f, 0.3f, 0.25f, 0.6f);
     static int TrumpRank(int suit) => suit == SANS ? 4 : 3 - suit;
     static bool Beats(int n, int suit, int bid, int cur) => n > bid || (n == bid && cur >= 0 && TrumpRank(suit) > TrumpRank(cur));
-    static string Sym(int suit) => suit >= 0 && suit <= SANS ? TrumpSym[suit] : "";
+    static string Sym(int suit) => suit == SANS ? Loc.T(TrumpSym[SANS]) : suit >= 0 && suit < SANS ? TrumpSym[suit] : "";   // صن in the player's language ("No trump")
     static Color SymColor(int suit) => suit == SANS ? Ui.Ink : CardArt.SuitColor(suit);
 
     public void Init(App a)
