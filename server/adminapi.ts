@@ -118,6 +118,7 @@ export function adminApi(ctx: AdminCtx) {
         case 'ban': case 'unban': store.adminBan(id, a === 'ban', String(b.reason || '')); log(req, a, id, { reason: b.reason }); hub.adminChanged(id); return { ok: true };
         case 'mute': store.mute(id, Date.now() + Math.max(1, Math.min(24 * 30, Number(b.hours) || 24)) * 3_600_000); log(req, 'mute', id, { hours: b.hours }); hub.adminChanged(id); return { ok: true };
         case 'unmute': store.adminUnmute(id); log(req, 'unmute', id); hub.adminChanged(id); return { ok: true };
+        case 'photo': store.removeOwnPhoto(id); log(req, 'remove picture', id); hub.adminChanged(id); return { ok: true };
         case 'rename': {
           const name = String(b.name || '').trim(); if (name.length < 2) fail(400, 'bad_name');
           store.adminRename(id, name); log(req, 'rename', id, { from: u.name, to: name }); hub.adminChanged(id); return { ok: true };

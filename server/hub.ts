@@ -58,6 +58,8 @@ export interface HubOptions {
   pushOn?: () => boolean;
   /** How long a player who dropped out has to come back before the computer plays for them (default 30 s). */
   graceMs?: number;
+  /** This server's https address (players' own pictures are served from it). */
+  publicUrl?: string;
   /** The live settings from the dashboard (prizes, maintenance, notice, how play runs). */
   settings?: Settings;
   titles?: Titles;
@@ -72,7 +74,7 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 /** Everything live on the server: who is connected, the matchmaking queues and every table. */
 /** A real account: signed in with Google, Apple, a phone number, Play Games or an e-mail and password. */
 /** The games' names in notifications. */
-const GAME_NAMES: Record<string, { ar: string; en: string }> = { domino: { ar: 'دومينو', en: 'dominoes' }, tawla: { ar: 'طاولة', en: 'tawla' }, chess: { ar: 'شطرنج', en: 'chess' }, ludo: { ar: 'لودو', en: 'ludo' }, estimation: { ar: 'استيميشن', en: 'estimation' } };
+const GAME_NAMES: Record<string, { ar: string; en: string }> = { domino: { ar: 'دومينو', en: 'dominoes' }, tawla: { ar: 'طاولة', en: 'backgammon' }, chess: { ar: 'شطرنج', en: 'chess' }, ludo: { ar: 'لودو', en: 'ludo' }, estimation: { ar: 'استيميشن', en: 'estimation' } };
 export const isSignedIn = (u: UserRow) => !!(u.google_sub || u.apple_sub || u.phone || u.pg_id || u.email);
 
 export class Hub {
@@ -97,6 +99,7 @@ export class Hub {
   private buyLimiter = new Limiter(20, 60_000);
   private reportLimiter = new Limiter(10, 60 * 60_000);
   private friendLimiter = new Limiter(30, 60 * 60_000);
+  private photoLimiter = new Limiter(6, 24 * 60 * 60_000);   // own pictures: a few a day
   private inviteLimiter = new Limiter(20, 60_000);
   private startedAt = Date.now();
   /** Invitations sent to offline friends as a notification: shown when they open the game (for 15 minutes). */
@@ -368,6 +371,19 @@ export class Hub {
         if (table && table.phase === 'lobby') table.join(this.player(uid, gameOf(table.mode)));
         return this.sendUser(uid);
       }
+      case 'photo': {
+        // a picture from the phone: the app sends a small square JPEG (it re-draws the picture, so no hidden
+        // details like the place it was taken come along); checked here before anyone else can see it
+        if (m.remove) { this.store.removeOwnPhoto(uid); return this.sendUser(uid); }
+        if (!isSignedIn(this.store.get(uid)!)) return err('photo_sign_in');   // guests: their character's face
+        if (!this.photoLimiter.allow(uid)) return err('slow_down');
+        if (this.store.mutedUntil(uid) > Date.now()) return err('chat_muted');
+        const b64 = typeof m.jpeg === 'string' ? m.jpeg : '';
+        const jpeg = b64.length <= 44_000 && /^[A-Za-z0-9+/=]+$/.test(b64) ? Buffer.from(b64, 'base64') : null;
+        if (!jpeg || jpeg.length < 500 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) return err('bad_photo');
+        this.store.setOwnPhoto(uid, jpeg, this.opts.publicUrl ?? '');
+        return this.sendUser(uid);
+      }
       case 'register': {
         if (!this.authLimiter.allow(s.conn.ip)) return err('slow_down');
         const email = String(m.email || '').trim().toLowerCase(), pw = String(m.pw || '');
@@ -487,7 +503,8 @@ export class Hub {
         if (to) return to.conn.send(msg);
         this.pendingInvites.set(id, { msg, code: room.code!, from: uid, at: Date.now() });
         const g = GAME_NAMES[gameOf(room.mode)] ?? { ar: '', en: 'game' };
-        this.opts.push?.([id], [`${me.name} بيدعوك تلعب 🎲`, `${me.name} فاتح ترابيزة ${g.ar} ومستنيك. ادخل العب`], [`${me.name} invited you to play 🎲`, `${me.name} opened a ${g.en} table and is waiting for you`]);
+        const En = g.en.charAt(0).toUpperCase() + g.en.slice(1);
+        this.opts.push?.([id], [`${me.name} بيدعوك لماتش ${g.ar} 🎲`, `ادخل دلوقتي، ${me.name} مستنيك على الترابيزة`], [`${me.name} invited you to a ${En} match 🎲`, `Tap to join, ${me.name} is waiting at the table`]);
         return s.conn.send({ t: 'invitePushed', name: this.store.get(id)?.name ?? '' });
       }
       case 'logout': {
@@ -921,7 +938,8 @@ export class Hub {
         // three different players reporting someone in a day switch their chat off for a day
         if (this.store.reporters(about.uid, Date.now() - 86_400_000) >= 3 && this.store.mutedUntil(about.uid) < Date.now()) {
           this.store.mute(about.uid, Date.now() + 86_400_000);
-          console.log('[report] chat muted for a day:', publicId(about.uid));
+          this.store.removeOwnPhoto(about.uid);   // and their own picture comes down (it may be what was reported)
+          console.log('[report] chat muted for a day, own picture removed:', publicId(about.uid));
           for (const t of this.tables.values()) if (t.seatOf(about.uid) >= 0) { const st = t.seats[t.seatOf(about.uid)]; if (st) st.muted = true; t.refresh(); }
           this.sendUser(about.uid);
         }

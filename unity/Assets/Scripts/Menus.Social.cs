@@ -90,6 +90,13 @@ public partial class Menus
         var frame = Ui.Box(side, "Frame", new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.85f)).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 154), new Vector2(0, -2));
         var face = Ui.Picture(frame, "Face", Face(ch)); face.rectTransform.Fill(3);
         Photo.Into(face, c0?.Str("photo"));
+        // your own card: a picture from your phone (or back to your character)
+        if (c0 != null && c0.Bool("me"))
+        {
+            bool own = (c0.Str("photo") ?? "").Contains("/photo/");
+            var cam = Ui.Button(frame, "تغيير الصورة", new Color(0, 0, 0, 0.6f), Ui.GoldLight, 11, () => { Sfx.Tap(); AskPhoto(own); });
+            ((RectTransform)cam.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(112, 24), new Vector2(0, 4));
+        }
         if (c0 != null)
         {
             var dot = Ui.Picture(frame, "Online", GameUi.Disc.texture);
@@ -173,7 +180,8 @@ public partial class Menus
         }
         if (c0.Bool("me"))
         {
-            buttons.Add(("شارك كودك", Ui.Gold, Ui.Ink, () => ShareInvite()));
+            var mine = c0;
+            buttons.Add(("شارك كارتك", Ui.Gold, Ui.Ink, () => StatusCard.Share(mine)));
             if (app.SignedIn) buttons.Add(("تسجيل الخروج", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => AskLogout()));
             buttons.Add(("امسح حسابي", new Color32(0x8a, 0x22, 0x1c, 0xff), Color.white, () => AskDelete()));
         }
@@ -304,8 +312,7 @@ public partial class Menus
                 var go = Ui.Button(row, "ادعيه يلعب", on ? Ui.Gold : new Color(1, 1, 1, 0.12f), on ? Ui.Ink : Ui.GoldLight, 13, () =>
                 {
                     Sfx.Tap();
-                    app.InviteFriend(id);
-                    Close();
+                    AskInviteGame(id, name, on);
                 });
                 At((RectTransform)go.transform, 450, 126, 32);
                 // in a game now: watch it
@@ -315,6 +322,48 @@ public partial class Menus
                     At((RectTransform)w.transform, 340, 100, 32);
                 }
             }
+        }
+    }
+
+    /// Your picture: one from your phone (Android's photo picker), or back to your character's face.
+    void AskPhoto(bool own)
+    {
+        if (!app.SignedIn) { AskSignIn(null, false, "سجّل دخولك الأول عشان تحط صورتك"); return; }
+        Panel(Loc.T("صورتك"), out var body, new Vector2(420, own ? 230 : 180));
+        refreshOpen = null;
+        var t = Ui.Label(body, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter);
+        t.Set(Loc.T("اللاعيبة كلهم هيشوفوها. الصور المسيئة بتتشال والحساب ممكن يتقفل"));
+        t.horizontalOverflow = HorizontalWrapMode.Wrap; t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(380, 40), new Vector2(0, -2));
+        var pick = Ui.Button(body, "اختار صورة من موبايلك", Ui.Gold, Ui.Ink, 16, () => { Sfx.Tap(); Close(); Growth.PickPhoto(); });
+        ((RectTransform)pick.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, -54));
+        if (own)
+        {
+            var rm = Ui.Button(body, "ارجع لصورة شخصيتك", new Color(1, 1, 1, 0.12f), Ui.GoldLight, 15, () =>
+            {
+                Sfx.Tap(); Close();
+                app.Send(new Dictionary<string, object> { ["t"] = "photo", ["remove"] = true });
+            });
+            ((RectTransform)rm.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 42), new Vector2(0, -110));
+        }
+    }
+
+    /// Which game to invite a friend to: the five games, the one you play most first. Offline friends get it
+    /// as a notification on their phone ("Amr invited you to a Ludo match").
+    void AskInviteGame(string id, string name, bool online)
+    {
+        Panel(Loc.En ? "Invite " + name + " to…" : Loc.T("ادعي") + " " + name + " " + Loc.T("يلعب…"), out var body, new Vector2(470, 250));
+        refreshOpen = null;
+        var hint = Ui.Label(body, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter);
+        hint.Set(Loc.T(online ? "هيوصله طلب الدعوة دلوقتي" : "مش متصل دلوقتي: هيوصله إشعار على موبايله، والترابيزة تستناه ربع ساعة"));
+        hint.horizontalOverflow = HorizontalWrapMode.Wrap; hint.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(430, 36), new Vector2(0, -2));
+        var games = new List<string> { "domino", "tawla", "chess", "ludo", "estimation" };
+        games.Remove(App.LastGame); games.Insert(0, App.LastGame);
+        for (int i = 0; i < games.Count; i++)
+        {
+            string g = games[i];
+            var b = Ui.Button(body, App.GameName(g), i == 0 ? Ui.Gold : new Color(1, 1, 1, 0.12f), i == 0 ? Ui.Ink : Ui.GoldLight, 14, () => { Sfx.Tap(); Close(); app.InviteFriend(id, g); });
+            int col = i % 3, rowN = i / 3;
+            ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(136, 46), new Vector2((Loc.En ? 1 : -1) * (col - 1) * 146, -52 - rowN * 56));
         }
     }
 
@@ -337,13 +386,15 @@ public partial class Menus
         string code = m.Str("code"), mode = m.Str("mode");
         string game = Modes.GameOf(mode);
         Sfx.Chime(); Sfx.Buzz();
-        if (app.view != null && !app.Practicing) { app.Toast(from.Str("name") + " " + Loc.T("بيدعوك تلعب") + " " + Loc.T(App.GameName(game))); return; }
+        // "Amr invited you to a Ludo match" ("عمرو بيدعوك لماتش لودو")
+        string line = Loc.En ? from.Str("name") + " invited you to a " + Loc.T(App.GameName(game)) + " match" : from.Str("name") + " بيدعوك لماتش " + App.GameName(game);
+        if (app.view != null && !app.Practicing) { app.Toast(line); return; }
         Panel(Loc.T("دعوة للعب"), out var body, new Vector2(460, 250));
         refreshOpen = null;
         var face = Ui.Picture(body, "Face", Face((int)from.Num("ch")));
         face.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(72, 90), new Vector2(0, 0));
         Photo.Into(face, from.Str("photo"));
-        Ui.Label(body, from.Str("name") + " " + Loc.T("بيدعوك تلعب") + " " + Loc.T(App.GameName(game)), 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform
+        Ui.Label(body, line, 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform
             .Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(420, 28), new Vector2(0, -96));
         if (!string.IsNullOrEmpty(m.Str("group")))
         {

@@ -231,6 +231,8 @@ export type C2S =
   /** A new player enters the friend code of who invited them. */
   | { t: 'referral'; code: string }
   | { t: 'profile'; name?: string; ch?: number }
+  /** Your own picture from your phone: a small square JPEG (base64), or remove: true to go back to your character. */
+  | { t: 'photo'; jpeg?: string; remove?: boolean }
   | { t: 'register'; email: string; pw: string }
   | { t: 'login'; email: string; pw: string }
   | { t: 'logout' }

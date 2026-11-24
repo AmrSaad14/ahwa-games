@@ -40,6 +40,18 @@ public static class Growth
         return (net != null ? net.HttpBase : "https://qimma-labs.com/boardbattles") + "/i/" + (code ?? "").ToUpperInvariant();
     }
 
+    /// Android's photo picker for the player's own picture (BBPhotoPick.java: no permission to read the phone's
+    /// photos; the picture comes back to App.OnPhotoPicked).
+    public static void PickPhoto()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try { using (var c = new AndroidJavaClass("com.ahwa.extras.BBPhotoPick")) c.CallStatic("pick", Activity()); }
+        catch (System.Exception e) { Debug.LogWarning("[photo] " + e.Message); }
+#else
+        Debug.Log("[photo] the photo picker is on phones only");
+#endif
+    }
+
     /// The share sheet with a message (and a picture, when there is one).
     public static void Share(string text, string imagePath = null)
     {

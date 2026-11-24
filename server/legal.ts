@@ -29,6 +29,7 @@ export function privacyPage(c?: PrizeTerms): string {
 <li><b>Your game account:</b> a player id the app makes on first start, the name and character you choose, your coins, level, ratings, game results, skins, friends, missions and season progress.</li>
 <li><b>If you sign in:</b> with Google, your Google account id, name and e-mail; with Apple, your Apple id (and e-mail if you share it); with a mobile number, that number.</li>
 <li><b>Purchases:</b> what you bought on Google Play and its order number, to credit it once. We never see your card or payment details.</li>
+<li><b>Your picture:</b> if you put one up, the picture you choose from your phone with Android's photo picker. The app makes it a small square and saves it again, so nothing else from the file (like where or when it was taken) is sent. Other players see it on your player card, tables and leaderboards. You can take it down any time (Profile → Change picture); it's deleted with your account, and pictures other players report are taken down. The app can't see the other photos on your phone.</li>
 <li><b>Messages to support</b> and reports you send about other players, with your player id.</li>
 <li><b>Notifications:</b> your device's push token, if you allow reminders.</li>
 <li><b>Your governorate:</b> if you allow it, your phone's rough location (city-sized) is used once to find your governorate for its ranking; we keep the governorate, not the location.</li>
@@ -39,17 +40,18 @@ ${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash num
 <li><b>Google Play</b> (purchases, the install referrer for invite codes), <b>Unity Ads</b> (ads; the game is set up for children: ads are not personalised, there is no interest-based advertising or remarketing, and the app does not use your device's advertising id; Unity uses device information and approximate location from your IP address only to deliver and measure ads, see <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy">Unity's privacy policy</a>), <b>Firebase Cloud Messaging</b> (reminders).</li>
 <li><b>Google</b> and <b>Apple</b> sign-in, and an SMS provider for mobile-number codes, only when you choose them.</li></ul>
 <h2>How long</h2><p>As long as your account exists. Delete it any time: in the app, Settings → Delete my account, or on the <a href="delete-account">delete-account page</a>. Everything above is removed; purchase records the law requires us to keep are kept for that time only.</p>
-<h2>Children</h2><p>Board Battles is for players of all ages, including children, and follows Google Play's Families policy: every ad is child-appropriate and not personalised, ads can be closed, and we don't use advertising ids. We collect only what the game needs to work (above); signing in, notifications, the microphone and the governorate are all optional. ${c?.enabled ? 'Monthly cash prizes are for adults (18+) living in Egypt: a prize number must be given by someone 18 or over or by a parent. ' : ''}Coins can't be cashed out. A parent can ask us to delete a child's account at any time on the <a href="delete-account">delete-account page</a> or through Settings → Contact support.</p>
+<h2>Children</h2><p>Board Battles is for players 13 and over. Ads are not personalised, ads can be closed, and we don't use advertising ids. We collect only what the game needs to work (above); signing in, notifications, the microphone and the governorate are all optional. ${c?.enabled ? 'Monthly cash prizes are for adults (18+) living in Egypt: a prize number must be given by someone 18 or over or by a parent. ' : ''}Coins can't be cashed out. A parent can ask us to delete a child's account at any time on the <a href="delete-account">delete-account page</a> or through Settings → Contact support.</p>
 <h2>Contact</h2><p>In the app: Settings → Contact support.</p>
 <div class="ar"><h1>سياسة الخصوصية</h1>
 <h2>بنحتفظ بإيه</h2><ul><li>حسابك في اللعبة: رقم اللاعب، الاسم والشخصية، الكوينز، المستوى، النتايج، السكينز، الصحاب، المهام والموسم.</li>
 <li>لو سجلت دخول: بجوجل (رقم الحساب والاسم والإيميل)، بأبل (رقم الحساب، والإيميل لو شاركته)، أو برقم الموبايل.</li>
 <li>المشتريات من Google Play ورقم الطلب، عشان تتحسب مرة واحدة. عمرنا ما بنشوف بيانات الكارت.</li>
+<li>صورتك لو حطيت واحدة: الصورة اللي بتختارها من موبايلك. اللعبة بتصغرها وتحفظها من جديد، فمفيش أي حاجة تانية من الملف بتتبعت (زي مكان أو وقت التصوير). اللاعيبة بيشوفوها على كارتك وعلى الترابيزة وفي الترتيب. تقدر تشيلها في أي وقت، وبتتمسح مع حسابك، والصور اللي بيتبلغ عنها بتتشال. اللعبة مش بتشوف باقي صور موبايلك.</li>
 <li>رسايل الدعم والبلاغات، وتوكن الإشعارات لو سمحت بيها.</li>${c?.enabled ? '<li>لو كسبت جايزة الشهر: رقم فودافون كاش اللي بتكتبه، عشان نحولك ونحتفظ بسجل.</li>' : ''}</ul>
 <h2>مش بنحتفظ بـ</h2><ul><li>الكلام الصوتي مش بيتسجل. شات الترابيزة مش بيتخزن. مش بنبيع بياناتك.</li></ul>
 <h2>خدمات بنستخدمها</h2><ul><li>Google Play، Unity Ads للإعلانات (إعلانات مناسبة للأطفال ومش مخصصة، ومن غير معرّف الإعلانات)، Firebase للإشعارات، وتسجيل الدخول بجوجل أو أبل أو الموبايل لو اخترته.</li>
 <li>لو سمحت: موقعك التقريبي مرة واحدة عشان نعرف محافظتك (بنحتفظ بالمحافظة بس).</li></ul>
-<h2>الأطفال</h2><p>اللعبة لكل الأعمار ومتوافقة مع سياسة العائلات في Google Play. جوايز الفلوس للكبار (١٨ سنة وأكبر) أو ولي الأمر.</p>
+<h2>الأطفال</h2><p>اللعبة لسن ١٣ سنة وأكبر، والإعلانات مش مخصصة ومن غير معرّف الإعلانات. جوايز الفلوس للكبار (١٨ سنة وأكبر) أو ولي الأمر.</p>
 <h2>امسح حسابك</h2><p>من اللعبة: الإعدادات ← امسح حسابي، أو من <a href="delete-account">صفحة مسح الحساب</a>.</p></div>`);
 }
 
@@ -60,7 +62,7 @@ export function termsPage(c?: PrizeTerms): string {
 <li><b>Coins have no money value</b>: they can't be bought, sold or cashed out.</li>
 ${c?.enabled ? `<li><b>Monthly prizes:</b> each month, the player with the most points in each game's monthly leaderboard (3 points a win, 1 a game, online games against people or matchmade tables, with a minimum number of games) wins ${fmt(c.egp)} EGP by Vodafone Cash. Winners must be 18 or over, live in Egypt, be signed in (Google, Apple or mobile number) and give their Vodafone Cash number in the game within ${c.claimDays ?? 30} days. Winners are checked by hand before paying; cheating, several accounts or playing against yourself make a prize void. Playing is free: nothing needs to be bought to win. The amount and the rules can change. Google and Apple are not sponsors of the prizes and are not involved in them in any way.</li>` : ''}
 <li>Coins can't be bought. Purchases (the season pass, which unlocks skins, and the no-ads plan, a monthly subscription you can cancel any time in Google Play) are digital items for the game, sold through Google Play under its refund rules.</li>
-<li>Be decent: no cheating, no abuse in names or chat, no harassment. Players others report are muted automatically, and we may close accounts that break these rules.</li>
+<li>Be decent: no cheating, no abuse in names, pictures or chat, no harassment. Your picture must be one you're allowed to use, with nothing offensive, sexual, violent or someone else's private details. Players others report are muted automatically, and we may close accounts that break these rules.</li>
 <li>One account per player. Don't use bots or modified apps.</li>
 <li>The game is provided as it is; we do our best to keep it running but can't promise it never stops. We may change or end features and seasons.</li>
 <li>You must be 13 or over to play.</li></ul>
@@ -69,7 +71,7 @@ ${c?.enabled ? `<li><b>Monthly prizes:</b> each month, the player with the most 
 <li><b>الكوينز ملهاش قيمة فلوس</b>: مش بتتشترى ولا بتتباع ولا بتتسحب.</li>
 ${c?.enabled ? `<li><b>جوايز الشهر:</b> كل شهر، الأول في ترتيب الشهر لكل لعبة (٣ نقط للمكسب ونقطة للعب، ماتشات أونلاين، وبحد أدنى من الماتشات) بيكسب ${fmt(c.egp)} جنيه على فودافون كاش. لازم يكون عندك ١٨ سنة، ساكن في مصر، حسابك متسجل، وتكتب رقم فودافون كاش في اللعبة خلال ${c.claimDays ?? 30} يوم. بنراجع الكسبانين قبل الدفع، والغش أو أكتر من حساب بيلغي الجايزة. اللعب ببلاش ومش محتاج تشتري حاجة عشان تكسب.</li>` : ''}
 <li>الكوينز مش بتتباع. المشتريات (الموسم المميز بيفتح سكينز، واشتراك "بدون إعلانات" الشهري اللي تقدر تلغيه في أي وقت من Google Play) حاجات رقمية جوه اللعبة، بتتباع من خلال Google Play وبقواعد الاسترجاع بتاعته.</li>
-<li>خليك محترم: ممنوع الغش والشتيمة والمضايقة. اللي بيتبلغ عنه بيتكتم، وممكن نقفل الحساب اللي بيكسر القواعد.</li>
+<li>خليك محترم: ممنوع الغش والشتيمة والمضايقة، والصورة لازم تكون من حقك ومفيهاش حاجة مسيئة أو خادشة أو عنيفة أو بيانات حد تاني. اللي بيتبلغ عنه بيتكتم، وممكن نقفل الحساب اللي بيكسر القواعد.</li>
 <li>حساب واحد لكل لاعب، وممنوع البوتات والنسخ المعدلة. لازم يكون عندك ١٣ سنة أو أكتر.</li></ul></div>`);
 }
 

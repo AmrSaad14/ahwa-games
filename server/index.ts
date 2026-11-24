@@ -44,7 +44,7 @@ export function createServer(opts = config) {
     onPrize: (id, egp) => { desk.file({ uid: null, name: 'Monthly prize', contact: '', text: `Prize #${id}: ${egp} EGP to pay by Vodafone Cash. Open the dashboard → Prizes.`, app: 'prizes' }); },
     onWeeklyPrize: (uid, rank, coins) => { push.toUser(uid, ['مبروك! 🏆', `جيت المركز ${rank} الأسبوع ده وكسبت ${coins.toLocaleString('en')} كوين`], ['Congratulations! 🏆', `You finished #${rank} this week and won ${coins.toLocaleString('en')} coins`]).catch(() => {}); }, defaultCountry: opts.login.defaultCountry, adsSsv: opts.adsSsv, turnMs: opts.turnMs, dominoTurnMs: opts.dominoTurnMs, botFillMs: opts.botFillMs, nextRoundMs: opts.nextRoundMs, botDelay: opts.botDelay, lobbyAfterMatchMs: opts.lobbyAfterMatchMs, msgsPer5s: (opts as { msgsPer5s?: number }).msgsPer5s, graceMs: (opts as { graceMs?: number }).graceMs,
     stunUrls: opts.stunUrls, turnUrls: opts.turnUrls, turnSecret: opts.turnSecret, autoMoveMs: opts.autoMoveMs, chessClockMs: opts.chessClockMs,
-    guestsOnline: (opts as { guestsOnline?: boolean }).guestsOnline ?? true });
+    guestsOnline: (opts as { guestsOnline?: boolean }).guestsOnline ?? true, publicUrl: opts.login.publicUrl });
   const push = new Push(store, opts.push);
   if (settings.saved) hub.setTiming(settings.value.play.botFillSeconds * 1000, settings.value.play.turnSeconds * 1000, settings.value.play.dominoTurnSeconds * 1000);
   settings.onChange((now, before) => {
@@ -80,6 +80,14 @@ export function createServer(opts = config) {
     }
     restApi ??= api({ store, tokens, hub, support: m => desk.file(m), ip: clientIp });
     if (restApi(req, res, url)) return;
+    // players' own pictures (small JPEGs kept in the database)
+    const ph = /^\/photo\/([0-9a-f]{20})\.jpg$/.exec(url.pathname);
+    if (ph) {
+      const data = store.photoData(ph[1]);
+      if (!data) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': data.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(data);
+    }
     if (url.pathname === '/healthz') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, ...hub.stats() }));

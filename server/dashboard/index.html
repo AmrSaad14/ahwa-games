@@ -565,6 +565,7 @@ async function openPlayer(id) {
           '<button class="btn" id="bp">' + (d.season.premium ? 'Remove season premium' : 'Give season premium') + '</button><input id="psp" type="number" placeholder="Season points" value="' + d.season.sp + '"><button class="btn" id="bsp">Set SP</button></div>' +
         '<div class="row"><input id="pn" placeholder="New name" value="' + esc(u.name) + '"><button class="btn" id="bn">Rename</button>' +
           (r.muted ? '<button class="btn" id="bum">Unmute</button>' : '<button class="btn" id="bm">Mute 24 h</button>') +
+          (u.photo_own ? '<img src="' + esc(u.photo || '') + '" alt="Their picture" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><button class="btn bad" id="bph">Remove picture</button>' : '') +
           (r.banned ? '<button class="btn ok" id="bub">Unban</button>' : '<button class="btn bad" id="bb">Ban</button>') + '</div>' +
         '<div class="row"><input id="pt" placeholder="Push title" style="width:180px"><input id="px" placeholder="Push message to this player" style="flex:1;min-width:220px"><button class="btn" id="bx">Send</button></div>' +
         '<div class="row"><button class="btn bad sm" id="bd">Delete account</button><span class="sub">Removes the player and everything they have. Can\'t be undone.</span></div>' +
@@ -586,6 +587,7 @@ async function openPlayer(id) {
     $('#bn', dr).onclick = () => post({ action: 'rename', name: $('#pn', dr).value }, 'Renamed');
     if ($('#bm', dr)) $('#bm', dr).onclick = () => post({ action: 'mute', hours: 24 }, 'Muted for 24 h');
     if ($('#bum', dr)) $('#bum', dr).onclick = () => post({ action: 'unmute' }, 'Unmuted');
+    if ($('#bph', dr)) $('#bph', dr).onclick = () => post({ action: 'photo' }, 'Picture removed');
     if ($('#bb', dr)) $('#bb', dr).onclick = async () => { const why = await ask({ title: 'Ban ' + u.name + '?', text: 'They can’t play until you unban them.', input: { label: 'Reason (they see it)', rtl: true }, ok: 'Ban', danger: true }); if (why !== null) post({ action: 'ban', reason: why }, 'Banned'); };
     if ($('#bub', dr)) $('#bub', dr).onclick = () => post({ action: 'unban' }, 'Unbanned');
     $('#bx', dr).onclick = () => { const t = $('#px', dr).value.trim(); if (!t) return bad($('#px', dr), 'Write the message first'); post({ action: 'notify', title: $('#pt', dr).value, text: t }, r => r.phones === undefined ? 'Sent' : pushReport(r, u.name)); };

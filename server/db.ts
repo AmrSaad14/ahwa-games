@@ -86,6 +86,9 @@ export class Store {
     if (!cols.has('apple_sub')) this.db.exec('ALTER TABLE users ADD COLUMN apple_sub TEXT; ALTER TABLE users ADD COLUMN apple_email TEXT');
     this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_apple ON users(apple_sub) WHERE apple_sub IS NOT NULL');
     if (!cols.has('photo')) this.db.exec('ALTER TABLE users ADD COLUMN photo TEXT');
+    // a picture the player chose from their phone (kept here, served at /photo/<id>.jpg): it wins over the Google one
+    if (!cols.has('photo_own')) this.db.exec('ALTER TABLE users ADD COLUMN photo_own INTEGER NOT NULL DEFAULT 0');
+    this.db.exec('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, data BLOB NOT NULL, ts INTEGER NOT NULL)');
     if (!cols.has('muted_until')) this.db.exec('ALTER TABLE users ADD COLUMN muted_until INTEGER NOT NULL DEFAULT 0');
     // the public id other players see (player cards, friends): filled in for everyone once
     if (!cols.has('pid')) {
@@ -253,7 +256,22 @@ export class Store {
   byApple(sub: string): UserRow | undefined { return this.db.prepare('SELECT * FROM users WHERE apple_sub = ?').get(sub) as UserRow | undefined; }
   setApple(id: string, sub: string, email: string | null) { this.db.prepare('UPDATE users SET apple_sub = ?, apple_email = ? WHERE id = ?').run(sub, email, id); }
   /** The player's picture from Google (Apple gives none): https only. */
-  setPhoto(id: string, url: string | null) { this.db.prepare('UPDATE users SET photo = ? WHERE id = ?').run(url && /^https:\/\//.test(url) ? url.slice(0, 500) : null, id); }
+  /** The Google picture (sign-in): only when the player hasn't put up their own. */
+  setPhoto(id: string, url: string | null) { this.db.prepare('UPDATE users SET photo = ? WHERE id = ? AND photo_own = 0').run(url && /^https:\/\//.test(url) ? url.slice(0, 500) : null, id); }
+  /** The player's own picture (a small JPEG): stored, and their photo points at it. The old one goes. */
+  setOwnPhoto(userId: string, jpeg: Buffer, base: string) {
+    const pid = crypto.randomBytes(10).toString('hex');
+    this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(userId);
+    this.db.prepare('INSERT INTO photos (id, user_id, data, ts) VALUES (?, ?, ?, ?)').run(pid, userId, jpeg, Date.now());
+    this.db.prepare('UPDATE users SET photo = ?, photo_own = 1 WHERE id = ?').run(base.replace(/\/$/, '') + '/photo/' + pid + '.jpg', userId);
+  }
+  /** Takes the player's own picture down (they or the team did): back to their character's face. */
+  removeOwnPhoto(userId: string) {
+    this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(userId);
+    this.db.prepare('UPDATE users SET photo = NULL, photo_own = 0 WHERE id = ? AND photo_own = 1').run(userId);
+  }
+  hasOwnPhoto(userId: string) { return !!(this.db.prepare('SELECT photo_own FROM users WHERE id = ?').get(userId) as { photo_own?: number } | undefined)?.photo_own; }
+  photoData(id: string): Buffer | null { const r = this.db.prepare('SELECT data FROM photos WHERE id = ?').get(id) as { data: Buffer } | undefined; return r?.data ?? null; }
   setGoogle(id: string, sub: string, email: string | null) { this.db.prepare('UPDATE users SET google_sub = ?, google_email = ? WHERE id = ?').run(sub, email, id); }
   byPlayGames(pid: string): UserRow | undefined { return this.db.prepare('SELECT * FROM users WHERE pg_id = ?').get(pid) as UserRow | undefined; }
   setPlayGames(id: string, pid: string) { this.db.prepare('UPDATE users SET pg_id = ? WHERE id = ?').run(pid, id); }
@@ -322,6 +340,7 @@ export class Store {
     this.db.prepare('DELETE FROM user_skins WHERE user_id = ?').run(id);
     this.db.prepare('DELETE FROM skin_ads WHERE user_id = ?').run(id);
     this.db.prepare('DELETE FROM skin_ads_day WHERE user_id = ?').run(id);
+    this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(id);
   }
 
   /** The daily bonus, once per (UTC) day; it grows for each day in a row (STREAK). Returns the coins and the day. */

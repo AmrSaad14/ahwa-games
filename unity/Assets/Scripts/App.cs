@@ -237,12 +237,12 @@ public class App : MonoBehaviour
     bool pumping;   // the table message being handled comes from the practice game, not the server
 
     /// One tap from the friends list: a room for the two of you (in the game you play most) and an invitation.
-    public void InviteFriend(string id)
+    public void InviteFriend(string id, string game = null)
     {
         if (!CanPlayOnline()) return;
         if (net == null || !net.Online) { Toast(Loc.T("مش متصل بالسيرفر لسه")); return; }
         if (offline != null) StopPractice();
-        string g = LastGame;
+        string g = game ?? LastGame;
         string mode = PlayerPrefs.GetString("mode." + g, GameUi.GameModes[g][0].mode);
         Send(new Dictionary<string, object> { ["t"] = "invite", ["id"] = id, ["mode"] = mode });
         Toast(Loc.T("الدعوة اتبعتت، استنى صاحبك في الغرفة"));
@@ -251,6 +251,14 @@ public class App : MonoBehaviour
     // called from Java (BBExtras): who invited this install, and the review card closing
     public void OnReferrer(string value) => Growth.OnReferrer(value);
     public void OnReview(string value) { Debug.Log("[review] " + value); }
+    /// Your picture from the phone's photo picker (BBPhotoPick.java): a small square JPEG, sent to the server.
+    public void OnPhotoPicked(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return;   // they changed their mind
+        if (value == "error") { Toast(Loc.T("الصورة دي مش هينفع، جرّب صورة تانية")); return; }
+        Send(new Dictionary<string, object> { ["t"] = "photo", ["jpeg"] = value });
+        Toast(Loc.T("صورتك اتحطت"));
+    }
     public void OnPurchase(string value) => Billing.OnPurchase(value);
     public void OnBillingError(string value) => Billing.OnError(value);
 
@@ -552,6 +560,8 @@ public class App : MonoBehaviour
             case "not_13": return Loc.T("إنت الأخير: المجموع ماينفعش يبقى ١٣");
             case "bad_est": case "not_in_hand": case "game_over": return Loc.T("الحركة دي مش هينفع دلوقتي");
             case "illegal_move": return Loc.T("الحجر ده مش هينفع هنا");
+            case "bad_photo": return Loc.T("الصورة دي مش هينفع، جرّب صورة تانية");
+            case "photo_sign_in": return Loc.T("سجّل دخولك الأول عشان تحط صورتك");
             default: return Loc.T("حصلت مشكلة: ") + code;
         }
     }
