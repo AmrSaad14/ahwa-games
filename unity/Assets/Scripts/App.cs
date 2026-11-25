@@ -446,7 +446,7 @@ public class App : MonoBehaviour
                 if (v.MyTurn && v.phase == "play" && (view == null || !view.MyTurn)) { Sfx.Chime(); Sfx.Buzz(); }   // no tips during a game
                 tilesOnTable = tilesNow;
                 cafe.SetGameKind(v.game);   // each board framed its own way
-                Upright(v.game == "ludo");  // ludo is played with the phone upright
+                Upright(false);   // every game, ludo too, is played with the phone sideways
                 view = v;
                 Redraw();
                 break;
@@ -580,7 +580,8 @@ public class App : MonoBehaviour
         game.ShowHud(true);
     }
 
-    /// Ludo is played with the phone upright; everything else (and the café) sideways, either way round.
+    /// Every game and the café are played with the phone sideways, either way round (ludo was upright once:
+    /// the switch stays for that, unused).
     /// (The test build on a computer turns its window instead, to take the screenshots.)
     static int upright = -1;
     public static void Upright(bool on)
