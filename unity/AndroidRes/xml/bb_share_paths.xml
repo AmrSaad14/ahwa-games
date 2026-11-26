@@ -2,4 +2,6 @@
 <!-- pictures the game shares (the result card), from its cache folder (Plugins/Android/BBExtras.java) -->
 <paths>
   <cache-path name="share" path="." />
+  <!-- Unity's temporaryCachePath is usually the app's external cache folder (Android/data/<package>/cache) -->
+  <external-cache-path name="share_ext" path="." />
 </paths>

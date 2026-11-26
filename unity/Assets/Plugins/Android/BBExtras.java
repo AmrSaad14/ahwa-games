@@ -47,10 +47,12 @@ public class BBExtras {
                     Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".bbshare", f);
                     i.setType("image/png");
                     i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.setClipData(android.content.ClipData.newRawUri("", uri));   // the chooser passes read access on through this
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } else i.setType("text/plain");
                 activity.startActivity(Intent.createChooser(i, "Board Battles"));
             } catch (Throwable e) {
+                android.util.Log.w("BoardBattles", "share: the picture couldn't be attached: " + e);
                 try {
                     Intent t = new Intent(Intent.ACTION_SEND); t.setType("text/plain"); t.putExtra(Intent.EXTRA_TEXT, text);
                     activity.startActivity(Intent.createChooser(t, "Board Battles"));
