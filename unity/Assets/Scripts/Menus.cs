@@ -334,6 +334,7 @@ public partial class Menus : MonoBehaviour
                 break;
             case "placed": OnPlaced(m.Str("result")); break;
             case "signedIn":
+                FacebookEvents.Registration(m.Str("via"));
                 app.Toast(Loc.T(m.Str("via") == "apple" ? "أهلاً! اتسجلت بحساب أبل" : m.Str("via") == "playgames" ? "أهلاً! اتسجلت بـ Play Games" : "أهلاً! اتسجلت بحساب جوجل"));
                 if (open != null) Close();
                 Sfx.Coins();
@@ -346,7 +347,7 @@ public partial class Menus : MonoBehaviour
                 if (refreshDaily != null && refreshOpen == refreshDaily) refreshOpen(); else if (!IsOpen && app.view == null) OpenDaily();
                 break;
             case "xp":
-                if (m.Bool("levelUp")) { app.Toast(Loc.T("مستوى جديد!") + "  " + Loc.T("مستوى") + " " + (int)m.Num("level")); Sfx.Coins(); }
+                if (m.Bool("levelUp")) { FacebookEvents.Level((int)m.Num("level")); app.Toast(Loc.T("مستوى جديد!") + "  " + Loc.T("مستوى") + " " + (int)m.Num("level")); Sfx.Coins(); }
                 else app.Toast("+" + (int)m.Num("gained") + " XP");
                 break;
             case "monthlyPrize":
@@ -1284,7 +1285,7 @@ public partial class Menus : MonoBehaviour
         else BuyButton(c, Loc.Short(s.price), Ui.Gold, Ui.Ink, () =>
         {
             if ((user?.Num("coins") ?? 0) < s.price) { app.Toast(Loc.T("رصيدك مش كفاية")); return; }
-            app.Send(new Dictionary<string, object> { ["t"] = "buySkin", ["id"] = s.id }); Sfx.Coins();
+            app.Send(new Dictionary<string, object> { ["t"] = "buySkin", ["id"] = s.id }); FacebookEvents.Spend(s.id, s.price); Sfx.Coins();
         }, true);
     }
 
@@ -1309,7 +1310,7 @@ public partial class Menus : MonoBehaviour
         {
             Sfx.Tap();
             if ((user?.Num("coins") ?? 0) < s.price) { app.Toast(Loc.T("رصيدك مش كفاية")); return; }
-            app.Send(new Dictionary<string, object> { ["t"] = "buySkin", ["id"] = s.id }); Sfx.Coins();
+            app.Send(new Dictionary<string, object> { ["t"] = "buySkin", ["id"] = s.id }); FacebookEvents.Spend(s.id, s.price); Sfx.Coins();
         });
         ((RectTransform)buy.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(140, 34), new Vector2(-4, 0));
         var ci = Ui.Picture(buy.transform, "Coin", Icon("coin")); ci.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(18, 18), new Vector2(10, 0));

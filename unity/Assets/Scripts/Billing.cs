@@ -75,7 +75,7 @@ public static class Billing
 #endif
         var app = App.I; if (app == null) return;
         if (product == "season_pass") app.Toast(Loc.T("المميز اتفتح! الموسم كله بقى ليك"));
-        else if (product == NoAds) app.Toast(Loc.T("مفيش إعلانات خلاص، استمتع"));
+        else if (product == NoAds) { FacebookEvents.Subscribe(product); app.Toast(Loc.T("مفيش إعلانات خلاص، استمتع")); }
         else if (m.Num("coins") > 0) { app.Toast("+" + Loc.Short((long)m.Num("coins"))); Sfx.Coins(); }
     }
 

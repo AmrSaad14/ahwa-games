@@ -57,6 +57,13 @@ jobs:
         run: |
           if [ -n "$PLAY_GAMES_APP_ID" ]; then printf '%s' "$PLAY_GAMES_APP_ID" > unity/play-games-id.txt; echo "play games: on"; else echo "play games: off (no PLAY_GAMES_APP_ID variable)"; fi
 
+      - name: Meta app events (FACEBOOK_APP_ID and FACEBOOK_CLIENT_TOKEN variables; without the token they're off)
+        env:
+          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '1547863203850153' }}   # developers.facebook.com → the app (public)
+          FACEBOOK_CLIENT_TOKEN: ${{ vars.FACEBOOK_CLIENT_TOKEN }}             # the app → Settings → Advanced → Client token (ships inside the app)
+        run: |
+          if [ -n "$FACEBOOK_CLIENT_TOKEN" ]; then printf '%s\n%s\n' "$FACEBOOK_APP_ID" "$FACEBOOK_CLIENT_TOKEN" > unity/facebook.txt; echo "facebook: on"; else echo "facebook: off (no FACEBOOK_CLIENT_TOKEN variable)"; fi
+
       - uses: actions/cache@v4
         with:
           path: unity/Library

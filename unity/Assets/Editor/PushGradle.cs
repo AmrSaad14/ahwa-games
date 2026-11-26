@@ -36,7 +36,11 @@ public class PushGradle : IPostGenerateGradleAndroidProject
         // is named here and Gradle takes the newest
         if (!g.Contains("androidx.fragment:fragment"))
             File.AppendAllText(gradle, "\n// a current androidx.fragment (Play Console: fragment 1.1.0 is outdated)\ndependencies {\n    implementation 'androidx.fragment:fragment:1.8.5'\n}\n");
+        // Meta (Facebook) app events for measuring ads (Plugins/Android/BBFacebook.java); on only with a client token
+        if (!g.Contains("facebook-core"))
+            File.AppendAllText(gradle, "\n// Meta app events, to measure ads that bring players (Plugins/Android/BBFacebook.java)\ndependencies {\n    implementation 'com.facebook.android:facebook-core:18.0.0'\n}\n");
         PlayGamesId(path);
+        Facebook(path);
         // R8 (code shrinking and optimising, BuildScript: minifyRelease): the classes C# calls by name stay whole (a library's
         // "consumer" rules file: only keep/dontwarn/keepattributes, no global options such as -ignorewarnings).
         // The libraries (Firebase, Play, billing, Unity Ads) bring their own rules; Unity keeps its player classes.
@@ -55,6 +59,7 @@ public class PushGradle : IPostGenerateGradleAndroidProject
             "-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable\n" +
             "-dontwarn com.unity3d.**\n" +
             "-dontwarn com.google.android.gms.**\n" +
+            "-dontwarn com.facebook.**\n" +
             "-dontwarn javax.annotation.**\n");
         if (!g.Contains("proguard-bb.txt"))
             File.AppendAllText(gradle, "\n// the keep rules for R8 (Editor/PushGradle.cs)\nandroid {\n    defaultConfig {\n        consumerProguardFiles 'proguard-bb.txt'\n    }\n}\n");
@@ -123,6 +128,37 @@ public class PushGradle : IPostGenerateGradleAndroidProject
             File.WriteAllText(manifest, m);
         }
         Debug.Log("[games] Play Games is on (project " + id + ")");
+    }
+
+    /// Meta (Facebook) app events: unity/facebook.txt holds the app id and the client token on two lines (the build
+    /// workflow writes it from the FACEBOOK_APP_ID and FACEBOOK_CLIENT_TOKEN variables; both are public values that
+    /// ship inside the app). With them the manifest gets the entries the SDK starts from; without them it stays off.
+    static void Facebook(string path)
+    {
+        var file = Path.Combine(Directory.GetCurrentDirectory(), "facebook.txt");
+        var lines = File.Exists(file) ? File.ReadAllText(file).Split('\n') : new string[0];
+        string id = lines.Length > 0 ? lines[0].Trim() : "", token = lines.Length > 1 ? lines[1].Trim() : "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[0-9]{6,20}$") || !System.Text.RegularExpressions.Regex.IsMatch(token, "^[0-9a-f]{20,64}$"))
+        { Debug.Log("[facebook] no Facebook app id and client token: app events are off in this build"); return; }
+        var values = Path.Combine(path, "src", "main", "res", "values");
+        Directory.CreateDirectory(values);
+        File.WriteAllText(Path.Combine(values, "facebook_ids.xml"),
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n  <string name=\"facebook_app_id\" translatable=\"false\">" + id +
+            "</string>\n  <string name=\"facebook_client_token\" translatable=\"false\">" + token + "</string>\n</resources>\n");
+        var manifest = Path.Combine(path, "src", "main", "AndroidManifest.xml");
+        var m = File.ReadAllText(manifest);
+        if (!m.Contains("com.facebook.sdk.ApplicationId"))
+        {
+            int at = m.LastIndexOf("</application>", System.StringComparison.Ordinal);
+            if (at < 0) { Debug.LogWarning("[facebook] the manifest has no <application>"); return; }
+            m = m.Insert(at,
+                "    <meta-data android:name=\"com.facebook.sdk.ApplicationId\" android:value=\"@string/facebook_app_id\" />\n" +
+                "    <meta-data android:name=\"com.facebook.sdk.ClientToken\" android:value=\"@string/facebook_client_token\" />\n" +
+                "    <meta-data android:name=\"com.facebook.sdk.AutoLogAppEventsEnabled\" android:value=\"true\" />\n" +
+                "    <meta-data android:name=\"com.facebook.sdk.AdvertiserIDCollectionEnabled\" android:value=\"false\" />\n  ");
+            File.WriteAllText(manifest, m);
+        }
+        Debug.Log("[facebook] app events are on (app " + id + ")");
     }
 
     static void Copy(string from, string to)

@@ -9,6 +9,7 @@ ios/
 *.db-*
 unity/google-services.json
 unity/play-games-id.txt
+unity/facebook.txt
 
 # the Android upload key (written by CI from a secret, never committed)
 *.keystore

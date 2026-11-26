@@ -493,6 +493,7 @@ public class App : MonoBehaviour
             case "titleWon":
             {
                 var t = Titles.Get(m.Str("id"));
+                if (t != null) FacebookEvents.Achievement(t.id);
                 if (t != null && view == null && menus != null) menus.ShowCard(Loc.T("مبروك!"), Loc.T("بقيت") + " «" + t.Name + "» " + Loc.T("الشهر ده كله"), t.id, true);
                 else if (t != null) Toast(Loc.T("مبروك! بقيت") + " «" + t.Name + "» " + Loc.T("الشهر ده كله"), 8f);
                 Sfx.Coins();
@@ -893,7 +894,7 @@ public class App : MonoBehaviour
                 // the first practice game of each game had its guide: not again
                 UnityEngine.PlayerPrefs.SetInt("guide." + view.game, 1); UnityEngine.PlayerPrefs.Save();
                 // the first-game guide is done: its reward (once, the server checks)
-                if (guided && net != null && net.Online) { guided = false; net.Send(new Dictionary<string, object> { ["t"] = "tutorialDone" }); }
+                if (guided && net != null && net.Online) { guided = false; net.Send(new Dictionary<string, object> { ["t"] = "tutorialDone" }); FacebookEvents.Tutorial(); }
             }
         }
         catch (System.Exception e) { Debug.LogException(e); }
