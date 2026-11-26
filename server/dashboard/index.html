@@ -1126,6 +1126,8 @@ RENDER.system = async main => {
       { path: 'maintenance.message', type: 'text', label: 'Message players see', wide: true, rtl: true, maxlen: 300 }] },
     { title: 'Forced update', help: 'Phones from Google Play update by themselves as soon as Play has a newer version. Set this only to stop an old version at once: apps with a lower build number get an update screen they can\'t close and can\'t start games. The build number is the AAB\'s version code (board-battles-<b>125</b>.aab). Raise it only once that version is live on Play.', fields: [
       { path: 'update.minBuild', type: 'int', label: 'Oldest app build allowed (0: any)', min: 0 }] },
+    { title: 'Facebook login', help: 'The “Continue with Facebook” button on the sign-in card. Leave it off until the Facebook app is published on developers.facebook.com: before that, only the app\'s own people can log in and everyone else gets an error. It also needs FACEBOOK_APP_SECRET on the server.', fields: [
+      { path: 'login.facebook', type: 'bool', label: 'Show “Continue with Facebook”', on: 'Shown to players' }] },
     { title: 'Money prizes (Vodafone Cash)', help: 'The old monthly money prize for each game\'s best player. Off: the game gives coin prizes only.', fields: [
       { path: 'prizes.enabled', type: 'bool', label: 'Money prizes', on: 'On' },
       { path: 'prizes.egp', type: 'int', label: 'EGP for each game\'s winner', min: 0 },

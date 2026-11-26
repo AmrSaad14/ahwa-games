@@ -1067,7 +1067,7 @@ export class Hub {
     const fresh = this.store.get(u.id) ?? u;
     s.conn.send({ t: 'welcome', user: this.pub(fresh), token: this.tokens.issue(u.id), now: Date.now(), ice: this.iceFor(u.id), guestsOnline: this.opts.guestsOnline !== false,
       config: this.config(),
-      login: { google: !!this.opts.google?.enabled, apple: !!this.opts.apple?.enabled, facebook: !!this.opts.facebook?.enabled, phone: !!this.opts.phones?.enabled, playGames: this.opts.google?.playGamesEnabled ? this.opts.google.clientId : undefined } });
+      login: { google: !!this.opts.google?.enabled, apple: !!this.opts.apple?.enabled, facebook: !!this.opts.facebook?.enabled && !!this.opts.settings?.value.login?.facebook, phone: !!this.opts.phones?.enabled, playGames: this.opts.google?.playGamesEnabled ? this.opts.google.clientId : undefined } });
     this.friendsChanged(u.id);
     this.friendOnlinePush(u);
     if (leagueRewards.length) s.conn.send({ t: 'leagueRewards', rows: leagueRewards });
