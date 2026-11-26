@@ -43,7 +43,7 @@ function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
 const row = (u: UserRow) => ({
   id: u.id, pid: u.pid, code: u.friend_code, name: u.name, coins: u.coins, games: u.games, wins: u.wins, rating: u.rating,
   created: u.created, seen: u.seen, banned: !!u.banned, muted: (u.muted_until ?? 0) > Date.now(),
-  login: u.google_sub ? 'google' : u.apple_sub ? 'apple' : u.phone ? 'phone' : u.email ? 'email' : 'guest',
+  login: u.google_sub ? 'google' : u.apple_sub ? 'apple' : u.fb_sub ? 'facebook' : u.phone ? 'phone' : u.email ? 'email' : 'guest',
   contact: u.google_email || u.apple_email || u.email || u.phone || '',
 });
 

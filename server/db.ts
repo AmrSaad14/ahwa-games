@@ -23,7 +23,7 @@ export interface UserRow {
   rating: number; games: number; wins: number; created: number; seen: number;
   coins: number; gifts: number; bonus_day: string | null; ad_free_until: number; equip: string | null;
   photo?: string | null;
-  phone: string | null; google_sub: string | null; google_email: string | null; apple_sub?: string | null; apple_email?: string | null;
+  phone: string | null; google_sub: string | null; google_email: string | null; apple_sub?: string | null; apple_email?: string | null; fb_sub?: string | null;
   pg_id: string | null; friend_code: string | null; streak?: number; xp?: number;
   ref_by?: string | null; ref_paid?: number; muted_until?: number; pid?: string | null; banned?: number; ban_reason?: string | null; title?: string | null;
   tutorial?: number; nudged?: number; prayer_push?: number; gov?: string; ludo_color?: number; country?: string; gov_at?: number; wheel_day?: string; wheel_spins?: number; wheel_ads?: number;
@@ -85,6 +85,9 @@ export class Store {
     if (!cols.has('ref_by')) this.db.exec('ALTER TABLE users ADD COLUMN ref_by TEXT; ALTER TABLE users ADD COLUMN ref_paid INTEGER NOT NULL DEFAULT 0');
     if (!cols.has('apple_sub')) this.db.exec('ALTER TABLE users ADD COLUMN apple_sub TEXT; ALTER TABLE users ADD COLUMN apple_email TEXT');
     this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_apple ON users(apple_sub) WHERE apple_sub IS NOT NULL');
+    // Facebook login (server/facebook.ts): the app-scoped Facebook id
+    if (!cols.has('fb_sub')) this.db.exec('ALTER TABLE users ADD COLUMN fb_sub TEXT');
+    this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_fb ON users(fb_sub) WHERE fb_sub IS NOT NULL');
     if (!cols.has('photo')) this.db.exec('ALTER TABLE users ADD COLUMN photo TEXT');
     // a picture the player chose from their phone (kept here, served at /photo/<id>.jpg): it wins over the Google one
     if (!cols.has('photo_own')) this.db.exec('ALTER TABLE users ADD COLUMN photo_own INTEGER NOT NULL DEFAULT 0');
@@ -255,6 +258,8 @@ export class Store {
   setPhone(id: string, phone: string) { this.db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(phone, id); }
   byApple(sub: string): UserRow | undefined { return this.db.prepare('SELECT * FROM users WHERE apple_sub = ?').get(sub) as UserRow | undefined; }
   setApple(id: string, sub: string, email: string | null) { this.db.prepare('UPDATE users SET apple_sub = ?, apple_email = ? WHERE id = ?').run(sub, email, id); }
+  byFacebook(sub: string): UserRow | undefined { return this.db.prepare('SELECT * FROM users WHERE fb_sub = ?').get(sub) as UserRow | undefined; }
+  setFacebook(id: string, sub: string) { this.db.prepare('UPDATE users SET fb_sub = ? WHERE id = ?').run(sub, id); }
   /** The player's picture from Google (Apple gives none): https only. */
   /** The Google picture (sign-in): only when the player hasn't put up their own. */
   setPhoto(id: string, url: string | null) { this.db.prepare('UPDATE users SET photo = ? WHERE id = ? AND photo_own = 0').run(url && /^https:\/\//.test(url) ? url.slice(0, 500) : null, id); }
@@ -914,7 +919,7 @@ export class Store {
     const today = cairoDay(now), yesterday = cairoDay(now - 86_400_000);
     const rows = this.db.prepare(`SELECT p.token, p.user_id, p.lang, u.bonus_day, u.streak FROM push_tokens p JOIN users u ON u.id = p.user_id
       WHERE u.seen < ? AND u.banned = 0 AND (u.bonus_day IS NULL OR u.bonus_day <> ?)
-      AND (u.google_sub IS NOT NULL OR u.apple_sub IS NOT NULL OR u.phone IS NOT NULL OR u.pg_id IS NOT NULL OR u.email IS NOT NULL)`)
+      AND (u.google_sub IS NOT NULL OR u.apple_sub IS NOT NULL OR u.fb_sub IS NOT NULL OR u.phone IS NOT NULL OR u.pg_id IS NOT NULL OR u.email IS NOT NULL)`)
       .all(now - quietMs, today) as { token: string; user_id: string; lang: string; bonus_day: string | null; streak: number | null }[];
     return rows.map(r => ({ token: r.token, user_id: r.user_id, lang: r.lang, day: r.bonus_day === yesterday ? (r.streak ?? 0) + 1 : 1 }));
   }
@@ -1061,7 +1066,7 @@ export class Store {
       { step: 'Finished a game against the computer', n: did('practice') },
       { step: 'Played an online game', n: did('online') },
       { step: 'Came back another day', n: this.n('SELECT COUNT(*) AS n FROM users u WHERE u.created >= ? AND (SELECT COUNT(*) FROM user_days d WHERE d.user_id = u.id) >= 2', since) },
-      { step: 'Signed in (Google, Apple or phone)', n: this.n('SELECT COUNT(*) AS n FROM users WHERE created >= ? AND (google_sub IS NOT NULL OR apple_sub IS NOT NULL OR phone IS NOT NULL OR email IS NOT NULL)', since) },
+      { step: 'Signed in (Google, Apple, Facebook or phone)', n: this.n('SELECT COUNT(*) AS n FROM users WHERE created >= ? AND (google_sub IS NOT NULL OR apple_sub IS NOT NULL OR fb_sub IS NOT NULL OR phone IS NOT NULL OR email IS NOT NULL)', since) },
       { step: 'Played 10+ online games', n: this.n('SELECT COUNT(*) AS n FROM users WHERE created >= ? AND games >= 10', since) },
     ];
   }
@@ -1091,7 +1096,7 @@ export class Store {
     const season = seasonOf(now);
     return {
       players: this.n('SELECT COUNT(*) AS n FROM users'),
-      signedIn: this.n('SELECT COUNT(*) AS n FROM users WHERE google_sub IS NOT NULL OR apple_sub IS NOT NULL OR phone IS NOT NULL OR email IS NOT NULL'),
+      signedIn: this.n('SELECT COUNT(*) AS n FROM users WHERE google_sub IS NOT NULL OR apple_sub IS NOT NULL OR fb_sub IS NOT NULL OR phone IS NOT NULL OR email IS NOT NULL'),
       newToday: this.n('SELECT COUNT(*) AS n FROM users WHERE created >= ?', day),
       activeToday: this.n('SELECT COUNT(*) AS n FROM users WHERE seen >= ?', day),
       activeWeek: this.n('SELECT COUNT(*) AS n FROM users WHERE seen >= ?', week),
@@ -1192,7 +1197,7 @@ export class Store {
   }
   /** Players who can get a push (they have a phone registered), by who: everyone, seen in the last `days`, or signed in. */
   pushAudience(who: 'all' | 'signed' | number): string[] {
-    const signed = '(u.google_sub IS NOT NULL OR u.apple_sub IS NOT NULL OR u.phone IS NOT NULL OR u.pg_id IS NOT NULL OR u.email IS NOT NULL)';
+    const signed = '(u.google_sub IS NOT NULL OR u.apple_sub IS NOT NULL OR u.fb_sub IS NOT NULL OR u.phone IS NOT NULL OR u.pg_id IS NOT NULL OR u.email IS NOT NULL)';
     const where = who === 'signed' ? signed : typeof who === 'number' && who > 0 ? 'u.seen >= ' + (Date.now() - who * 86_400_000) : '1';
     return (this.db.prepare(`SELECT DISTINCT p.user_id AS id FROM push_tokens p JOIN users u ON u.id = p.user_id WHERE u.banned = 0 AND ${where}`).all() as { id: string }[]).map(r => r.id);
   }
@@ -1391,7 +1396,7 @@ export function parseEquip(raw: string | null | undefined): Equipped {
   try { const o = JSON.parse(raw || '{}'); return o && typeof o === 'object' ? o as Equipped : {}; } catch { return {}; }
 }
 export const toPublic = (u: UserRow): PublicUser => ({ id: u.id, name: u.name, ch: u.ch, photo: u.photo ?? null, email: u.email, rating: u.rating, games: u.games, wins: u.wins, coins: u.coins, gifts: u.gifts, ratings: {}, adsLeft: 0, adFreeUntil: u.ad_free_until ?? 0, skins: [], equip: parseEquip(u.equip),
-  phone: u.phone ? maskPhone(u.phone) : null, google: u.google_sub ? (u.google_email || 'Google') : null, apple: u.apple_sub ? (u.apple_email || 'Apple') : null, playGames: !!u.pg_id, code: u.friend_code ?? '', pid: u.pid ?? publicId(u.id) });
+  phone: u.phone ? maskPhone(u.phone) : null, google: u.google_sub ? (u.google_email || 'Google') : null, apple: u.apple_sub ? (u.apple_email || 'Apple') : null, facebook: !!u.fb_sub, playGames: !!u.pg_id, code: u.friend_code ?? '', pid: u.pid ?? publicId(u.id) });
 
 /** Referrals: the bonus each side gets, how long a new player has to enter a code, and the most one inviter is paid for. */
 export const REFER_DAYS = 7, REFER_MAX = 20;

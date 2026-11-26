@@ -27,6 +27,7 @@ import { Store, UserRow } from './db';
 import { GoogleSignIn, PhoneCodes, normalizePhone } from './login';
 import { AdTickets } from './ads';
 import { AppleSignIn } from './apple';
+import { FacebookSignIn } from './facebook';
 
 export interface Conn {
   send(msg: S2C): void;
@@ -43,7 +44,7 @@ export interface HubOptions {
   turnMs: number; dominoTurnMs?: number; botFillMs: number; nextRoundMs: number; botDelay: [number, number]; lobbyAfterMatchMs: number; msgsPer5s?: number;
   stunUrls?: string[]; turnUrls?: string[]; turnSecret?: string;
   autoMoveMs?: number; chessClockMs?: number;
-  phones?: PhoneCodes; google?: GoogleSignIn; apple?: AppleSignIn; defaultCountry?: string;
+  phones?: PhoneCodes; google?: GoogleSignIn; apple?: AppleSignIn; facebook?: FacebookSignIn; defaultCountry?: string;
   adsSsv?: boolean;
   /** Guests may play online (false: matchmaking, rooms and the tournament need a signed-in account). */
   guestsOnline?: boolean;
@@ -75,7 +76,7 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 /** A real account: signed in with Google, Apple, a phone number, Play Games or an e-mail and password. */
 /** The games' names in notifications. */
 const GAME_NAMES: Record<string, { ar: string; en: string }> = { domino: { ar: 'دومينو', en: 'dominoes' }, tawla: { ar: 'طاولة', en: 'backgammon' }, chess: { ar: 'شطرنج', en: 'chess' }, ludo: { ar: 'لودو', en: 'ludo' }, estimation: { ar: 'استيميشن', en: 'estimation' } };
-export const isSignedIn = (u: UserRow) => !!(u.google_sub || u.apple_sub || u.phone || u.pg_id || u.email);
+export const isSignedIn = (u: UserRow) => !!(u.google_sub || u.apple_sub || u.fb_sub || u.phone || u.pg_id || u.email);
 
 export class Hub {
   private sessions = new Set<Session>();
@@ -426,6 +427,8 @@ export class Hub {
         if (p) return this.signIn(s, 'google', p.sub, p.email, p.name, p.picture ?? null);
         const a = this.opts.apple?.take(m.ticket);
         if (a) return this.signIn(s, 'apple', a.sub, a.email, a.name);
+        const f = this.opts.facebook?.take(m.ticket);
+        if (f) return this.signIn(s, 'facebook', f.sub, null, f.name);
         return err('ticket_expired');
       }
       case 'playGames': {
@@ -917,7 +920,7 @@ export class Hub {
         // the month's winner gives the Vodafone Cash number to pay the prize to
         const u = this.store.get(uid); if (!u) return;
         // paid to a real wallet: only for accounts that can be got back (Google, Apple, mobile number or e-mail)
-        if (!u.google_sub && !u.apple_sub && !u.phone && !u.email) return err('sign_in_first');
+        if (!u.google_sub && !u.apple_sub && !u.fb_sub && !u.phone && !u.email) return err('sign_in_first');
         const phone = walletNumber(String(m.phone || ''), this.prizeCfg.prefixes);
         if (!phone) return err('bad_wallet');
         const e = this.store.claimPrize(uid, Number(m.id), phone);
@@ -994,9 +997,9 @@ export class Hub {
    * Signing in with a phone number or Google: an account that already uses it is opened (as with email);
    * otherwise it is added to the account in use, so a guest keeps their coins, ratings and name.
    */
-  private signIn(s: Session, via: 'phone' | 'google' | 'playgames' | 'apple', key: string, email: string | null, name: string | null, photo: string | null = null) {
+  private signIn(s: Session, via: 'phone' | 'google' | 'playgames' | 'apple' | 'facebook', key: string, email: string | null, name: string | null, photo: string | null = null) {
     const uid = s.uid; if (!uid) return;
-    const existing = via === 'phone' ? this.store.byPhone(key) : via === 'google' ? this.store.byGoogle(key) : via === 'apple' ? this.store.byApple(key) : this.store.byPlayGames(key);
+    const existing = via === 'phone' ? this.store.byPhone(key) : via === 'google' ? this.store.byGoogle(key) : via === 'apple' ? this.store.byApple(key) : via === 'facebook' ? this.store.byFacebook(key) : this.store.byPlayGames(key);
     console.log(`[signin] ${via}: session ${uid.slice(0, 6)} → ${existing ? 'existing ' + existing.id.slice(0, 6) + (existing.banned ? ' (banned)' : '') : 'new link'}`);
     if (existing) {
       if (photo) this.store.setPhoto(existing.id, photo);   // the picture follows the Google account
@@ -1004,7 +1007,7 @@ export class Hub {
       return s.conn.send({ t: 'signedIn', via, fresh: false });
     }
     const link = (id: string) => {
-      if (via === 'phone') this.store.setPhone(id, key); else if (via === 'google') this.store.setGoogle(id, key, email); else if (via === 'apple') this.store.setApple(id, key, email); else this.store.setPlayGames(id, key);
+      if (via === 'phone') this.store.setPhone(id, key); else if (via === 'google') this.store.setGoogle(id, key, email); else if (via === 'apple') this.store.setApple(id, key, email); else if (via === 'facebook') this.store.setFacebook(id, key); else this.store.setPlayGames(id, key);
       if (photo) this.store.setPhoto(id, photo);
       const u = this.store.get(id)!;
       // a guest name like Player1234 becomes the Google first name
@@ -1012,7 +1015,7 @@ export class Hub {
       if (via !== 'phone' && clean && /^Player\d{4}$/.test(u.name)) this.store.setProfile(id, clean, u.ch);
     };
     const me = this.store.get(uid)!;
-    if (via === 'phone' ? me.phone : via === 'google' ? me.google_sub : via === 'apple' ? me.apple_sub : me.pg_id) {
+    if (via === 'phone' ? me.phone : via === 'google' ? me.google_sub : via === 'apple' ? me.apple_sub : via === 'facebook' ? me.fb_sub : me.pg_id) {
       // this account already has a different number / Google account: start a new account for this one
       this.detach(s);
       const u = this.newGuest(); link(u.id);
@@ -1064,7 +1067,7 @@ export class Hub {
     const fresh = this.store.get(u.id) ?? u;
     s.conn.send({ t: 'welcome', user: this.pub(fresh), token: this.tokens.issue(u.id), now: Date.now(), ice: this.iceFor(u.id), guestsOnline: this.opts.guestsOnline !== false,
       config: this.config(),
-      login: { google: !!this.opts.google?.enabled, apple: !!this.opts.apple?.enabled, phone: !!this.opts.phones?.enabled, playGames: this.opts.google?.playGamesEnabled ? this.opts.google.clientId : undefined } });
+      login: { google: !!this.opts.google?.enabled, apple: !!this.opts.apple?.enabled, facebook: !!this.opts.facebook?.enabled, phone: !!this.opts.phones?.enabled, playGames: this.opts.google?.playGamesEnabled ? this.opts.google.clientId : undefined } });
     this.friendsChanged(u.id);
     this.friendOnlinePush(u);
     if (leagueRewards.length) s.conn.send({ t: 'leagueRewards', rows: leagueRewards });

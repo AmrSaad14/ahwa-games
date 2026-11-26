@@ -72,6 +72,9 @@ export const config = {
     appleTeamId: process.env.APPLE_TEAM_ID || '',
     appleKeyId: process.env.APPLE_KEY_ID || '',
     applePrivateKey: process.env.APPLE_PRIVATE_KEY || '',
+    // Facebook login (server/facebook.ts): the app id is public; the secret only ever lives here
+    facebookAppId: process.env.FACEBOOK_APP_ID || '1547863203850153',
+    facebookAppSecret: process.env.FACEBOOK_APP_SECRET || '',
     sms: (process.env.SMS_PROVIDER || '') as 'twilio' | 'http' | 'console' | '',
     twilioSid: process.env.TWILIO_ACCOUNT_SID || '',
     twilioToken: process.env.TWILIO_AUTH_TOKEN || '',

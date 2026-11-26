@@ -154,6 +154,7 @@ export interface PublicUser {
   phone: string | null;   // signed-in mobile number, partly hidden
   google: string | null;  // signed-in Google account (its email)
   apple?: string | null;  // signed in with Apple (its e-mail, or "Apple")
+  facebook?: boolean;     // signed in with Facebook
   adsLeft: number;        // rewarded ads that still pay out today
   adFreeUntil: number;    // no full-screen ads until (ms since 1970); 0 = shows ads
   titles?: { id: string; until: number; note: string | null }[];   // the titles you have (until 0: for good)
@@ -310,12 +311,12 @@ export type C2S =
 /** Server → client */
 export type S2C =
   | { t: 'config'; adEvery: number; gamesOff: string[]; stakes: number[]; wheel: number[] }
-  | { t: 'welcome'; user: PublicUser; token: string; now: number; ice: IceServer[]; guestsOnline?: boolean; config?: { adEvery: number; gamesOff: string[]; stakes: number[]; wheel: number[] }; login?: { google: boolean; apple?: boolean; phone: boolean; playGames?: string } }
+  | { t: 'welcome'; user: PublicUser; token: string; now: number; ice: IceServer[]; guestsOnline?: boolean; config?: { adEvery: number; gamesOff: string[]; stakes: number[]; wheel: number[] }; login?: { google: boolean; apple?: boolean; facebook?: boolean; phone: boolean; playGames?: string } }
   | { t: 'friends'; rows: FriendRow[] }
   | { t: 'friendNews'; kind: 'request' | 'accepted' | 'added' | 'sent'; name: string }
   | { t: 'invited'; from: { id: string; name: string; ch: number; photo?: string | null }; code: string; mode: Mode; stake: number; group?: string }
   | { t: 'otp'; phone: string }
-  | { t: 'signedIn'; via: 'phone' | 'google' | 'playgames' | 'apple'; fresh: boolean }
+  | { t: 'signedIn'; via: 'phone' | 'google' | 'playgames' | 'apple' | 'facebook'; fresh: boolean }
   | { t: 'bonus'; coins: number; streak?: number }
   | { t: 'xp'; gained: number; xp: number; level: number; levelUp: boolean }
   | { t: 'weeklyPrize'; rank: number; coins: number; week: string }

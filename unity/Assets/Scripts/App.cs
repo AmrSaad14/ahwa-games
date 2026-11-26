@@ -823,7 +823,7 @@ public class App : MonoBehaviour
 
     /// A real account (Google, Apple, phone or Play Games): online games need one; guests play the computer.
     public bool SignedIn => user != null && (!string.IsNullOrEmpty(user.Str("google")) || !string.IsNullOrEmpty(user.Str("apple"))
-        || !string.IsNullOrEmpty(user.Str("phone")) || user.Bool("playGames") || !string.IsNullOrEmpty(user.Str("email")));
+        || !string.IsNullOrEmpty(user.Str("phone")) || user.Bool("playGames") || user.Bool("facebook") || !string.IsNullOrEmpty(user.Str("email")));
     /// False (and asks the player to sign in) when online play needs an account they don't have yet.
     bool guestsOnline;   // the server lets guests play online too (test servers)
     /// This phone had no saved account when the game opened (a new install, or the app's data was cleared).
@@ -1310,6 +1310,7 @@ public class App : MonoBehaviour
             menus.OpenCollection(0); yield return new WaitForSeconds(0.8f); Still("x12-collection.png");
             menus.Close();
             menus.OpenSettings(); yield return new WaitForSeconds(0.8f); Still("m1-settings.png");
+            menus.ShotWelcome(); yield return new WaitForSeconds(0.8f); Still("m1b-welcome-signin.png"); menus.Close();
             menus.OpenShop(0); yield return new WaitForSeconds(0.8f); Still("m2-shop-coins.png");
             menus.OpenShop(1); yield return new WaitForSeconds(0.8f); Still("m3-shop-tiles.png");
             menus.OpenLeaders(0); yield return new WaitForSeconds(2.5f); Still("m4-leaders.png");
@@ -1321,6 +1322,7 @@ public class App : MonoBehaviour
             menus.WatchAd(); yield return new WaitForSeconds(1.5f); Still("m6-ad.png");
             yield return new WaitForSeconds(5f); Still("m7-ad-reward.png");
             Loc.Set(true); yield return new WaitForSeconds(0.8f); Still("m8-home-en.png");
+            menus.ShotWelcome(); yield return new WaitForSeconds(0.8f); Still("m8b-welcome-signin-en.png"); menus.Close();
             menus.OpenMyCard(); yield return new WaitForSeconds(1.2f); Still("x14-card-en.png");
             menus.OpenShop(1); yield return new WaitForSeconds(0.8f); Still("m9-shop-en.png");
             menus.OpenHowTo(0); yield return new WaitForSeconds(0.8f); Still("m10-howto-en.png");

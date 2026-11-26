@@ -10,6 +10,7 @@ import { Limiter, Tokens } from './auth';
 import { Hub } from './hub';
 import { GoogleSignIn, PhoneCodes, backToAppPage } from './login';
 import { AppleSignIn } from './apple';
+import { FacebookSignIn } from './facebook';
 import { verifySsv, verifyUnityS2S } from './ads';
 import { GitHubBackup } from './backup';
 import { PlayBilling } from './billing';
@@ -34,11 +35,13 @@ export function createServer(opts = config) {
   const phones = new PhoneCodes(opts.login), google = new GoogleSignIn(opts.login);
   const l = opts.login as typeof opts.login & { appleServiceId?: string; appleTeamId?: string; appleKeyId?: string; applePrivateKey?: string };
   const apple = new AppleSignIn({ serviceId: l.appleServiceId ?? '', teamId: l.appleTeamId ?? '', keyId: l.appleKeyId ?? '', privateKey: l.applePrivateKey ?? '', publicUrl: l.publicUrl, appScheme: l.appScheme });
+  const lf = opts.login as typeof opts.login & { facebookAppId?: string; facebookAppSecret?: string };
+  const facebook = new FacebookSignIn({ appId: lf.facebookAppId ?? '', appSecret: lf.facebookAppSecret ?? '', publicUrl: lf.publicUrl, appScheme: lf.appScheme });
   const billing = new PlayBilling(opts.billing);
   const desk = supportDesk(store, opts.support);
   // the live settings the dashboard changes (cash-out, tournament, season pass, economy, maintenance, notice)
   const settings = new Settings(store, { botFillSeconds: Math.round(opts.botFillMs / 1000), turnSeconds: Math.round(opts.turnMs / 1000), dominoTurnSeconds: Math.round(opts.dominoTurnMs / 1000) });
-  const hub = new Hub(store, tokens, { phones, google, apple, billing, support: m => desk.file(m), settings,
+  const hub = new Hub(store, tokens, { phones, google, apple, facebook, billing, support: m => desk.file(m), settings,
     push: (uids, ar, en) => { for (const u of uids) push.toUser(u, ar, en).catch(() => {}); }, pushOn: () => push.enabled,
     // a monthly winner gave their Vodafone Cash number: tell the team (support inbox and e-mail)
     onPrize: (id, egp) => { desk.file({ uid: null, name: 'Monthly prize', contact: '', text: `Prize #${id}: ${egp} EGP to pay by Vodafone Cash. Open the dashboard → Prizes.`, app: 'prizes' }); },
@@ -206,6 +209,24 @@ export function createServer(opts = config) {
         .catch(e => { console.error('[google]', (e as Error).message); page('', false); });
       return;
     }
+    // Facebook login: the same round trip as Google
+    if (url.pathname === '/auth/facebook/start') {
+      if (!facebook.enabled) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Facebook login is not set up on this server.'); }
+      res.writeHead(302, { Location: facebook.startUrl(url.searchParams.get('to') === 'app' ? 'app' : 'web'), 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    if (url.pathname === '/auth/facebook/callback') {
+      const code = url.searchParams.get('code'), state = url.searchParams.get('state') || '';
+      const page = (link: string, ok: boolean) => { res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(backToAppPage(link, opts.login.appName, ok)); };
+      if (!code) return page('', false);   // the player said no (error=access_denied)
+      facebook.callback(code, state)
+        .then(({ to, ticket }) => {
+          if (to === 'web') { res.writeHead(302, { Location: facebook.webLink(ticket), 'Cache-Control': 'no-store' }); return res.end(); }
+          page(facebook.appLink(ticket), true);
+        })
+        .catch(e => { console.error('[facebook]', (e as Error).message); page('', false); });
+      return;
+    }
     // Sign in with Apple: the same round trip; Apple comes back with a form POST
     if (url.pathname === '/auth/apple/start') {
       if (!apple.enabled) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Sign in with Apple is not set up on this server.'); }
@@ -282,7 +303,7 @@ export function createServer(opts = config) {
   }, 25_000);
 
   return {
-    server, hub, store, phones, google, apple,
+    server, hub, store, phones, google, apple, facebook,
     listen: () => new Promise<number>(r => server.listen(opts.port, opts.host, () => r((server.address() as { port: number }).port))),
     /** Stop the game (stakes in play are refunded); `last` runs just before the database closes (final backup). */
     close: async (last?: () => Promise<void>) => {

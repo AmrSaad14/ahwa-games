@@ -17,7 +17,7 @@ public partial class Menus : MonoBehaviour
     Text adText, langText, signText, coinsText;
     GameObject signChip;
     Dictionary<string, object> user;
-    bool googleOn = true, appleOn;
+    bool googleOn = true, appleOn, facebookOn;
     string pendingTicket;
     // the monthly prizes: what a winner gets, and the chip that shows when you won one
     int prizeEgp = 500; bool prizeOn = true;
@@ -264,7 +264,7 @@ public partial class Menus : MonoBehaviour
     public void OnUser(Dictionary<string, object> u)
     {
         user = u;
-        bool signed = !string.IsNullOrEmpty(u.Str("google")) || !string.IsNullOrEmpty(u.Str("apple")) || !string.IsNullOrEmpty(u.Str("phone")) || !string.IsNullOrEmpty(u.Str("email")) || u.Bool("playGames");
+        bool signed = !string.IsNullOrEmpty(u.Str("google")) || !string.IsNullOrEmpty(u.Str("apple")) || !string.IsNullOrEmpty(u.Str("phone")) || !string.IsNullOrEmpty(u.Str("email")) || u.Bool("playGames") || u.Bool("facebook");
         signChip.SetActive(!signed);
         ApplyFeatures(u.Obj("features"));
         LayoutTop();
@@ -324,7 +324,7 @@ public partial class Menus : MonoBehaviour
         {
             case "welcome":
                 var login = m.Obj("login");
-                if (login != null) { googleOn = login.Bool("google"); appleOn = login.Bool("apple"); }
+                if (login != null) { googleOn = login.Bool("google"); appleOn = login.Bool("apple"); facebookOn = login.Bool("facebook"); }
                 OnLoginPlayGames(login);   // (which sign-ins the server offers; Play Games only when chosen)
                 // the connection dropped while the video played: tell the new one (the old message was lost)
                 if (pendingAd != null) app.Send(new Dictionary<string, object> { ["t"] = "adWatched", ["ticket"] = pendingAd });
@@ -335,7 +335,7 @@ public partial class Menus : MonoBehaviour
             case "placed": OnPlaced(m.Str("result")); break;
             case "signedIn":
                 FacebookEvents.Registration(m.Str("via"));
-                app.Toast(Loc.T(m.Str("via") == "apple" ? "أهلاً! اتسجلت بحساب أبل" : m.Str("via") == "playgames" ? "أهلاً! اتسجلت بـ Play Games" : "أهلاً! اتسجلت بحساب جوجل"));
+                app.Toast(Loc.T(m.Str("via") == "apple" ? "أهلاً! اتسجلت بحساب أبل" : m.Str("via") == "facebook" ? "أهلاً! اتسجلت بفيسبوك" : m.Str("via") == "playgames" ? "أهلاً! اتسجلت بـ Play Games" : "أهلاً! اتسجلت بحساب جوجل"));
                 if (open != null) Close();
                 Sfx.Coins();
                 break;
@@ -673,21 +673,15 @@ public partial class Menus : MonoBehaviour
             var t = Ui.Label(acc, "الحساب", 16, Color.white, StartAlign, Ui.Bold);
             t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(480, 26), new Vector2(0, -8));
             string g = user?.Str("google"), ap = user?.Str("apple"), ph = user?.Str("phone"), em = user?.Str("email");
-            string who = !string.IsNullOrEmpty(g) ? g : !string.IsNullOrEmpty(ap) ? ap : !string.IsNullOrEmpty(em) ? em : !string.IsNullOrEmpty(ph) ? ph : user != null && user.Bool("playGames") ? "Play Games" : null;
+            string who = !string.IsNullOrEmpty(g) ? g : !string.IsNullOrEmpty(ap) ? ap : !string.IsNullOrEmpty(em) ? em : !string.IsNullOrEmpty(ph) ? ph : user != null && user.Bool("playGames") ? "Play Games" : user != null && user.Bool("facebook") ? "Facebook" : null;
             var note = Ui.Label(acc, "", 13, Ui.GoldLight, StartAlign);
             note.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(480, 22), new Vector2(0, -34));
             if (string.IsNullOrEmpty(who))
             {
                 note.Set(Loc.T("بتلعب كضيف. سجّل عشان فلوسك وتقدمك يتحفظوا."));
-                // Google, and Apple when the server has it
-                var b = Ui.Button(acc, "الدخول بجوجل", Color.white, Ui.Ink, 14, () => { if (PlayGamesOn) SignIn(); else SignInWith("google"); });
-                var br = ((RectTransform)b.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 32), new Vector2(appleOn ? (Loc.En ? -106 : 106) : 0, 6));
-                var gi = Ui.Picture(br, "G", Icon("google")); gi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(8, 0));
-                if (appleOn)
-                {
-                    var ab = Ui.Button(acc, "الدخول بأبل", Color.black, Color.white, 14, () => SignInWith("apple"));
-                    ((RectTransform)ab.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 32), new Vector2(Loc.En ? 106 : -106, 6));
-                }
+                // Google, Play Games, Facebook (and Apple): the choice opens from here
+                var b = Ui.Button(acc, "سجّل دخولك", Ui.Gold, Ui.Ink, 14, SignIn);
+                ((RectTransform)b.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(220, 32), new Vector2(0, 6));
             }
             else
             {
@@ -975,7 +969,7 @@ public partial class Menus : MonoBehaviour
         refreshOpen = () =>
         {
             foreach (Transform c in body) Destroy(c.gameObject);
-            bool signed = user != null && (!string.IsNullOrEmpty(user.Str("google")) || !string.IsNullOrEmpty(user.Str("apple")) || !string.IsNullOrEmpty(user.Str("phone")) || !string.IsNullOrEmpty(user.Str("email")));
+            bool signed = user != null && (!string.IsNullOrEmpty(user.Str("google")) || !string.IsNullOrEmpty(user.Str("apple")) || !string.IsNullOrEmpty(user.Str("phone")) || !string.IsNullOrEmpty(user.Str("email")) || user.Bool("facebook"));
             // how it works
             var top = Ui.Box(body, "How", Card).rectTransform;
             top.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(600, 50), new Vector2(0, 0));
@@ -1572,64 +1566,74 @@ public partial class Menus : MonoBehaviour
         ((RectTransform)n.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(190, 46), new Vector2(Loc.En ? 102 : -102, 8));
     }
 
-    /// Online games need an account: sign in with Google (or Apple), or play the computer for now.
+    /// Online games need an account: Google, Play Games or Facebook (and Apple when the server has it). A new
+    /// player sees this first and can also go on as a guest; elsewhere it can offer a game against the computer.
     public void AskSignIn(string mode, bool welcome = false, string why = null)
     {
         Sfx.Tap();
-        Panel(Loc.T(why ?? (welcome ? "أهلاً! عندك حساب؟" : "سجّل دخولك عشان تلعب أونلاين")), out var body, new Vector2(440, appleOn ? 300 : 250));
+        bool bottom = welcome || !string.IsNullOrEmpty(mode);
+        int n = ProviderCount;
+        float step = n >= 4 ? 44 : 48;
+        Panel(Loc.T(why ?? (welcome ? "أهلاً! عندك حساب؟" : "سجّل دخولك عشان تلعب أونلاين")), out var body, new Vector2(440, 104 + step * n + (bottom ? 44 : 0)));
         refreshOpen = null;
         var t = Ui.Label(body, "", 13, Ui.GoldLight); t.Set(Loc.T(welcome ? "سجّل دخول بنفس الحساب وكل كوينزك وتقدمك يرجعوا، أو اعمل حساب جديد عشان تلعب أونلاين" : "اللعب أونلاين مع ناس حقيقية محتاج حساب، وكوينزك وصورتك وتقدمك بيتحفظوا"));
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 40), new Vector2(0, -2));
-        float y = -50;
-        var g = Ui.Button(body, "كمّل بجوجل", Color.white, Ui.Ink, 16, () => { Close(); SignInWith("google"); });
-        var gr = ((RectTransform)g.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, y));
-        var gi = Ui.Picture(gr, "G", Icon("google")); gi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(24, 24), new Vector2(12, 0));
-        y -= 56;
-        if (appleOn)
+        float y = Providers(body, -46, step);
+        if (welcome)
         {
-            var a = Ui.Button(body, "كمّل بأبل", Color.black, Color.white, 16, () => { Close(); SignInWith("apple"); });
-            ((RectTransform)a.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, y));
-            a.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
-            y -= 56;
+            // no account for now: everything still works, and the account can be made later from Settings
+            var gu = Ui.Button(body, "كمّل كضيف", new Color(1, 1, 1, 0.08f), Ui.GoldLight, 14, () => { Sfx.Tap(); Close(); });
+            ((RectTransform)gu.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 36), new Vector2(0, y - 2));
         }
-        if (!string.IsNullOrEmpty(mode))
+        else if (!string.IsNullOrEmpty(mode))
         {
             var p = Ui.Button(body, "العب ضد الكمبيوتر دلوقتي", Ui.Panel, Ui.GoldLight, 14, () => { Sfx.Tap(); Close(); app.Practice(mode); });
-            ((RectTransform)p.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 40), new Vector2(0, y));
+            ((RectTransform)p.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 36), new Vector2(0, y - 2));
         }
     }
 
-    /// The "Sign in" chip: Google straight away, or a choice of Google and Apple when the server has both.
+    /// The "Sign in" chip (and Settings): the same choice of accounts.
     void SignIn()
     {
         Sfx.Tap();
-        bool pg = PlayGamesOn;
-        if (!appleOn && !pg) { SignInWith("google"); return; }
-        int n = 1 + (appleOn ? 1 : 0) + (pg ? 1 : 0);
-        Panel(Loc.T("سجّل دخولك"), out var body, new Vector2(420, 134 + 58 * n));
+        int n = ProviderCount;
+        if (n == 1) { SignInWith("google"); return; }
+        float step = n >= 4 ? 44 : 48;
+        Panel(Loc.T("سجّل دخولك"), out var body, new Vector2(420, 96 + step * n));
         refreshOpen = null;
         Ui.Label(body, "عشان كوينزك وتقدمك يتحفظوا وتلعب من أي موبايل", 13, Ui.GoldLight).rectTransform
             .Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(390, 22), new Vector2(0, -2));
-        float y = -40;
-        if (pg)
+        Providers(body, -34, step);
+    }
+
+    int ProviderCount => 1 + (PgShown ? 1 : 0) + (FbShown ? 1 : 0) + (appleOn ? 1 : 0);
+    bool shotAll;   // test pictures: every button, whatever the test server has
+    bool PgShown => PlayGamesOn || shotAll;
+    bool FbShown => facebookOn || shotAll;
+    /// Test pictures: the new player's sign-in card with all its buttons.
+    public void ShotWelcome() { shotAll = true; try { AskSignIn(null, true); } finally { shotAll = false; } }
+
+    /// The account buttons, top to bottom from y: Google, Play Games, Facebook, Apple. Returns the y under them.
+    float Providers(RectTransform body, float y, float step)
+    {
+        float h = step - 8;
+        RectTransform Add(string text, Color bg, Color fg, string icon, Action go, bool white = false)
         {
-            // Google Play Games: the phone's own Play Games profile, no browser
-            var p = Ui.Button(body, "كمّل بـ Play Games", new Color(0.004f, 0.53f, 0.37f), Color.white, 16, SignInPlayGames);
-            var pr = ((RectTransform)p.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, y));
-            var pi = Ui.Picture(pr, "PG", Icon("t_dice")); pi.color = Color.white;
-            pi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(22, 22), new Vector2(12, 0));
-            y -= 58;
+            var b = Ui.Button(body, text, bg, fg, 16, () => { Sfx.Tap(); if (open != null) Close(); go(); });
+            var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, h), new Vector2(0, y));
+            if (icon != null)
+            {
+                var ic = Ui.Picture(r, icon, Icon(icon)); if (white) ic.color = Color.white;
+                ic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(22, 22), new Vector2(12, 0));
+            }
+            y -= step;
+            return r;
         }
-        var g = Ui.Button(body, "كمّل بجوجل", Color.white, Ui.Ink, 16, () => SignInWith("google"));
-        var gr = ((RectTransform)g.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, y));
-        var gi = Ui.Picture(gr, "G", Icon("google")); gi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(24, 24), new Vector2(12, 0));
-        y -= 58;
-        if (appleOn)
-        {
-            var a = Ui.Button(body, "كمّل بأبل", Color.black, Color.white, 16, () => SignInWith("apple"));
-            ((RectTransform)a.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 46), new Vector2(0, y));
-            a.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
-        }
+        Add("كمّل بجوجل", Color.white, Ui.Ink, "google", () => SignInWith("google"));
+        if (PgShown) Add("كمّل بـ Play Games", new Color(0.004f, 0.53f, 0.37f), Color.white, "t_dice", () => StartCoroutine(PlayGamesIn(true)), true);
+        if (FbShown) Add("كمّل بفيسبوك", new Color32(0x18, 0x77, 0xf2, 0xff), Color.white, "facebook", () => SignInWith("facebook"));
+        if (appleOn) Add("كمّل بأبل", Color.black, Color.white, null, () => SignInWith("apple")).gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
+        return y;
     }
 
     /// The provider's page opens in the browser; the server sends the player back with a one-time ticket
@@ -1639,6 +1643,7 @@ public partial class Menus : MonoBehaviour
         Sfx.Tap();
         if (provider == "google" && !googleOn) { app.Toast(Loc.T("تسجيل الدخول بجوجل مش متاح على السيرفر ده")); return; }
         if (provider == "apple" && !appleOn) { app.Toast(Loc.T("تسجيل الدخول بأبل مش متاح على السيرفر ده")); return; }
+        if (provider == "facebook" && !facebookOn) { app.Toast(Loc.T("تسجيل الدخول بفيسبوك مش متاح على السيرفر ده")); return; }
         if (app.net == null) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
         // the web version: the sign-in page opens in this tab and comes back to the game with ?ticket=…
