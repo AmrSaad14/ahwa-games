@@ -1,8 +1,20 @@
+# Meta Business domain verification. The body is the file Meta downloaded, unchanged.
+# A redirect from http to https is allowed; a redirect onto /boardbattles is not.
+(meta_business) {
+	handle /1j9csifusbnn22y1qsstv4ckirfo11.html {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control "no-store"
+		respond "1j9csifusbnn22y1qsstv4ckirfo11" 200
+	}
+}
+
 # The game lives under https://DOMAIN/boardbattles (the app, the sign-in pages, the API, the WebSocket at
 # /boardbattles/ws); the prefix is taken off before the game server sees the request.
 {$DOMAIN} {
+	import meta_business
 	# the web build's files are already Brotli: sent as they are, with their size (the loading bar needs it)
-	@compressible not path /boardbattles/Build/*
+	# the verification file stays uncompressed so its body is exactly the code Meta expects
+	@compressible not path /boardbattles/Build/* /1j9csifusbnn22y1qsstv4ckirfo11.html
 	encode @compressible zstd gzip
 	handle_path /boardbattles/* {
 		# the game in the browser (the Unity web build, put in /opt/board-battles/web by unity-web.yml): its page
@@ -64,4 +76,14 @@
 # the server's own address over plain http, for checking it before the domain points here
 http://{$SERVER_IP:127.0.0.1} {
 	reverse_proxy domino:8080
+}
+
+# plain http on the domain: Meta fetches the verification file at http://DOMAIN/<file>.html
+# and accepts an http→https redirect, but serving it here answers that URL directly.
+# An explicit http site replaces Caddy's automatic redirect, so everything else still goes to https.
+http://{$DOMAIN} {
+	import meta_business
+	handle {
+		redir https://{host}{uri} 308
+	}
 }
