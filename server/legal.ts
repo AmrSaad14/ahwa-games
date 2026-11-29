@@ -40,7 +40,7 @@ ${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash num
 <li><b>Google Play</b> (purchases, the install referrer for invite codes), <b>Unity Ads</b> (ads; the game is set up for children: ads are not personalised, there is no interest-based advertising or remarketing, and the app does not use your device's advertising id; Unity uses device information and approximate location from your IP address only to deliver and measure ads, see <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy">Unity's privacy policy</a>), <b>Firebase Cloud Messaging</b> (reminders), <b>Meta app events</b> (to measure our ads on Facebook and Instagram: Meta receives that the app was installed and opened, purchases made through Google Play, and game milestones such as finishing the guide, signing in or reaching a new level, with device information such as the model and system version; never your name, email, messages or the advertising id; see <a href="https://www.facebook.com/privacy/policy/">the Meta privacy policy</a>).</li>
 <li><b>Google</b>, <b>Google Play Games</b>, <b>Facebook</b> and <b>Apple</b> sign-in, and an SMS provider for mobile-number codes, only when you choose them.</li></ul>
 <h2>How long</h2><p>As long as your account exists. Delete it any time: in the app, Settings → Delete my account, or on the <a href="delete-account">delete-account page</a>. Everything above is removed; purchase records the law requires us to keep are kept for that time only.</p>
-<h2>Children</h2><p>Board Battles is for players 13 and over. Ads are not personalised, ads can be closed, and we don't use advertising ids. We collect only what the game needs to work (above); signing in, notifications, the microphone and the governorate are all optional. ${c?.enabled ? 'Monthly cash prizes are for adults (18+) living in Egypt: a prize number must be given by someone 18 or over or by a parent. ' : ''}Coins can't be cashed out. A parent can ask us to delete a child's account at any time on the <a href="delete-account">delete-account page</a> or through Settings → Contact support.</p>
+<h2>Children</h2><p>Board Battles is for players 16 and over. Ads are not personalised, ads can be closed, and we don't use advertising ids. We collect only what the game needs to work (above); signing in, notifications, the microphone and the governorate are all optional. ${c?.enabled ? 'Monthly cash prizes are for adults (18+) living in Egypt: a prize number must be given by someone 18 or over or by a parent. ' : ''}Coins can't be cashed out. A parent can ask us to delete a child's account at any time on the <a href="delete-account">delete-account page</a> or through Settings → Contact support.</p>
 <h2>Contact</h2><p>In the app: Settings → Contact support.</p>
 <div class="ar"><h1>سياسة الخصوصية</h1>
 <h2>بنحتفظ بإيه</h2><ul><li>حسابك في اللعبة: رقم اللاعب، الاسم والشخصية، الكوينز، المستوى، النتايج، السكينز، الصحاب، المهام والموسم.</li>
@@ -51,7 +51,7 @@ ${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash num
 <h2>مش بنحتفظ بـ</h2><ul><li>الكلام الصوتي مش بيتسجل. شات الترابيزة مش بيتخزن. مش بنبيع بياناتك.</li></ul>
 <h2>خدمات بنستخدمها</h2><ul><li>Google Play، Unity Ads للإعلانات (إعلانات مناسبة للأطفال ومش مخصصة، ومن غير معرّف الإعلانات)، Firebase للإشعارات، أحداث تطبيقات Meta عشان نقيس إعلاناتنا على فيسبوك وإنستجرام (تثبيت اللعبة وفتحها، والشراء من Google Play، وإنجازات زي خلصت الشرح أو مستوى جديد، مع نوع الموبايل ونظامه، من غير اسمك أو إيميلك أو رسايلك أو معرّف الإعلانات)، وتسجيل الدخول بجوجل أو Play Games أو فيسبوك أو أبل أو الموبايل لو اخترته.</li>
 <li>لو سمحت: موقعك التقريبي مرة واحدة عشان نعرف محافظتك (بنحتفظ بالمحافظة بس).</li></ul>
-<h2>الأطفال</h2><p>اللعبة لسن ١٣ سنة وأكبر، والإعلانات مش مخصصة ومن غير معرّف الإعلانات. جوايز الفلوس للكبار (١٨ سنة وأكبر) أو ولي الأمر.</p>
+<h2>الأطفال</h2><p>اللعبة لسن ١٦ سنة وأكبر، والإعلانات مش مخصصة ومن غير معرّف الإعلانات. جوايز الفلوس للكبار (١٨ سنة وأكبر) أو ولي الأمر.</p>
 <h2>امسح حسابك</h2><p>من اللعبة: الإعدادات ← امسح حسابي، أو من <a href="delete-account">صفحة مسح الحساب</a>.</p></div>`);
 }
 
@@ -65,14 +65,14 @@ ${c?.enabled ? `<li><b>Monthly prizes:</b> each month, the player with the most 
 <li>Be decent: no cheating, no abuse in names, pictures or chat, no harassment. Your picture must be one you're allowed to use, with nothing offensive, sexual, violent or someone else's private details. Players others report are muted automatically, and we may close accounts that break these rules.</li>
 <li>One account per player. Don't use bots or modified apps.</li>
 <li>The game is provided as it is; we do our best to keep it running but can't promise it never stops. We may change or end features and seasons.</li>
-<li>You must be 13 or over to play.</li></ul>
+<li>You must be 16 or over to play.</li></ul>
 <div class="ar"><h1>شروط الاستخدام</h1><ul>
 <li>بورد باتلز لعبة للتسلية. الكوينز مش بتتباع ولا بتتبادل بين اللاعيبة.</li>
 <li><b>الكوينز ملهاش قيمة فلوس</b>: مش بتتشترى ولا بتتباع ولا بتتسحب.</li>
 ${c?.enabled ? `<li><b>جوايز الشهر:</b> كل شهر، الأول في ترتيب الشهر لكل لعبة (٣ نقط للمكسب ونقطة للعب، ماتشات أونلاين، وبحد أدنى من الماتشات) بيكسب ${fmt(c.egp)} جنيه على فودافون كاش. لازم يكون عندك ١٨ سنة، ساكن في مصر، حسابك متسجل، وتكتب رقم فودافون كاش في اللعبة خلال ${c.claimDays ?? 30} يوم. بنراجع الكسبانين قبل الدفع، والغش أو أكتر من حساب بيلغي الجايزة. اللعب ببلاش ومش محتاج تشتري حاجة عشان تكسب.</li>` : ''}
 <li>الكوينز مش بتتباع. المشتريات (الموسم المميز بيفتح سكينز، واشتراك "بدون إعلانات" الشهري اللي تقدر تلغيه في أي وقت من Google Play) حاجات رقمية جوه اللعبة، بتتباع من خلال Google Play وبقواعد الاسترجاع بتاعته.</li>
 <li>خليك محترم: ممنوع الغش والشتيمة والمضايقة، والصورة لازم تكون من حقك ومفيهاش حاجة مسيئة أو خادشة أو عنيفة أو بيانات حد تاني. اللي بيتبلغ عنه بيتكتم، وممكن نقفل الحساب اللي بيكسر القواعد.</li>
-<li>حساب واحد لكل لاعب، وممنوع البوتات والنسخ المعدلة. لازم يكون عندك ١٣ سنة أو أكتر.</li></ul></div>`);
+<li>حساب واحد لكل لاعب، وممنوع البوتات والنسخ المعدلة. لازم يكون عندك ١٦ سنة أو أكتر.</li></ul></div>`);
 }
 
 export function deletePage(_?: PrizeTerms): string {
