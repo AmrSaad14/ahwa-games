@@ -24,7 +24,7 @@ public class PushGradle : IPostGenerateGradleAndroidProject
         if (!g.Contains("installreferrer"))
             File.AppendAllText(gradle, "\n// the review card, sharing a picture, the install referrer (Plugins/Android/BBExtras.java)\ndependencies {\n    implementation 'com.google.android.play:review:2.0.2'\n    implementation 'androidx.core:core:1.13.1'\n    implementation 'com.android.installreferrer:installreferrer:2.2'\n}\n");
         if (!g.Contains("unity-ads"))
-            File.AppendAllText(gradle, "\n// Unity Ads: the interstitial and the rewarded video (Plugins/Android/BBAds.java)\ndependencies {\n    implementation 'com.unity3d.ads:unity-ads:4.18.0'\n}\n");
+            File.AppendAllText(gradle, "\n// Unity LevelPlay (mediation) with Unity Ads: the interstitial and the rewarded video (Plugins/Android/BBAds.java)\ndependencies {\n    implementation 'com.unity3d.ads-mediation:mediation-sdk:8.+'\n    implementation 'com.unity3d.ads-mediation:unityads-adapter:4.+'\n    implementation 'com.unity3d.ads:unity-ads:4.18.0'\n}\n");
         if (!g.Contains("billingclient"))
             File.AppendAllText(gradle, "\n// Google Play purchases: coin packs, the season pass, the ad-free month (Plugins/Android/BBBilling.java)\ndependencies {\n    implementation 'com.android.billingclient:billing:8.3.0'\n}\n");
         if (!g.Contains("app-update"))
@@ -58,6 +58,7 @@ public class PushGradle : IPostGenerateGradleAndroidProject
             "-dontwarn org.webrtc.**\n" +
             "-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable\n" +
             "-dontwarn com.unity3d.**\n" +
+            "-dontwarn com.ironsource.**\n" +
             "-dontwarn com.google.android.gms.**\n" +
             "-dontwarn com.facebook.**\n" +
             "-dontwarn javax.annotation.**\n");

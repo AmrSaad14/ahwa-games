@@ -1,4 +1,4 @@
-// Unity Ads (Plugins/Android/BBAds.java): an interstitial after a game when you play again, and the same skippable
+// Ads through Unity LevelPlay (Plugins/Android/BBAds.java): an interstitial after a game when you play again, and the same skippable
 // ad for coins (watched to the end: the coins). Ads may be personalised (players are 16 and over) and are closable
 // after 5 seconds (see BBAds.java). The game id and ad units come from Resources/AdsConfig.json (written at build time
 // from the UNITY_ADS_* settings; test ads until UNITY_ADS_TEST is 0). No game id: no ads. Off the phone there are no
@@ -49,7 +49,7 @@ public static class Ads
             var d = cfg != null ? Json.Parse(cfg.text) as Dictionary<string, object> : null;
             string game = d?.Str("game") ?? "", inter = d?.Str("interstitial") ?? "", reward = d?.Str("rewarded") ?? "";
             bool test = d == null || d.Bool("test");
-            if (string.IsNullOrEmpty(game)) { Debug.Log("[ads] no Unity Ads game id in this build: ads are off"); return; }
+            if (string.IsNullOrEmpty(game)) { Debug.Log("[ads] no LevelPlay app key in this build: ads are off"); return; }
             using (var c = new AndroidJavaClass("com.ahwa.ads.BBAds")) c.CallStatic("init", "Board Battles", game, inter, reward, test);
             started = true;
             Debug.Log("[ads] started");

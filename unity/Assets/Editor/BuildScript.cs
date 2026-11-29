@@ -78,12 +78,12 @@ public static class BuildScript
         Directory.CreateDirectory("Assets/Resources/Materials");
         if (AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Materials/Standard.mat") == null)
             AssetDatabase.CreateAsset(new Material(Shader.Find("Standard")), "Assets/Resources/Materials/Standard.mat");
-        // Unity Ads (Scripts/Ads.cs): the Board Battles game id and ad units in Unity's dashboard (UNITY_ADS_* override them);
-        // real ads; the repository variable UNITY_ADS_TEST=1 switches a build back to test ads
+        // Ads through Unity LevelPlay (Scripts/Ads.cs): the Board Battles app key and ad units on the LevelPlay dashboard
+        // (LEVELPLAY_* repository variables override them)
         string Env(string k, string d) { var v = System.Environment.GetEnvironmentVariable(k); return string.IsNullOrEmpty(v) ? d : v.Trim(); }
-        File.WriteAllText("Assets/Resources/AdsConfig.json", "{\"game\":\"" + Env("UNITY_ADS_GAME_ID", "800419375")
-            + "\",\"interstitial\":\"" + Env("UNITY_ADS_INTERSTITIAL", "BP_Interstitial_Android")
-            + "\",\"rewarded\":\"" + Env("UNITY_ADS_REWARDED", "BP_Rewarded_Android")
+        File.WriteAllText("Assets/Resources/AdsConfig.json", "{\"game\":\"" + Env("LEVELPLAY_APP_KEY", "2a031964d")
+            + "\",\"interstitial\":\"" + Env("LEVELPLAY_INTERSTITIAL", "v830slivququhv17")
+            + "\",\"rewarded\":\"" + Env("LEVELPLAY_REWARDED", "oovbixq3hadvdq02")
             + "\",\"test\":" + (Env("UNITY_ADS_TEST", "0") == "1" ? "true" : "false") + "}");
         AssetDatabase.ImportAsset("Assets/Resources/AdsConfig.json");
         // voice chat is built when Unity's WebRTC package is installed (Scripts/Voice.cs)
