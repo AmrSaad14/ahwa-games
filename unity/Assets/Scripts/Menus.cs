@@ -204,6 +204,9 @@ public partial class Menus : MonoBehaviour
         if (SeasonOn) Row("pass", "الموسم", "نقط الموسم وجوايزه", seasonDot.activeSelf, () => OpenSeason());
     }
 
+    /// The home screen's dark glass buttons (with Ui.Glass: a shine and a gold hairline).
+    public static readonly Color GlassColor = new Color32(0x1e, 0x13, 0x0c, 0xd8);
+
     /// Every square button on the home screen has this size (the top row, the left side, the ones by your card).
     static readonly Vector2 Btn = new Vector2(56, 52);
 
@@ -213,7 +216,7 @@ public partial class Menus : MonoBehaviour
     {
         var b = Ui.Button(parent, "", bg, fg, 10, () => { onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(1, 1), new Vector2(1, 1), Btn, new Vector2(-252, -8));
-        b.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
+        Ui.Ring(b.transform, new Color(1, 1, 1, 0.3f));
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = fg;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
         text = Ui.Label(r, label, 9, fg, TextAnchor.MiddleCenter, Ui.Bold);
@@ -224,9 +227,9 @@ public partial class Menus : MonoBehaviour
 
     RectTransform TopButton(RectTransform row, int i, string icon, string label, Action onClick)
     {
-        var b = Ui.Button(row, "", Ui.Panel, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
+        var b = Ui.Button(row, "", GlassColor, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(Btn.x, Btn.y), new Vector2(i * (Btn.x + 4), 0));
-        b.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.3f);
+        Ui.Glass(b.transform, 0.5f);
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.Gold;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
@@ -236,9 +239,9 @@ public partial class Menus : MonoBehaviour
 
     RectTransform RailButton(RectTransform rail, int i, string icon, string label, Action onClick)
     {
-        var b = Ui.Button(rail, "", Ui.Panel, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
+        var b = Ui.Button(rail, "", GlassColor, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + 4)));
-        b.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.3f);
+        Ui.Glass(b.transform, 0.5f);
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.Gold;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);

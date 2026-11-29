@@ -188,75 +188,147 @@ public class GameUi : MonoBehaviour
     public static int Players(string mode) =>
         mode == "ffa3" || mode == "ludo3" ? 3 : mode == "estimation" || mode == "ffa4" || mode == "team" || mode.EndsWith("4") ? 4 : 2;
 
+    // the picker's parts that move when a game has two rows of modes (ludo)
+    RectTransform modeTrack, stakeRect, pickerHead; RawImage pickerIcon; Button stakeMinus, stakePlus;
+    static readonly Color Green = new Color32(0x2f, 0x7a, 0x40, 0xff);
+
+    /// A dialog's heading: an icon and a title, centred together.
+    static RectTransform Heading(Transform parent, string icon, string title, int size, out Text text, out RawImage pic)
+    {
+        var head = Ui.Rect("Head", parent).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(320, 36), new Vector2(0, -9));
+        text = Ui.Label(head, title, size, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
+        text.rectTransform.Fill();
+        text.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+        pic = Ui.Picture(head, "Icon", Menus.Icon(icon)); pic.color = Ui.Gold;
+        pic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 26), Vector2.zero);
+        var bs = head.gameObject.AddComponent<Beside>(); bs.text = text; bs.icon = pic.rectTransform; bs.gap = 9;
+        return head;
+    }
+
+    /// A dark inset track (behind a row of choices, or the stake).
+    static Image Track(Transform parent, string name)
+    {
+        var t = Ui.Box(parent, name, new Color(0, 0, 0, 0.32f));
+        Ui.Ring(t.transform, new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.18f));
+        return t;
+    }
+
+    /// One choice in a track: gold when chosen (RefreshPicker), clear otherwise.
+    static Button Segment(Transform parent, string label, int size, Action onClick)
+    {
+        var b = Ui.Button(parent, label, Color.clear, Ui.GoldLight, size, onClick);
+        return b;
+    }
+
     void BuildPicker()
     {
         // in the middle of the screen, clear of the buttons down the left and the games down the right
-        var card = Ui.Box(root, "Picker", new Color(0.1f, 0.06f, 0.04f, 0.95f));
-        picker = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 296), new Vector2(-40, -14));
-        card.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
-        card.raycastTarget = true;
-        pickerTitle = Ui.Label(picker, "", 24, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
-        pickerTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 34), new Vector2(0, -8));
+        var card = Ui.Card(root, "Picker");
+        picker = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 334), new Vector2(-40, -14));
+        pickerHead = Heading(picker, "g_cards", "", 23, out pickerTitle, out pickerIcon);
         var x = Ui.Button(picker, "", new Color(1, 1, 1, 0.08f), Color.white, 10, () => { app.Unpick(); });
-        ((RectTransform)x.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(32, 32), new Vector2(-8, -8));
+        ((RectTransform)x.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(32, 32), new Vector2(-9, -9));
         Ui.Picture(x.transform, "X", Menus.Icon("close")).rectTransform.Fill(8);
-        modeRow = Ui.Rect("Modes", picker).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(380, 40), new Vector2(0, -50));
-        // the stake: − value +
-        stakeRow = Ui.Rect("Stake", picker).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(280, 40), new Vector2(0, -98)).gameObject;
-        var minus = Ui.Button(stakeRow.transform, "−", Ui.Panel, Ui.Gold, 22, () => { stakeIndex = Mathf.Max(0, stakeIndex - 1); RefreshPicker(); });
-        ((RectTransform)minus.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(44, 38), new Vector2(10, 0));
-        var plus = Ui.Button(stakeRow.transform, "+", Ui.Panel, Ui.Gold, 22, () => { stakeIndex = Mathf.Min(Stakes.Length - 1, stakeIndex + 1); RefreshPicker(); });
-        ((RectTransform)plus.transform).Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(44, 38), new Vector2(-10, 0));
-        stakeText = Ui.Label(stakeRow.transform, "", 18, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-        stakeText.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(170, 38), Vector2.zero);
+        Ui.Divider(picker, 330, -50);
+        // the ways to play this game: a segmented track
+        modeTrack = Track(picker, "ModeTrack").rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(376, 44), new Vector2(0, -58));
+        modeRow = Ui.Rect("Modes", modeTrack).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(368, 36), new Vector2(0, -4));
+        // the stake: (−) coin value (+)
+        var sr = Track(picker, "Stake");
+        stakeRect = sr.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 44), new Vector2(0, -110));
+        stakeRow = sr.gameObject;
+        stakeMinus = RoundButton(stakeRect, "−", 0, () => { Sfx.Tap(); stakeIndex = Mathf.Max(0, stakeIndex - 1); RefreshPicker(); });
+        stakePlus = RoundButton(stakeRect, "+", 1, () => { Sfx.Tap(); stakeIndex = Mathf.Min(Stakes.Length - 1, stakeIndex + 1); RefreshPicker(); });
+        var sv = Ui.Rect("Value", stakeRect).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(190, 40), Vector2.zero);
+        stakeText = Ui.Label(sv, "", 19, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+        stakeText.rectTransform.Fill();
+        var coin = Ui.Picture(sv, "Coin", Menus.Icon("coin")); coin.color = Ui.Gold;
+        coin.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(22, 22), Vector2.zero);
+        var cb = sv.gameObject.AddComponent<Beside>(); cb.text = stakeText; cb.icon = coin.rectTransform;
         // how well the computer plays in practice
-        diffRow = Ui.Rect("Level", picker).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(380, 28), new Vector2(0, -144));
-        var dl = Ui.Label(diffRow, "مستوى الكمبيوتر", 12, new Color(1, 1, 1, 0.75f), TextAnchor.MiddleCenter, Ui.Bold);
-        dl.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(110, 26), new Vector2(Loc.En ? -128 : 128, 0));
+        diffRow = Ui.Rect("Level", picker).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(376, 32), new Vector2(0, -164));
+        bool en = Loc.En;
+        var dl = Ui.Label(diffRow, "مستوى الكمبيوتر", 12, new Color(1, 1, 1, 0.7f), en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        dl.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(140, 28), new Vector2(en ? 6 : -6, 0));
+        var dlIcon = Ui.Picture(diffRow, "Cpu", Menus.Icon("cpu")); dlIcon.color = new Color(1, 1, 1, 0.55f);
+        dlIcon.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 16), new Vector2(en ? -6 : 6, 0));
+        Track(diffRow, "LevelTrack").rectTransform.Place(new Vector2(en ? 1 : 0, 0.5f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(222, 32), Vector2.zero);
         string[] levels = { "سهل", "عادي", "صعب" };
         for (int i = 0; i < 3; i++)
         {
             int lv = i;
-            var lb = Ui.Button(diffRow, levels[i], Ui.Panel, Ui.GoldLight, 13, () => { Sfx.Tap(); OfflineGame.Level = lv; RefreshPicker(); });
-            ((RectTransform)lb.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(72, 26), new Vector2((Loc.En ? i - 0.6f : 0.6f - i) * 78 + (Loc.En ? 40 : -40), 0));
+            var lb = Segment(diffRow, levels[i], 13, () => { Sfx.Tap(); OfflineGame.Level = lv; RefreshPicker(); });
+            int k = en ? i : 2 - i;
+            ((RectTransform)lb.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(70, 26), new Vector2((en ? 154 : 0) + 4 + k * 72, 0));
             lb.name = "Level " + i;
         }
-        // three ways to play
-        var q = Ui.Button(picker, "لعب سريع", Ui.Gold, Ui.Ink, 20, () => { Sfx.Tap(); app.Quick(mode, Stakes[stakeIndex]); });
-        ((RectTransform)q.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(360, 46), new Vector2(0, 82));
-        var f = Ui.Button(picker, "العب مع صاحبك", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 16, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(true); });
-        ((RectTransform)f.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(176, 40), new Vector2(-92, 34));
-        var p = Ui.Button(picker, "تدريب", Ui.Panel, Ui.GoldLight, 16, () => { Sfx.Tap(); app.Practice(mode); });
-        ((RectTransform)p.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(176, 40), new Vector2(92, 34));
-        p.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.4f);
-        pickerNote = Ui.Label(picker, "", 12, new Color(1, 1, 1, 0.7f));
-        pickerNote.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(380, 22), new Vector2(0, 8));
+        // three ways to play: online now (the big one), with a friend, or practice against the computer
+        var q = Ui.Button(picker, "لعب سريع", Ui.Gold, Ui.Ink, 21, () => { Sfx.Tap(); app.Quick(mode, Stakes[stakeIndex]); });
+        ((RectTransform)q.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(360, 50), new Vector2(0, 84));
+        Ui.Shine(q.transform, 0.2f); Ui.Ring(q.transform, new Color(1, 0.97f, 0.85f, 0.6f));
+        Ui.WithIcon(q, "globe", Ui.Ink, 24);
+        var f = Ui.Button(picker, "العب مع صاحبك", Green, Color.white, 16, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(true); });
+        ((RectTransform)f.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(176, 42), new Vector2(en ? -92 : 92, 34));
+        Ui.Shine(f.transform, 0.1f);
+        Ui.WithIcon(f, "friends", Color.white, 20);
+        var p = Ui.Button(picker, "تدريب", Menus.GlassColor, Ui.GoldLight, 16, () => { Sfx.Tap(); app.Practice(mode); });
+        ((RectTransform)p.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(176, 42), new Vector2(en ? 92 : -92, 34));
+        Ui.Glass(p.transform, 0.45f);
+        Ui.WithIcon(p, "cpu", Ui.Gold, 20);
+        pickerNote = Ui.Label(picker, "", 11, new Color(1, 1, 1, 0.6f));
+        pickerNote.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(380, 20), new Vector2(0, 9));
 
         // with a friend: make a room (and send them its code), or type the code they sent you
-        var fp = Ui.Box(picker, "Friend", new Color(0.1f, 0.06f, 0.04f, 0.99f));
-        friendPanel = fp.rectTransform; friendPanel.Fill(); fp.raycastTarget = true;
-        var ft = Ui.Label(friendPanel, "العب مع صاحبك", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
-        ft.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 34), new Vector2(0, -8));
+        var fp = Ui.Card(picker, "Friend");
+        friendPanel = fp.rectTransform; friendPanel.Fill();
+        Heading(friendPanel, "friends", "العب مع صاحبك", 22, out _, out _);
+        Ui.Divider(friendPanel, 330, -50);
         var mk = Ui.Button(friendPanel, "اعمل غرفة وابعت الكود", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, stakeIndex < 0 ? 0 : Stakes[stakeIndex]); });
-        ((RectTransform)mk.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 44), new Vector2(0, -52));
-        var free = Ui.Button(friendPanel, "غرفة ودية (من غير رهان)", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, 0); });
-        ((RectTransform)free.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 38), new Vector2(0, -102));
-        var or = Ui.Label(friendPanel, "أو ادخل بكود صاحبك", 14, Ui.GoldLight);
-        or.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 22), new Vector2(0, -146));
+        ((RectTransform)mk.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 46), new Vector2(0, -62));
+        Ui.Shine(mk.transform, 0.2f);
+        Ui.WithIcon(mk, "share", Ui.Ink, 22);
+        var free = Ui.Button(friendPanel, "غرفة ودية (من غير رهان)", Green, Color.white, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, 0); });
+        ((RectTransform)free.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 40), new Vector2(0, -116));
+        Ui.Shine(free.transform, 0.1f);
+        Ui.WithIcon(free, "glass", Color.white, 20);
+        // "or": a line each side of the words
+        var or = Ui.Label(friendPanel, "أو ادخل بكود صاحبك", 13, Ui.GoldLight);
+        or.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(200, 22), new Vector2(0, -166));
+        Ui.Divider(friendPanel, 80, -177).rectTransform.anchoredPosition = new Vector2(-140, -177);
+        Ui.Divider(friendPanel, 80, -177).rectTransform.anchoredPosition = new Vector2(140, -177);
         codeInput = CodeField(friendPanel);
-        ((RectTransform)codeInput.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(200, 42), new Vector2(-70, -174));
+        ((RectTransform)codeInput.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(206, 44), new Vector2(en ? -67 : 67, -192));
         var join = Ui.Button(friendPanel, "ادخل", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); var c = codeInput.text.Trim(); if (c.Length >= 4) { friendPanel.gameObject.SetActive(false); app.JoinRoom(c); } });
-        ((RectTransform)join.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, 42), new Vector2(110, -174));
-        var back = Ui.Button(friendPanel, "رجوع", Ui.Panel, Ui.GoldLight, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); });
-        ((RectTransform)back.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 36), new Vector2(0, 12));
+        ((RectTransform)join.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 44), new Vector2(en ? 108 : -108, -192));
+        Ui.Shine(join.transform, 0.2f);
+        var back = Ui.Button(friendPanel, "رجوع", Menus.GlassColor, Ui.GoldLight, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); });
+        ((RectTransform)back.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(130, 38), new Vector2(0, 14));
+        Ui.Glass(back.transform, 0.45f);
         friendPanel.gameObject.SetActive(false);
+    }
+
+    /// The stake's round − and + (side 0: the start of the row as you read, 1: its end).
+    Button RoundButton(RectTransform row, string label, int side, Action onClick)
+    {
+        var b = Ui.Button(row, label, Ui.Gold, Ui.Ink, 22, onClick);
+        var img = b.GetComponent<Image>(); img.sprite = Disc; img.type = Image.Type.Simple;
+        b.name = side == 0 ? "Minus" : "Plus";
+        return b;
+    }
+    /// Puts the stake's − at the start of its row and + at the end (as you read).
+    void PlaceStakeButtons()
+    {
+        bool en = Loc.En;
+        ((RectTransform)stakeMinus.transform).Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 34), new Vector2(en ? 23 : -23, 0));
+        ((RectTransform)stakePlus.transform).Place(new Vector2(en ? 1 : 0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 34), new Vector2(en ? -23 : 23, 0));
     }
 
     static InputField CodeField(Transform parent)
     {
-        var bg = Ui.Box(parent, "Code", new Color(1, 1, 1, 0.92f));
+        var bg = Ui.Box(parent, "Code", new Color32(0xfb, 0xf3, 0xe0, 0xff));
         bg.raycastTarget = true;
-        var text = Ui.Label(bg.transform, "", 20, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
+        Ui.Ring(bg.transform, new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.9f));
+        var text = Ui.Label(bg.transform, "", 22, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
         text.rectTransform.Fill(6); text.raycastTarget = false; text.supportRichText = false;
         var hint = Ui.Label(bg.transform, "الكود", 16, new Color(0, 0, 0, 0.35f), TextAnchor.MiddleCenter, Ui.Body);
         hint.rectTransform.Fill(6);
@@ -273,6 +345,7 @@ public class GameUi : MonoBehaviour
         picker.gameObject.SetActive(true);
         friendPanel.gameObject.SetActive(false);
         pickerTitle.Set(gameName);
+        pickerIcon.texture = App.GameIconOf(g);
         var modes = GameModes[g];
         mode = PlayerPrefs.GetString("mode." + g, modes[0].mode);
         if (Array.FindIndex(modes, m => m.mode == mode) < 0) mode = modes[0].mode;
@@ -280,78 +353,105 @@ public class GameUi : MonoBehaviour
         // up to four in a row; a second row when there are more (ludo's classic, quick and master)
         const int PerRow = 4;
         int rows = (modes.Length + PerRow - 1) / PerRow;
-        picker.sizeDelta = new Vector2(400, 326 + (rows - 1) * 40);
-        picker.anchoredPosition = new Vector2(-40, rows > 1 ? 2 : -12);
-        diffRow.anchoredPosition = new Vector2(0, -144 - (rows - 1) * 40);
-        modeRow.sizeDelta = new Vector2(380, rows * 40);
-        ((RectTransform)stakeRow.transform).anchoredPosition = new Vector2(0, -98 - (rows - 1) * 40);
+        float extra = (rows - 1) * 38;
+        picker.sizeDelta = new Vector2(400, 334 + extra);
+        picker.anchoredPosition = new Vector2(-40, rows > 1 ? 4 : -14);
+        modeTrack.sizeDelta = new Vector2(376, 44 + extra);
+        modeRow.sizeDelta = new Vector2(368, 36 + extra);
+        stakeRect.anchoredPosition = new Vector2(0, -110 - extra);
+        diffRow.anchoredPosition = new Vector2(0, -164 - extra);
+        PlaceStakeButtons();
         for (int i = 0; i < modes.Length; i++)
         {
             var m = modes[i].mode;
             int row = i / PerRow, inRow = Mathf.Min(PerRow, modes.Length - row * PerRow), col = i % PerRow;
-            float w = Mathf.Min(120, 372f / inRow - 6);
+            float w = (368f - (inRow - 1) * 4) / inRow;
             int k = Loc.En ? col : inRow - 1 - col;
-            var b = Ui.Button(modeRow, modes[i].name, Ui.Panel, Ui.GoldLight, 14, () => { Sfx.Tap(); mode = m; PlayerPrefs.SetString("mode." + game, m); RefreshPicker(); });
-            ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w, 34), new Vector2((k - (inRow - 1) / 2f) * (w + 6), -2 - row * 40));
+            var b = Segment(modeRow, modes[i].name, 14, () => { Sfx.Tap(); mode = m; PlayerPrefs.SetString("mode." + game, m); RefreshPicker(); });
+            ((RectTransform)b.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(w, 36), new Vector2(k * (w + 4), -row * 38));
             b.name = "Mode " + m;
         }
         pickerNote.Set(Loc.T("الرهان: كل لاعب يدفع، والفايز ياخد") + "  ·  " + Loc.T("التدريب ببلاش"));
         RefreshPicker();
     }
+    public void ShowFriendPanel() { if (picker.gameObject.activeSelf) friendPanel.gameObject.SetActive(true); }
     public void HidePicker() { picker.gameObject.SetActive(false); }
     public bool PickerOpen => picker.gameObject.activeSelf;
 
     void RefreshPicker()
     {
         PlayerPrefs.SetInt("ahwa.stake", stakeIndex);
-        foreach (Transform t in modeRow)
-        {
-            bool on = t.name == "Mode " + mode;
-            t.GetComponent<Image>().color = on ? Ui.Gold : Ui.Panel;
-            t.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
-        }
+        foreach (Transform t in modeRow) Choose(t, t.name == "Mode " + mode);
         stakeText.Set(Loc.T("رهان ") + Short(Stakes[stakeIndex]));
+        stakeMinus.interactable = stakeIndex > 0;
+        stakePlus.interactable = stakeIndex < Stakes.Length - 1;
         foreach (Transform t in diffRow)
-        {
-            if (!t.name.StartsWith("Level ")) continue;
-            bool on = t.name == "Level " + OfflineGame.Level;
-            t.GetComponent<Image>().color = on ? Ui.Gold : Ui.Panel;
-            t.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
-        }
+            if (t.name.StartsWith("Level ")) Choose(t, t.name == "Level " + OfflineGame.Level);
+    }
+
+    /// A choice in a track: the chosen one gold (on a small shadow), the rest clear.
+    static void Choose(Transform t, bool on)
+    {
+        t.GetComponent<Image>().color = on ? Ui.Gold : Color.clear;
+        t.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
+        var sh = t.GetComponent<Shadow>(); if (sh == null) sh = t.gameObject.AddComponent<Shadow>();
+        sh.effectColor = new Color(0, 0, 0, 0.35f); sh.effectDistance = new Vector2(0, -2); sh.enabled = on;
     }
 
     /* ---------- a room for friends ---------- */
 
+    RectTransform lobbyChip, lobbyShare, lobbyLeave;
     void BuildLobby()
     {
-        var card = Ui.Box(root, "Lobby", new Color(0.1f, 0.06f, 0.04f, 0.95f));
-        lobby = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(420, 300), new Vector2(0, -16));
-        card.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
-        card.raycastTarget = true;
-        var t = Ui.Label(lobby, "غرفة صحابك", 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 30), new Vector2(0, -6));
-        lobbyCode = Ui.Label(lobby, "", 30, Color.white, TextAnchor.MiddleCenter, Ui.Display);
-        lobbyCode.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(160, 40), new Vector2(18, -40));
-        var copy = Ui.Button(lobby, "انسخ", Ui.Panel, Ui.GoldLight, 14, () => { Sfx.Tap(); GUIUtility.systemCopyBuffer = app.view?.code ?? ""; app.Toast(Loc.T("الكود اتنسخ")); });
-        ((RectTransform)copy.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(70, 34), new Vector2(100, -43));
-        var share = Ui.Button(lobby, "شارك", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 14, () => { Sfx.Tap(); Share(app.view); });
-        ((RectTransform)share.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(70, 34), new Vector2(176, -43));
+        var card = Ui.Card(root, "Lobby");
+        lobby = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(440, 340), new Vector2(0, -10));
+        Heading(lobby, "friends", "غرفة صحابك", 21, out _, out _);
+        Ui.Divider(lobby, 360, -49);
+        // the room's code in a chip (tap it to copy), and share it beside
+        var chip = Ui.Button(lobby, "", new Color(0, 0, 0, 0.35f), Color.white, 10, () => { Sfx.Tap(); GUIUtility.systemCopyBuffer = app.view?.code ?? ""; app.Toast(Loc.T("الكود اتنسخ")); });
+        lobbyChip = (RectTransform)chip.transform;
+        Ui.Ring(chip.transform, new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.55f));
+        lobbyCode = Ui.Label(chip.transform, "", 25, Color.white, TextAnchor.MiddleCenter, Ui.Display);
+        var tag = Ui.Box(chip.transform, "Copy", new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.18f)); tag.raycastTarget = false;
+        tag.name = "Copy";
+        var tt = Ui.Label(tag.transform, "انسخ", 12, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); tt.rectTransform.Fill(2);
+        var share = Ui.Button(lobby, "شارك", Green, Color.white, 16, () => { Sfx.Tap(); Share(app.view); });
+        lobbyShare = (RectTransform)share.transform;
+        Ui.Shine(share.transform, 0.1f);
+        Ui.WithIcon(share, "share", Color.white, 20);
         // house rule for dominoes: with drawing (the usual) or the block game (من غير سحب); the host picks
-        var rules = Ui.Button(lobby, "", Ui.Panel, Ui.GoldLight, 12, () =>
+        var rules = Ui.Button(lobby, "", Menus.GlassColor, Ui.GoldLight, 12, () =>
         {
             var v = app.view; if (v == null || v.game != "domino" || v.Me == null || !v.Me.host) return;
             Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "setup", ["block"] = !v.block });
         });
-        rulesButton = ((RectTransform)rules.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(150, 26), new Vector2(-120, -42));
+        Ui.Ring(rules.transform, new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.35f));
+        rulesButton = ((RectTransform)rules.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(180, 26), new Vector2(0, -104));
         rulesText = rules.GetComponentInChildren<Text>();
-        lobbySeats = Ui.Rect("Seats", lobby).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(390, 150), new Vector2(0, -86));
-        lobbyNote = Ui.Label(lobby, "", 12, new Color(1, 1, 1, 0.7f));
-        lobbyNote.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(400, 20), new Vector2(0, 58));
-        var st = Ui.Button(lobby, "ابدأ اللعب", Ui.Gold, Ui.Ink, 18, () => { Sfx.Tap(); app.StartRoom(); });
-        ((RectTransform)st.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 42), new Vector2(60, 12));
+        lobbySeats = Ui.Rect("Seats", lobby).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 160), new Vector2(0, -138));
+        lobbyNote = Ui.Label(lobby, "", 12, new Color(1, 1, 1, 0.65f));
+        lobbyNote.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(410, 20), new Vector2(0, 62));
+        var st = Ui.Button(lobby, "ابدأ اللعب", Ui.Gold, Ui.Ink, 19, () => { Sfx.Tap(); app.StartRoom(); });
+        ((RectTransform)st.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(220, 44), new Vector2(65, 12));
+        Ui.Shine(st.transform, 0.2f); Ui.Ring(st.transform, new Color(1, 0.97f, 0.85f, 0.6f));
         startButton = st.gameObject;
-        var lv = Ui.Button(lobby, "خروج", Ui.Panel, Ui.GoldLight, 15, () => { Sfx.Tap(); app.Leave(); });
-        ((RectTransform)lv.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(110, 42), new Vector2(-112, 12));
+        var lv = Ui.Button(lobby, "خروج", Menus.GlassColor, Ui.GoldLight, 15, () => { Sfx.Tap(); app.Leave(); });
+        lobbyLeave = ((RectTransform)lv.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 44), new Vector2(-115, 12));
+        Ui.Glass(lv.transform, 0.45f);
+        LayoutLobbyTop();
+        Loc.Changed += LayoutLobbyTop;
+    }
+
+    /// The code chip and "share" in reading order (the code first), the copy tag at the chip's end.
+    void LayoutLobbyTop()
+    {
+        bool en = Loc.En;
+        lobbyChip.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(250, 42), new Vector2(en ? -65 : 65, -56));
+        lobbyShare.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, 42), new Vector2(en ? 130 : -130, -56));
+        var tag = (RectTransform)lobbyChip.Find("Copy");
+        tag.Place(new Vector2(en ? 1 : 0, 0.5f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(58, 28), new Vector2(en ? -7 : 7, 0));
+        var c = lobbyCode.rectTransform; c.anchorMin = Vector2.zero; c.anchorMax = Vector2.one;
+        c.offsetMin = new Vector2(en ? 8 : 70, 0); c.offsetMax = new Vector2(en ? -70 : -8, 0);
     }
 
     void RenderLobby(TableView v)
@@ -361,8 +461,14 @@ public class GameUi : MonoBehaviour
         var key = new System.Text.StringBuilder(v.id + "|" + Loc.En);
         for (int i = 0; i < v.seats.Count; i++) { var s = v.seats[i]; key.Append(s == null ? "-" : s.name + s.bot + s.ch); if (s == null) full = false; }
         key.Append("|" + v.you);
-        lobbyCode.text = (v.code ?? "").ToUpperInvariant();
-        rulesButton.gameObject.SetActive(v.game == "domino");
+        lobbyCode.text = string.Join(" ", (v.code ?? "").ToUpperInvariant().ToCharArray());
+        bool rules = v.game == "domino";
+        rulesButton.gameObject.SetActive(rules);
+        // the card fits its seats (and the rules row, for dominoes)
+        float seatsTop = rules ? 138 : 106;
+        lobbySeats.anchoredPosition = new Vector2(0, -seatsTop);
+        lobby.sizeDelta = new Vector2(440, seatsTop + v.seats.Count * 38 - 4 + 10 + 88);
+        lobbyLeave.anchoredPosition = new Vector2(host ? -115 : 0, 12);
         rulesText.Set(Loc.T(v.block ? "من غير سحب" : "بالسحب") + (host ? "  ⇄" : ""));
         startButton.SetActive(host);
         startButton.GetComponent<Button>().interactable = full;
@@ -373,8 +479,9 @@ public class GameUi : MonoBehaviour
         for (int i = 0; i < v.seats.Count; i++)
         {
             var s = v.seats[i]; int seat = i;
-            var row = Ui.Box(lobbySeats, "Seat", new Color(1, 1, 1, 0.06f));
-            row.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(390, 32), new Vector2(0, -i * 37));
+            var row = Ui.Box(lobbySeats, "Seat", new Color(1, 1, 1, s == null ? 0.035f : 0.07f));
+            row.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 34), new Vector2(0, -i * 38));
+            Ui.Ring(row.transform, new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, s == null ? 0.1f : s.host ? 0.4f : 0.2f));
             string name = s == null ? Loc.T("مكان فاضي…") : NameOf(v, i) + (s.bot ? "  ·  " + Loc.T("كمبيوتر") : "") + (s.host ? "  ·  " + Loc.T("صاحب الغرفة") : "");
             // team games: which side each seat plays for (partners sit opposite), and your partner's seat
             bool teamGame = v.TeamCount == 2 && v.seats.Count == 4;
@@ -385,26 +492,31 @@ public class GameUi : MonoBehaviour
                 bool partner = v.you >= 0 && i != v.you && i % 2 == v.you % 2;
                 name = (team == 0 ? Loc.T("فريق ١") : Loc.T("فريق ٢")) + "  ·  " + name + (partner ? "  ·  " + Loc.T("شريكك") : "");
             }
-            var lt = Ui.Label(row.transform, name, 14, s == null ? new Color(1, 1, 1, 0.5f) : Color.white, Loc.En ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+            var lt = Ui.Label(row.transform, name, 14, s == null ? new Color(1, 1, 1, 0.45f) : Color.white, Loc.En ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
             lt.rectTransform.Fill(10);
-            if (s != null)
+            // their photo (or their character's face) at the start of the row; an empty seat shows a faint figure
+            var slot = Ui.Picture(row.transform, "Slot", Disc.texture); slot.color = new Color(0, 0, 0, 0.35f);
+            slot.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(28, 28), new Vector2(Loc.En ? 20 : -20, 0));
+            var pic = Ui.Picture(slot.transform, "Face", s != null ? Menus.Face(s.ch) : (Texture)Menus.Icon("user"));
+            pic.rectTransform.Fill(s != null ? 1 : 6);
+            if (s != null) Photo.Into(pic, s.photo); else pic.color = new Color(1, 1, 1, 0.3f);
+            if (s != null && s.host)
             {
-                // their photo (or their character's face) at the start of the row
-                var pic = Ui.Picture(row.transform, "Face", Menus.Face(s.ch));
-                pic.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(26, 26), new Vector2(Loc.En ? 16 : -16, 0));
-                Photo.Into(pic, s.photo);
-                if (Loc.En) lt.rectTransform.offsetMin = new Vector2(36, lt.rectTransform.offsetMin.y); else lt.rectTransform.offsetMax = new Vector2(-36, lt.rectTransform.offsetMax.y);
+                var crown = Ui.Picture(slot.transform, "Crown", Menus.Icon("t_crown")); crown.color = Ui.Gold;
+                crown.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(14, 14), new Vector2(0, 1));
             }
+            if (Loc.En) lt.rectTransform.offsetMin = new Vector2(42, lt.rectTransform.offsetMin.y); else lt.rectTransform.offsetMax = new Vector2(-42, lt.rectTransform.offsetMax.y);
             if (s == null && host)
             {
                 var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Gold, Ui.Ink, 12, () => { Sfx.Tap(); app.AddBot(seat); });
-                ((RectTransform)b.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(92, 26), new Vector2(Loc.En ? -4 : 4, 0));
+                ((RectTransform)b.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(100, 26), new Vector2(Loc.En ? -4 : 4, 0));
+                Ui.WithIcon(b, "cpu", Ui.Ink, 15);
             }
             // an empty seat: sit there (in a team game, to play with the partner you want)
             if (s == null && v.you >= 0 && teamGame)
             {
                 var sb = Ui.Button(row.transform, "اقعد هنا", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 12, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "sit", ["seat"] = (double)seat }); });
-                ((RectTransform)sb.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(84, 26), new Vector2(Loc.En ? (host ? -100 : -4) : (host ? 100 : 4), 0));
+                ((RectTransform)sb.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(84, 26), new Vector2(Loc.En ? (host ? -108 : -4) : (host ? 108 : 4), 0));
             }
         }
     }
@@ -444,14 +556,40 @@ public class GameUi : MonoBehaviour
 
     void BuildQueue()
     {
-        var card = Ui.Box(root, "Queue", new Color(0.1f, 0.06f, 0.04f, 0.95f));
-        queuePanel = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(340, 170), Vector2.zero);
-        queueText = Ui.Label(queuePanel, "بندوّر على لاعبين…", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
-        queueText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(320, 34), new Vector2(0, -18));
-        queueSub = Ui.Label(queuePanel, "", 15, Color.white);
-        queueSub.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(320, 26), new Vector2(0, -60));
-        var c = Ui.Button(queuePanel, "إلغاء", Ui.Panel, Ui.GoldLight, 17, () => app.CancelQueue());
+        var card = Ui.Card(root, "Queue");
+        queuePanel = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350, 196), Vector2.zero);
+        // a gold arc going round while we look
+        queueSpin = Ui.Picture(queuePanel, "Spin", Arc()); queueSpin.color = Ui.Gold;
+        queueSpin.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(0, -34));
+        var ring = Ui.Picture(queuePanel, "Track", Arc(1f)); ring.color = new Color(1, 1, 1, 0.1f);
+        ring.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(0, -34));
+        queueText = Ui.Label(queuePanel, "بندوّر على لاعبين…", 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
+        queueText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(330, 30), new Vector2(0, -60));
+        queueSub = Ui.Label(queuePanel, "", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+        queueSub.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(330, 24), new Vector2(0, -92));
+        var c = Ui.Button(queuePanel, "إلغاء", Menus.GlassColor, Ui.GoldLight, 16, () => app.CancelQueue());
         ((RectTransform)c.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(140, 40), new Vector2(0, 16));
+        Ui.Glass(c.transform, 0.45f);
+    }
+
+    RawImage queueSpin;
+    /// A ring, or the part of it (from the top, clockwise) that "part" says, fading towards its tail.
+    static Texture2D Arc(float part = 0.3f)
+    {
+        const int S = 96; const float R = 44, W = 5;
+        var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[S * S];
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float dx = x + 0.5f - S / 2f, dy = y + 0.5f - S / 2f, d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(W / 2 - Mathf.Abs(d - (R - W / 2)) + 0.5f);
+                float ang = Mathf.Repeat(Mathf.Atan2(dx, dy) / (2 * Mathf.PI), 1);   // 0 at the top, going clockwise
+                if (part < 1) a *= ang <= part ? 1 - ang / part * 0.85f : 0;
+                px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+        t.SetPixels32(px); t.Apply();
+        return t;
     }
 
     public void ShowQueue(Dictionary<string, object> q)
@@ -1083,6 +1221,7 @@ public class GameUi : MonoBehaviour
         {
             float left = botsAtLocal - Time.time;
             queueText.Set(left > 0 ? Loc.T("الكمبيوتر هيدخل يلعب بعد ") + Mathf.CeilToInt(left) + Loc.T(" ث") : Loc.T("بندوّر على لاعبين…"));
+            queueSpin.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 300f);
         }
         var v = app.view;
         if (!hud.gameObject.activeSelf || v == null) return;

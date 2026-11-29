@@ -119,6 +119,100 @@ public static class Ui
         }
     }
 
+    /// A rounded rectangle shaded top to bottom (multiplied by the colour): shade(y) gives the brightness at
+    /// height y (0 bottom … 1 top) of the 64-pixel picture; sliced like Rounded.
+    static Sprite Shaded(Func<float, float> shade)
+    {
+        const int S = 64, R = 24;
+        var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color32[S * S];
+        for (int y = 0; y < S; y++)
+        {
+            byte v = (byte)(Mathf.Clamp01(shade((y + 0.5f) / S)) * 255);
+            for (int x = 0; x < S; x++)
+            {
+                float dx = Mathf.Max(0, Mathf.Max(R - x - 0.5f, x + 0.5f - (S - R))), dy = Mathf.Max(0, Mathf.Max(R - y - 0.5f, y + 0.5f - (S - R)));
+                float a = Mathf.Clamp01(R - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                px[y * S + x] = new Color32(v, v, v, (byte)(a * 255));
+            }
+        }
+        t.SetPixels32(px); t.Apply();
+        return Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(R, R, R, R));
+    }
+
+    static Sprite bevel, soft;
+    /// A button's face: lit from above, a little darker towards the bottom, with a darker lip along the bottom
+    /// edge, so it reads as something to press.
+    public static Sprite Bevel => bevel ??= Shaded(y => y < 0.07f ? 0.6f : Mathf.Lerp(0.8f, 1f, Mathf.SmoothStep(0, 1, (y - 0.2f) / 0.6f)));
+    /// A panel's face: a gentle shade from the top (lighter) to the bottom.
+    public static Sprite Soft => soft ??= Shaded(y => Mathf.Lerp(0.72f, 1f, y));
+
+    /// A gold hairline round a box (the game's frame for panels and glass buttons).
+    public static Image Ring(Transform box, Color color)
+    {
+        var r = Rect("Ring", box); r.Fill();
+        var img = r.gameObject.AddComponent<Image>();
+        img.sprite = RoundedRing; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f;
+        img.color = color; img.raycastTarget = false;
+        return img;
+    }
+
+    /// Dark glass: a faint shine over the top half, and a gold hairline round it.
+    public static void Glass(Transform box, float ring = 0.5f)
+    {
+        Shine(box, 0.07f);
+        Ring(box, new Color(Gold.r, Gold.g, Gold.b, ring));
+    }
+
+    /// A shine over the top half of a box (under its icon and words).
+    public static Image Shine(Transform box, float alpha)
+    {
+        var g = Box(box, "Shine", new Color(1, 1, 1, alpha));
+        g.raycastTarget = false;
+        g.rectTransform.anchorMin = new Vector2(0, 0.5f); g.rectTransform.anchorMax = Vector2.one;
+        g.rectTransform.offsetMin = new Vector2(2, 0); g.rectTransform.offsetMax = new Vector2(-2, -2);
+        g.transform.SetAsFirstSibling();
+        return g;
+    }
+
+    /// The game's dialog card: deep brown, shaded, with a gold frame and a soft shadow under it.
+    public static Image Card(Transform parent, string name)
+    {
+        var img = Box(parent, name, new Color32(0x2b, 0x1b, 0x11, 0xf7));
+        img.sprite = Soft; img.raycastTarget = true;
+        var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.5f); sh.effectDistance = new Vector2(0, -6);
+        Ring(img.transform, new Color(Gold.r, Gold.g, Gold.b, 0.6f));
+        return img;
+    }
+
+    static Texture2D line;
+    /// A thin gold line fading out at both ends (between a dialog's title and its content).
+    public static RawImage Divider(Transform parent, float width, float y)
+    {
+        if (line == null)
+        {
+            line = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[128];
+            for (int x = 0; x < 128; x++) { float u = Mathf.Abs(x / 127f * 2 - 1), a = 1 - u * u * (3 - 2 * u); px[x] = new Color32(255, 255, 255, (byte)(a * 255)); }
+            line.SetPixels32(px); line.Apply();
+        }
+        var d = Picture(parent, "Divider", line);
+        d.color = new Color(Gold.r, Gold.g, Gold.b, 0.45f);
+        d.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(width, 1.2f), new Vector2(0, y));
+        return d;
+    }
+
+    /// An icon beside a button's label (before it as you read: left in English, right in Arabic), the pair
+    /// centred together; follows the label when its text or the language changes.
+    public static RawImage WithIcon(UnityEngine.UI.Button b, string icon, Color color, float size = 22)
+    {
+        var t = b.GetComponentInChildren<Text>();
+        var ic = Picture(b.transform, "Icon", Resources.Load<Texture2D>("UI/Icons/" + icon)); ic.color = color;
+        ic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(size, size), Vector2.zero);
+        var bs = b.gameObject.AddComponent<Beside>(); bs.text = t; bs.icon = ic.rectTransform;
+        return ic;
+    }
+
     public static Image Box(Transform parent, string name, Color color, bool round = true)
     {
         var r = Rect(name, parent);
@@ -159,8 +253,12 @@ public static class Ui
     public static UnityEngine.UI.Button Button(Transform parent, string label, Color bg, Color fg, int size, Action onClick)
     {
         var img = Box(parent, "Button", bg);
+        img.sprite = Bevel;
         var b = img.gameObject.AddComponent<UnityEngine.UI.Button>();
-        var colors = b.colors; colors.pressedColor = new Color(0.8f, 0.8f, 0.8f); colors.fadeDuration = 0.08f; b.colors = colors;
+        var colors = b.colors; colors.pressedColor = new Color(0.8f, 0.8f, 0.8f); colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f); colors.fadeDuration = 0.08f; b.colors = colors;
+        img.gameObject.AddComponent<Press>();
+        // solid buttons stand on a small shadow (a see-through one would show its shadow through itself)
+        if (bg.a > 0.9f) { var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.4f); sh.effectDistance = new Vector2(0, -2.5f); }
         b.onClick.AddListener(() => onClick?.Invoke());
         var t = Label(img.transform, label, size, fg, TextAnchor.MiddleCenter, Bold);
         t.rectTransform.Fill();
@@ -253,5 +351,45 @@ public class SafeArea : MonoBehaviour
         r.anchorMin = new Vector2(a.xMin / Screen.width, a.yMin / Screen.height);
         r.anchorMax = new Vector2(a.xMax / Screen.width, a.yMax / Screen.height);
         r.offsetMin = r.offsetMax = Vector2.zero;
+    }
+}
+
+/// A button sinks a little under your finger, and springs back.
+public class Press : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+{
+    float target = 1, now = 1; Selectable sel;
+    void Awake() { sel = GetComponent<Selectable>(); }
+    public void OnPointerDown(PointerEventData e) { if (sel == null || sel.interactable) target = 0.94f; }
+    public void OnPointerUp(PointerEventData e) { target = 1; }
+    public void OnPointerExit(PointerEventData e) { target = 1; }
+    void OnDisable() { if (now != 1) { now = target = 1; transform.localScale = Vector3.one; } }
+    void Update()
+    {
+        if (now == target) return;
+        now = Mathf.MoveTowards(now, target, Time.unscaledDeltaTime * (target < 1 ? 1.2f : 0.6f));
+        transform.localScale = Vector3.one * now;
+    }
+}
+
+/// Keeps an icon just before a label (see Ui.WithIcon), the two centred together in the label's box.
+public class Beside : MonoBehaviour
+{
+    public Text text; public RectTransform icon; public float gap = 7;
+    string last; bool en; int size = -1; float baseX = float.NaN;
+    void LateUpdate()
+    {
+        if (text == null || icon == null) return;
+        if (ReferenceEquals(text.text, last) && en == Loc.En && size == text.fontSize) return;
+        last = text.text; en = Loc.En; size = text.fontSize;
+        var tr = text.rectTransform;
+        if (float.IsNaN(baseX)) baseX = tr.anchoredPosition.x;
+        float w = Mathf.Min(text.preferredWidth, Mathf.Max(0, tr.rect.width - icon.sizeDelta.x - gap));
+        float iw = icon.sizeDelta.x, half = (w + gap + iw) / 2, shift = (iw + gap) / 2;
+        icon.gameObject.SetActive(!string.IsNullOrEmpty(last));
+        tr.anchoredPosition = new Vector2(baseX + (en ? shift : -shift), tr.anchoredPosition.y);
+        // the label's centre in the button (its box may not be centred, e.g. the big button's upper part)
+        float cx = (tr.anchorMin.x + tr.anchorMax.x) / 2 - 0.5f;
+        var pr = ((RectTransform)transform).rect;
+        icon.anchoredPosition = new Vector2(cx * pr.width + baseX + (en ? -half + iw / 2 : half - iw / 2), icon.anchoredPosition.y);
     }
 }

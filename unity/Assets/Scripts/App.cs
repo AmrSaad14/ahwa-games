@@ -36,7 +36,8 @@ public class App : MonoBehaviour
     Text nameText, coinsText, statusText, toastText, levelText;
     GameObject levelBox;
     RectTransform playNow, meCard, pillsRoot, gamesRow, firstHint, xpFill;
-    RawImage playGlow; Text playSub;
+    RawImage playGlow, playIcon; Text playSub;
+    readonly Dictionary<string, GameObject> gameMarks = new Dictionary<string, GameObject>();
     readonly Dictionary<string, RawImage> gameIcons = new Dictionary<string, RawImage>();
     readonly Dictionary<string, (RectTransform r, Text t, RawImage dot)> pills = new Dictionary<string, (RectTransform, Text, RawImage)>();
     readonly Dictionary<string, int> playing = new Dictionary<string, int>();
@@ -702,12 +703,14 @@ public class App : MonoBehaviour
         foreach (var kv in gameButtons)
         {
             bool on = kv.Key == g;
-            kv.Value.color = on ? Ui.Gold : Ui.Panel;
             kv.Value.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
             if (gameIcons.TryGetValue(kv.Key, out var ic)) ic.color = on ? Ui.Ink : Ui.Gold;
+            if (gameMarks.TryGetValue(kv.Key, out var mk)) mk.SetActive(on);
+            kv.Value.color = on ? Ui.Gold : Menus.GlassColor;
         }
     }
 
+    public static Texture2D GameIconOf(string g) => GameIcon(g);
     static Texture2D GameIcon(string g)
     {
         switch (g)
@@ -722,9 +725,25 @@ public class App : MonoBehaviour
 
     /// The big button: the game you played last, online when you can (a guest plays the computer on the phone).
     bool PlayOnline => (SignedIn || guestsOnline) && net != null && net.Online;
+    RectTransform playBadge; Text playTitle;
+    /// The big button's badge goes where you start reading (left in English, right in Arabic), the words beside it.
+    void LayoutPlayNow()
+    {
+        if (playBadge == null) return;
+        bool en = Loc.En;
+        playBadge.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46, 46), new Vector2(en ? 32 : -32, 0));
+        var t = playTitle.rectTransform;
+        t.anchorMin = new Vector2(0, 0.38f); t.anchorMax = Vector2.one;
+        t.offsetMin = new Vector2(en ? 58 : 8, 0); t.offsetMax = new Vector2(en ? -8 : -58, -2);
+        var u = playSub.rectTransform;
+        u.anchorMin = Vector2.zero; u.anchorMax = new Vector2(1, 0.42f);
+        u.offsetMin = new Vector2(en ? 58 : 8, 4); u.offsetMax = new Vector2(en ? -8 : -58, 0);
+    }
+
     void RefreshPlayNow()
     {
         if (playSub == null) return;
+        if (playIcon != null) playIcon.texture = GameIcon(LastGame);
         playSub.Set(Loc.T(GameNames[LastGame]) + "  ·  " + Loc.T(PlayOnline ? "أونلاين" : "ضد الكمبيوتر"));
     }
 
@@ -1169,7 +1188,7 @@ public class App : MonoBehaviour
         {
             var g = HomeGames[i];
             int k = Loc.En ? i : HomeGames.Length - 1 - i;   // Arabic reads right to left: the first game on the right
-            var b = Ui.Button(gamesRow, GameNames[g], Ui.Panel, Ui.GoldLight, 11, () => { Sfx.Tap(); Pick(g); });
+            var b = Ui.Button(gamesRow, GameNames[g], Menus.GlassColor, Ui.GoldLight, 11, () => { Sfx.Tap(); Pick(g); });
             ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(58, 64), new Vector2(k * 64, 0));
             var lbl = b.GetComponentInChildren<Text>();
             lbl.rectTransform.anchorMin = new Vector2(0, 0); lbl.rectTransform.anchorMax = new Vector2(1, 0); lbl.rectTransform.pivot = new Vector2(0.5f, 0);
@@ -1179,21 +1198,32 @@ public class App : MonoBehaviour
             ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(32, 32), new Vector2(0, -7));
             gameButtons[g] = b.GetComponent<Image>();
             gameIcons[g] = ic;
-            var outline = b.gameObject.AddComponent<Outline>(); outline.effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.35f);
+            Ui.Glass(b.transform, 0.5f);
+            // the chosen game: a gold tile, and a little gold bar under it
+            var mark = Ui.Box(gamesRow, "Mark", Ui.Gold);
+            mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(20, 3.5f), new Vector2(k * 64 + 29, -4));
+            gameMarks[g] = mark.gameObject;
         }
 
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
         playGlow = Ui.Picture(root, "Glow", Ui.Glow(96)); playGlow.color = new Color(1f, 0.75f, 0.3f, 0.45f);
         playGlow.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(400, 150), new Vector2(-132, 44));
-        var now = Ui.Button(root, "العب دلوقتي", Ui.Gold, Ui.Ink, 22, PlayNow);
-        ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(250, 62), new Vector2(-132, 13));
-        var nowText = now.GetComponentInChildren<Text>();
-        nowText.rectTransform.anchorMin = new Vector2(0, 0.36f); nowText.rectTransform.anchorMax = Vector2.one;
-        nowText.rectTransform.offsetMin = nowText.rectTransform.offsetMax = Vector2.zero;
+        var now = Ui.Button(root, "العب دلوقتي", Ui.Gold, Ui.Ink, 24, PlayNow);
+        ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(270, 64), new Vector2(-132, 13));
+        // a shine over the top half, a light rim, and the game it starts in a round badge at the front
+        var shine = Ui.Box(now.transform, "Shine", new Color(1, 1, 1, 0.22f)); shine.raycastTarget = false;
+        shine.rectTransform.anchorMin = new Vector2(0, 0.52f); shine.rectTransform.anchorMax = Vector2.one;
+        shine.rectTransform.offsetMin = new Vector2(3, 0); shine.rectTransform.offsetMax = new Vector2(-3, -3);
+        Ui.Ring(now.transform, new Color(1, 0.97f, 0.85f, 0.7f));
+        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.9f);
+        playBadge = badge.rectTransform;
+        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = Ui.Gold;
+        playIcon.rectTransform.Fill(10);
+        playTitle = now.GetComponentInChildren<Text>();
         playSub = Ui.Label(now.transform, "", 12, new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.78f), TextAnchor.MiddleCenter, Ui.Bold);
-        playSub.rectTransform.anchorMin = Vector2.zero; playSub.rectTransform.anchorMax = new Vector2(1, 0.42f);
-        playSub.rectTransform.offsetMin = new Vector2(8, 2); playSub.rectTransform.offsetMax = new Vector2(-8, 0);
-        now.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.45f);
+        LayoutPlayNow();
+        Loc.Changed += LayoutPlayNow;
+        now.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.35f);
         playNow = (RectTransform)now.transform;
         // a new player's first visit: one hint, over the one button
         firstHint = Ui.Label(root, "دوس هنا وابدأ أول لعبة!", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform;
@@ -1496,6 +1526,21 @@ public class App : MonoBehaviour
             Still("r-lobby.png");
             if (view != null) { AddBot(1); yield return new WaitForSeconds(0.6f); Still("r-lobby-bot.png"); }
             yield return new WaitForSeconds(0.4f);
+            // the ways into a game, looked over in both languages: the picker, playing with a friend, waiting for players
+            if (view != null) Leave();
+            yield return new WaitForSeconds(1.5f);
+            Loc.Set(false);
+            Pick("domino"); yield return new WaitForSeconds(2.5f); Still("u1-picker-ar.png");
+            game.ShowFriendPanel(); yield return new WaitForSeconds(0.6f); Still("u2-friend-ar.png");
+            Pick("ludo"); yield return new WaitForSeconds(2.5f); Still("u3-picker-ludo-ar.png");
+            game.ShowQueue(new Dictionary<string, object> { ["count"] = 1.0, ["need"] = 4.0, ["botsAt"] = 0.0, ["now"] = 0.0 });
+            yield return new WaitForSeconds(0.6f); Still("u4-queue-ar.png"); game.ShowQueue(null);
+            game.HidePicker(); cafe.Focus(null); yield return new WaitForSeconds(2.5f); Still("u5-home-ar.png");
+            Loc.Set(true);
+            Pick("tawla"); yield return new WaitForSeconds(2.5f); Still("u6-picker-en.png");
+            game.ShowFriendPanel(); yield return new WaitForSeconds(0.6f); Still("u7-friend-en.png");
+            game.HidePicker(); cafe.Focus(null); yield return new WaitForSeconds(2.5f); Still("u8-home-en.png");
+            Loc.Set(false);
         }
         Debug.Log("[app] recording done, frames=" + frame);
         yield return null; yield return null;
