@@ -61,6 +61,10 @@
 	handle /ws {
 		reverse_proxy domino:8080
 	}
+	# app-ads.txt must answer at the root of the domain itself (AdMob and the ad networks don't follow the redirect)
+	handle /app-ads.txt {
+		reverse_proxy domino:8080
+	}
 	# anything else on the domain (a page's own links such as /privacy, /admin) is the game's too
 	handle {
 		redir * /boardbattles{uri} 308
