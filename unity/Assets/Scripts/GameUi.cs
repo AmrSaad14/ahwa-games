@@ -224,7 +224,7 @@ public class GameUi : MonoBehaviour
     {
         // in the middle of the screen, clear of the buttons down the left and the games down the right
         var card = Ui.Card(root, "Picker");
-        picker = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 334), new Vector2(-40, -14));
+        picker = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 344), new Vector2(-40, -14));
         pickerHead = Heading(picker, "g_cards", "", 23, out pickerTitle, out pickerIcon);
         var x = Ui.Button(picker, "", new Color(1, 1, 1, 0.08f), Color.white, 10, () => { app.Unpick(); });
         ((RectTransform)x.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(32, 32), new Vector2(-9, -9));
@@ -249,9 +249,9 @@ public class GameUi : MonoBehaviour
         diffRow = Ui.Rect("Level", picker).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(376, 32), new Vector2(0, -164));
         bool en = Loc.En;
         var dl = Ui.Label(diffRow, "مستوى الكمبيوتر", 12, new Color(1, 1, 1, 0.7f), en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
-        dl.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(140, 28), new Vector2(en ? 6 : -6, 0));
+        dl.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(140, 28), new Vector2(en ? 22 : -22, 0));
         var dlIcon = Ui.Picture(diffRow, "Cpu", Menus.Icon("cpu")); dlIcon.color = new Color(1, 1, 1, 0.55f);
-        dlIcon.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 16), new Vector2(en ? -6 : 6, 0));
+        dlIcon.rectTransform.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 16), new Vector2(en ? 10 : -10, 0));
         Track(diffRow, "LevelTrack").rectTransform.Place(new Vector2(en ? 1 : 0, 0.5f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(222, 32), Vector2.zero);
         string[] levels = { "سهل", "عادي", "صعب" };
         for (int i = 0; i < 3; i++)
@@ -284,22 +284,22 @@ public class GameUi : MonoBehaviour
         Heading(friendPanel, "friends", "العب مع صاحبك", 22, out _, out _);
         Ui.Divider(friendPanel, 330, -50);
         var mk = Ui.Button(friendPanel, "اعمل غرفة وابعت الكود", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, stakeIndex < 0 ? 0 : Stakes[stakeIndex]); });
-        ((RectTransform)mk.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 46), new Vector2(0, -62));
+        ((RectTransform)mk.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 46), new Vector2(0, -64));
         Ui.Shine(mk.transform, 0.2f);
         Ui.WithIcon(mk, "share", Ui.Ink, 22);
         var free = Ui.Button(friendPanel, "غرفة ودية (من غير رهان)", Green, Color.white, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, 0); });
-        ((RectTransform)free.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 40), new Vector2(0, -116));
+        ((RectTransform)free.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 40), new Vector2(0, -122));
         Ui.Shine(free.transform, 0.1f);
         Ui.WithIcon(free, "glass", Color.white, 20);
         // "or": a line each side of the words
         var or = Ui.Label(friendPanel, "أو ادخل بكود صاحبك", 13, Ui.GoldLight);
-        or.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(200, 22), new Vector2(0, -166));
-        Ui.Divider(friendPanel, 80, -177).rectTransform.anchoredPosition = new Vector2(-140, -177);
-        Ui.Divider(friendPanel, 80, -177).rectTransform.anchoredPosition = new Vector2(140, -177);
+        or.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(200, 22), new Vector2(0, -178));
+        Ui.Divider(friendPanel, 80, -189).rectTransform.anchoredPosition = new Vector2(-140, -189);
+        Ui.Divider(friendPanel, 80, -189).rectTransform.anchoredPosition = new Vector2(140, -189);
         codeInput = CodeField(friendPanel);
-        ((RectTransform)codeInput.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(206, 44), new Vector2(en ? -67 : 67, -192));
+        ((RectTransform)codeInput.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(206, 44), new Vector2(en ? -67 : 67, -208));
         var join = Ui.Button(friendPanel, "ادخل", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); var c = codeInput.text.Trim(); if (c.Length >= 4) { friendPanel.gameObject.SetActive(false); app.JoinRoom(c); } });
-        ((RectTransform)join.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 44), new Vector2(en ? 108 : -108, -192));
+        ((RectTransform)join.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 44), new Vector2(en ? 108 : -108, -208));
         Ui.Shine(join.transform, 0.2f);
         var back = Ui.Button(friendPanel, "رجوع", Menus.GlassColor, Ui.GoldLight, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); });
         ((RectTransform)back.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(130, 38), new Vector2(0, 14));
@@ -354,8 +354,8 @@ public class GameUi : MonoBehaviour
         const int PerRow = 4;
         int rows = (modes.Length + PerRow - 1) / PerRow;
         float extra = (rows - 1) * 38;
-        picker.sizeDelta = new Vector2(400, 334 + extra);
-        picker.anchoredPosition = new Vector2(-40, rows > 1 ? 4 : -14);
+        picker.sizeDelta = new Vector2(400, 344 + extra);
+        picker.anchoredPosition = new Vector2(-40, -14);   // (just under the buttons along the top)
         modeTrack.sizeDelta = new Vector2(376, 44 + extra);
         modeRow.sizeDelta = new Vector2(368, 36 + extra);
         stakeRect.anchoredPosition = new Vector2(0, -110 - extra);
@@ -376,7 +376,7 @@ public class GameUi : MonoBehaviour
     }
     public void ShowFriendPanel() { if (picker.gameObject.activeSelf) friendPanel.gameObject.SetActive(true); }
     public void HidePicker() { picker.gameObject.SetActive(false); }
-    public bool PickerOpen => picker.gameObject.activeSelf;
+    public bool PickerOpen => picker != null && picker.gameObject.activeSelf;
 
     void RefreshPicker()
     {
