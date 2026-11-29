@@ -428,7 +428,7 @@ export class Hub {
         const a = this.opts.apple?.take(m.ticket);
         if (a) return this.signIn(s, 'apple', a.sub, a.email, a.name);
         const f = this.opts.facebook?.take(m.ticket);
-        if (f) return this.signIn(s, 'facebook', f.sub, null, f.name);
+        if (f) return this.signIn(s, 'facebook', f.sub, null, f.name, f.photo ?? null);
         return err('ticket_expired');
       }
       case 'playGames': {
@@ -997,18 +997,18 @@ export class Hub {
    * Signing in with a phone number or Google: an account that already uses it is opened (as with email);
    * otherwise it is added to the account in use, so a guest keeps their coins, ratings and name.
    */
-  private signIn(s: Session, via: 'phone' | 'google' | 'playgames' | 'apple' | 'facebook', key: string, email: string | null, name: string | null, photo: string | null = null) {
+  private signIn(s: Session, via: 'phone' | 'google' | 'playgames' | 'apple' | 'facebook', key: string, email: string | null, name: string | null, photo: string | Buffer | null = null) {
     const uid = s.uid; if (!uid) return;
     const existing = via === 'phone' ? this.store.byPhone(key) : via === 'google' ? this.store.byGoogle(key) : via === 'apple' ? this.store.byApple(key) : via === 'facebook' ? this.store.byFacebook(key) : this.store.byPlayGames(key);
     console.log(`[signin] ${via}: session ${uid.slice(0, 6)} → ${existing ? 'existing ' + existing.id.slice(0, 6) + (existing.banned ? ' (banned)' : '') : 'new link'}`);
     if (existing) {
-      if (photo) this.store.setPhoto(existing.id, photo);   // the picture follows the Google account
+      if (photo) this.setSignInPhoto(existing.id, photo);   // the picture follows the Google / Facebook account
       if (existing.id !== uid) { this.detach(s); this.attach(s, existing); } else if (photo) this.sendUser(uid);
       return s.conn.send({ t: 'signedIn', via, fresh: false });
     }
     const link = (id: string) => {
       if (via === 'phone') this.store.setPhone(id, key); else if (via === 'google') this.store.setGoogle(id, key, email); else if (via === 'apple') this.store.setApple(id, key, email); else if (via === 'facebook') this.store.setFacebook(id, key); else this.store.setPlayGames(id, key);
-      if (photo) this.store.setPhoto(id, photo);
+      if (photo) this.setSignInPhoto(id, photo);
       const u = this.store.get(id)!;
       // a guest name like Player1234 becomes the Google first name
       const clean = cleanName(name);
@@ -1022,6 +1022,11 @@ export class Hub {
       this.attach(s, this.store.get(u.id)!);
     } else { link(uid); this.sendUser(uid); }
     s.conn.send({ t: 'signedIn', via, fresh: true });
+  }
+
+  /** Google gives a picture's link; Facebook's picture is downloaded and kept here (its links expire). */
+  private setSignInPhoto(id: string, photo: string | Buffer) {
+    if (typeof photo === 'string') this.store.setPhoto(id, photo); else this.store.setSignInPhoto(id, photo, this.opts.publicUrl ?? '');
   }
 
   /** The phone app is older than the dashboard's minimum build (the website, which has no build, never is). */

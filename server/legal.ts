@@ -27,7 +27,7 @@ export function privacyPage(c?: PrizeTerms): string {
 <h1>Privacy policy</h1><div class="sub">Board Battles, by Qimma Labs · last updated ${UPDATED}</div>
 <h2>What we keep</h2><ul>
 <li><b>Your game account:</b> a player id the app makes on first start, the name and character you choose, your coins, level, ratings, game results, skins, friends, missions and season progress.</li>
-<li><b>If you sign in:</b> with Google, your Google account id, name and e-mail; with Apple, your Apple id (and e-mail if you share it); with Facebook, your Facebook id for this app and your first name (nothing else: no e-mail, friends list or posts, and we never post anything); with Google Play Games, your Play Games player id and name; with a mobile number, that number.</li>
+<li><b>If you sign in:</b> with Google, your Google account id, name and e-mail; with Apple, your Apple id (and e-mail if you share it); with Facebook, your Facebook id for this app, your first name and your profile picture (shown as your picture in the game; nothing else: no e-mail, friends list or posts, and we never post anything); with Google Play Games, your Play Games player id and name; with a mobile number, that number.</li>
 <li><b>Purchases:</b> what you bought on Google Play and its order number, to credit it once. We never see your card or payment details.</li>
 <li><b>Your picture:</b> if you put one up, the picture you choose from your phone with Android's photo picker. The app makes it a small square and saves it again, so nothing else from the file (like where or when it was taken) is sent. Other players see it on your player card, tables and leaderboards. You can take it down any time (Profile → Change picture); it's deleted with your account, and pictures other players report are taken down. The app can't see the other photos on your phone.</li>
 <li><b>Messages to support</b> and reports you send about other players, with your player id.</li>
@@ -44,7 +44,7 @@ ${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash num
 <h2>Contact</h2><p>In the app: Settings → Contact support.</p>
 <div class="ar"><h1>سياسة الخصوصية</h1>
 <h2>بنحتفظ بإيه</h2><ul><li>حسابك في اللعبة: رقم اللاعب، الاسم والشخصية، الكوينز، المستوى، النتايج، السكينز، الصحاب، المهام والموسم.</li>
-<li>لو سجلت دخول: بجوجل (رقم الحساب والاسم والإيميل)، بأبل (رقم الحساب، والإيميل لو شاركته)، بفيسبوك (رقم حسابك في اللعبة واسمك الأول بس، من غير إيميل ولا أصحاب ولا منشورات، وعمرنا ما بننشر حاجة)، بـ Play Games (رقم اللاعب واسمه)، أو برقم الموبايل.</li>
+<li>لو سجلت دخول: بجوجل (رقم الحساب والاسم والإيميل)، بأبل (رقم الحساب، والإيميل لو شاركته)، بفيسبوك (رقم حسابك في اللعبة واسمك الأول وصورة البروفايل اللي بتبقى صورتك في اللعبة، من غير إيميل ولا أصحاب ولا منشورات، وعمرنا ما بننشر حاجة)، بـ Play Games (رقم اللاعب واسمه)، أو برقم الموبايل.</li>
 <li>المشتريات من Google Play ورقم الطلب، عشان تتحسب مرة واحدة. عمرنا ما بنشوف بيانات الكارت.</li>
 <li>صورتك لو حطيت واحدة: الصورة اللي بتختارها من موبايلك. اللعبة بتصغرها وتحفظها من جديد، فمفيش أي حاجة تانية من الملف بتتبعت (زي مكان أو وقت التصوير). اللاعيبة بيشوفوها على كارتك وعلى الترابيزة وفي الترتيب. تقدر تشيلها في أي وقت، وبتتمسح مع حسابك، والصور اللي بيتبلغ عنها بتتشال. اللعبة مش بتشوف باقي صور موبايلك.</li>
 <li>رسايل الدعم والبلاغات، وتوكن الإشعارات لو سمحت بيها.</li>${c?.enabled ? '<li>لو كسبت جايزة الشهر: رقم فودافون كاش اللي بتكتبه، عشان نحولك ونحتفظ بسجل.</li>' : ''}</ul>

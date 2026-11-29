@@ -163,9 +163,15 @@ test('Facebook login: a ticket links the Facebook id; the same Facebook id opens
   };
   const a = await open();
   const uid = a.last('welcome')!.user.id;
-  a.send({ t: 'ticket', ticket: app.facebook.testTicket({ sub: '10224466881', name: 'Mona' }) });
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(900, 3)]);
+  a.send({ t: 'ticket', ticket: app.facebook.testTicket({ sub: '10224466881', name: 'Mona', photo: jpeg }) });
   await a.until(() => a.last('signedIn')?.via === 'facebook');
   await a.until(() => a.last('user')?.user.facebook === true && a.last('user')!.user.name === 'Mona');
+  // their Facebook picture becomes their picture in the game, kept on our server
+  await a.until(() => /\/photo\/[0-9a-f]{20}\.jpg$/.test(a.last('user')?.user.photo ?? ''));
+  const pic = await fetch(base + '/photo/' + a.last('user')!.user.photo!.split('/photo/')[1]);
+  assert.equal(pic.status, 200);
+  assert.deepEqual(Buffer.from(await pic.arrayBuffer()), jpeg);
   a.ws.close();
   const b = await open();
   b.send({ t: 'ticket', ticket: app.facebook.testTicket({ sub: '10224466881', name: null }) });

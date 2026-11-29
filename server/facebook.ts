@@ -2,15 +2,16 @@
 // /auth/facebook/start in the phone's browser, Facebook sends the player back to /auth/facebook/callback, and the
 // server hands the app a one-time ticket through the ahwagames:// link.
 //
-// Only the public profile is asked for (the Facebook id and first name): no email, no friends, no posting.
+// Only the public profile is asked for (the Facebook id, first name and profile picture): no email, no friends,
+// no posting. The picture is copied to our server (Facebook's own picture links stop working after a while).
 // Needs, on developers.facebook.com (the app 1547863203850153):
 //   - the Facebook Login product, with https://YOUR-SERVER/auth/facebook/callback as a valid OAuth redirect URI
 //   - the app in Live mode (in Development only the app's own people can log in)
 //   - FACEBOOK_APP_SECRET in the server's settings (App settings → Basic → App secret; never in the game)
 import crypto from 'node:crypto';
 
-export interface FacebookConfig { appId: string; appSecret: string; publicUrl: string; appScheme: string; api?: string }
-export interface FacebookProfile { sub: string; name: string | null }
+export interface FacebookConfig { appId: string; appSecret: string; publicUrl: string; appScheme: string; api?: string; /** tests: a stand-in picture server */ picHost?: string }
+export interface FacebookProfile { sub: string; name: string | null; photo?: Buffer | null }
 
 const VERSION = 'v21.0';
 
@@ -42,12 +43,25 @@ export class FacebookSignIn {
     if (!r.ok || !tok.access_token) throw new Error('facebook token: ' + (tok.error?.message || r.status));
     // appsecret_proof: the token only works together with our secret
     const proof = crypto.createHmac('sha256', this.cfg.appSecret).update(tok.access_token).digest('hex');
-    const me = await fetch(this.graph + '/me?' + new URLSearchParams({ fields: 'id,first_name', access_token: tok.access_token, appsecret_proof: proof }), { signal: AbortSignal.timeout(10_000) });
-    const p = await me.json().catch(() => ({})) as { id?: string; first_name?: string };
+    const me = await fetch(this.graph + '/me?' + new URLSearchParams({ fields: 'id,first_name,picture.width(256).height(256){url,is_silhouette}', access_token: tok.access_token, appsecret_proof: proof }), { signal: AbortSignal.timeout(10_000) });
+    const p = await me.json().catch(() => ({})) as { id?: string; first_name?: string; picture?: { data?: { url?: string; is_silhouette?: boolean } } };
     if (!me.ok || typeof p.id !== 'string' || !/^\d{1,30}$/.test(p.id)) throw new Error('facebook me: ' + me.status);
+    // their profile picture (not Facebook's grey figure for people without one); sign-in goes on without it if it fails
+    const pic = p.picture?.data;
+    const photo = pic && !pic.is_silhouette && typeof pic.url === 'string' ? await this.picture(pic.url).catch(() => null) : null;
     const ticket = crypto.randomBytes(24).toString('base64url');
-    this.tickets.set(ticket, { sub: p.id, name: typeof p.first_name === 'string' ? p.first_name : null, exp: Date.now() + 5 * 60_000 });
+    this.tickets.set(ticket, { sub: p.id, name: typeof p.first_name === 'string' ? p.first_name : null, photo, exp: Date.now() + 5 * 60_000 });
     return { to: st.to, ticket };
+  }
+
+  /** Downloads a profile picture from Facebook's picture servers: a JPEG of at most 300 KB, or null. */
+  private async picture(url: string): Promise<Buffer | null> {
+    const ok = (u: string) => { try { const h = new URL(u); return this.cfg.picHost ? h.host === this.cfg.picHost : h.protocol === 'https:' && (/(^|\.)fbcdn\.net$/.test(h.hostname) || /(^|\.)fbsbx\.com$/.test(h.hostname)); } catch { return false; } };
+    if (!ok(url)) return null;
+    const r = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!r.ok || !ok(r.url || url) || Number(r.headers.get('content-length') ?? 0) > 300_000) return null;
+    const b = Buffer.from(await r.arrayBuffer());
+    return b.length >= 500 && b.length <= 300_000 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? b : null;
   }
 
   /** Tests: a ticket as if Facebook had signed this person in. */
@@ -57,7 +71,7 @@ export class FacebookSignIn {
     const t = this.tickets.get(String(ticket ?? ''));
     if (!t) return null;
     this.tickets.delete(String(ticket));
-    return t.exp > Date.now() ? { sub: t.sub, name: t.name } : null;
+    return t.exp > Date.now() ? { sub: t.sub, name: t.name, photo: t.photo ?? null } : null;
   }
 
   appLink(ticket: string) { return `${this.cfg.appScheme}://auth?ticket=${encodeURIComponent(ticket)}`; }

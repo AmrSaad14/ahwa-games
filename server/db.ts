@@ -262,7 +262,19 @@ export class Store {
   setFacebook(id: string, sub: string) { this.db.prepare('UPDATE users SET fb_sub = ? WHERE id = ?').run(sub, id); }
   /** The player's picture from Google (Apple gives none): https only. */
   /** The Google picture (sign-in): only when the player hasn't put up their own. */
-  setPhoto(id: string, url: string | null) { this.db.prepare('UPDATE users SET photo = ? WHERE id = ? AND photo_own = 0').run(url && /^https:\/\//.test(url) ? url.slice(0, 500) : null, id); }
+  setPhoto(id: string, url: string | null) {
+    if (this.hasOwnPhoto(id)) return;
+    this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(id);   // (a Facebook picture kept here before)
+    this.db.prepare('UPDATE users SET photo = ? WHERE id = ? AND photo_own = 0').run(url && /^https:\/\//.test(url) ? url.slice(0, 500) : null, id);
+  }
+  /** The Facebook picture (sign-in): kept here like an own picture, but an own picture still wins over it. */
+  setSignInPhoto(userId: string, jpeg: Buffer, base: string) {
+    if (this.hasOwnPhoto(userId)) return;
+    const pid = crypto.randomBytes(10).toString('hex');
+    this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(userId);
+    this.db.prepare('INSERT INTO photos (id, user_id, data, ts) VALUES (?, ?, ?, ?)').run(pid, userId, jpeg, Date.now());
+    this.db.prepare('UPDATE users SET photo = ? WHERE id = ? AND photo_own = 0').run(base.replace(/\/$/, '') + '/photo/' + pid + '.jpg', userId);
+  }
   /** The player's own picture (a small JPEG): stored, and their photo points at it. The old one goes. */
   setOwnPhoto(userId: string, jpeg: Buffer, base: string) {
     const pid = crypto.randomBytes(10).toString('hex');
@@ -273,7 +285,8 @@ export class Store {
   /** Takes the player's own picture down (they or the team did): back to their character's face. */
   removeOwnPhoto(userId: string) {
     this.db.prepare('DELETE FROM photos WHERE user_id = ?').run(userId);
-    this.db.prepare('UPDATE users SET photo = NULL, photo_own = 0 WHERE id = ? AND photo_own = 1').run(userId);
+    // their own picture, or the Facebook one kept here (a Google picture's link stays)
+    this.db.prepare("UPDATE users SET photo = NULL, photo_own = 0 WHERE id = ? AND (photo_own = 1 OR photo LIKE '%/photo/%')").run(userId);
   }
   hasOwnPhoto(userId: string) { return !!(this.db.prepare('SELECT photo_own FROM users WHERE id = ?').get(userId) as { photo_own?: number } | undefined)?.photo_own; }
   photoData(id: string): Buffer | null { const r = this.db.prepare('SELECT data FROM photos WHERE id = ?').get(id) as { data: Buffer } | undefined; return r?.data ?? null; }
