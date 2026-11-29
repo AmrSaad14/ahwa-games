@@ -87,6 +87,10 @@ http://{$SERVER_IP:127.0.0.1} {
 # An explicit http site replaces Caddy's automatic redirect, so everything else still goes to https.
 http://{$DOMAIN} {
 	import meta_business
+	# app-ads.txt over plain http too (the Play listing's website is http://DOMAIN)
+	handle /app-ads.txt {
+		reverse_proxy domino:8080
+	}
 	handle {
 		redir https://{host}{uri} 308
 	}
