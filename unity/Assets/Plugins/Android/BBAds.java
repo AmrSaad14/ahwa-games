@@ -1,7 +1,8 @@
 // Unity Ads for Board Battles: an interstitial between games, and the same kind of ad for coins.
-// Google Play's Families policy (the game is for children too, with no age question): every ad is for a child —
-// not personalised (Unity "non-behavioral") and closable after 5 seconds. Unity's rewarded videos can't be closed,
-// so the coins come from the skippable interstitial instead: watched to the end, the coins; closed early, none.
+// The game is for players 16 and over (Play Console target audience), so ads may be personalised: Unity's
+// "app" privacy mode, behavioural ads allowed, the advertising ID in the manifest. Ads are still closable after 5
+// seconds. Unity's rewarded videos can't be closed, so the coins come from the skippable interstitial instead:
+// watched to the end, the coins; closed early, none.
 // The game calls these from C# (Scripts/Ads.cs); results come back as UnitySendMessage("Board Battles", "OnAdEvent", …):
 //   inter_closed          the interstitial is gone (shown, or there was none to show)
 //   reward_earned         the player watched the rewarded video to the end
@@ -36,12 +37,12 @@ public class BBAds {
         start();
     }
 
-    /** Google Play's Families policy: anyone may be a child, so nobody gets ads that use their behaviour (no
-     *  interest-based ads, no remarketing). */
+    /** Not an app for children (16 and over): Unity may show personalised ads. Where the law asks for consent
+     *  (the EU and others), Unity's own consent handling applies. */
     static void privacy(android.content.Context c) {
         try {
-            MetaData p = new MetaData(c); p.set("privacy.mode", "mixed"); p.commit();
-            MetaData u = new MetaData(c); u.set("user.nonbehavioral", true); u.commit();
+            MetaData p = new MetaData(c); p.set("privacy.mode", "app"); p.commit();
+            MetaData u = new MetaData(c); u.set("user.nonbehavioral", false); u.commit();
         } catch (Throwable t) { lastError = "privacy " + t; }
     }
 

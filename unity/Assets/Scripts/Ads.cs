@@ -1,6 +1,6 @@
 // Unity Ads (Plugins/Android/BBAds.java): an interstitial after a game when you play again, and the same skippable
-// ad for coins (watched to the end: the coins). Every ad is child-safe and closable after 5 seconds (Google Play's
-// Families policy; see BBAds.java). The game id and ad units come from Resources/AdsConfig.json (written at build time
+// ad for coins (watched to the end: the coins). Ads may be personalised (players are 16 and over) and are closable
+// after 5 seconds (see BBAds.java). The game id and ad units come from Resources/AdsConfig.json (written at build time
 // from the UNITY_ADS_* settings; test ads until UNITY_ADS_TEST is 0). No game id: no ads. Off the phone there are no
 // real ads: the game's own short spot stands in for the coins ad, and the interstitial is skipped.
 using System;
