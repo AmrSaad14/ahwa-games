@@ -605,9 +605,8 @@ public class GameUi : MonoBehaviour
 
     /* ---------- the table's frame: deep blue panels with gold edges, like the café's best tables ---------- */
     public const float RailTop = 62, RailStep = 62, RailSize = 54;
-    readonly List<GameObject> plants = new List<GameObject>();
     // the two sides' bar (one against one, or two teams)
-    RectTransform vsBar; readonly Image[] vsSide = new Image[2], vsBox = new Image[2]; readonly Text[] vsName = new Text[2], vsScore = new Text[2];
+    RectTransform vsBar; readonly Text[] vsName = new Text[2], vsScore = new Text[2];
     readonly RawImage[] vsFace = new RawImage[2]; readonly RectTransform[] vsAvatar = new RectTransform[2]; readonly string[] vsFaceKey = new string[2];
     RawImage vsCrown;
     // each player's card: status (online, the computer) and what they hold
@@ -615,57 +614,90 @@ public class GameUi : MonoBehaviour
     readonly Image[] seatDot = new Image[4]; readonly RawImage[] seatCountIcon = new RawImage[4];
     readonly GameObject[] seatHalo = new GameObject[4];
 
-    void Plants()
-    {
-        var tex = Resources.Load<Texture2D>("UI/plant");
-        if (tex == null) return;
-        for (int i = 0; i < 2; i++)
-        {
-            var r = Ui.Picture(hud, "Plant", tex); r.color = new Color(0.82f, 0.82f, 0.8f, 1f);   // (out of the lamp's light, in front of it)
-            r.rectTransform.Place(new Vector2(i, 0), new Vector2(i, 0), new Vector2(200, 200), new Vector2(i == 0 ? -34 : 34, -40));
-            if (i == 1) r.uvRect = new Rect(1, 0, -1, 1);   // the other corner: the same plant, turned round
-            plants.Add(r.gameObject);
-        }
-    }
+    // the scores bar, like a fight card: [photo] name [score] VS [score] name [photo]
+    const float VsW = 496, VsH = 46, PanelW = 150, PanelH = 34, BoxW = 70, BoxH = 38, Lean = 9;
+    readonly Dictionary<string, Texture2D> vsShapes = new Dictionary<string, Texture2D>();
+    RawImage vsGlow;
+    bool vsEn; bool vsLaid;
 
     void BuildVs()
     {
-        vsBar = Ui.Rect("Vs", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(620, 58), new Vector2(0, -6));
+        // between "leave" and the round's pill (a little left of the middle, like the bar over a fight)
+        vsBar = Ui.Rect("Vs", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(VsW, 60), new Vector2(-54, -6));
         for (int k = 0; k < 2; k++)
         {
-            vsSide[k] = Ui.NavyPanel(vsBar, k == 0 ? "Us" : "Them", k == 0 ? new Color32(0x2a, 0x56, 0xc0, 0xff) : Ui.NavyRed);
-            vsSide[k].rectTransform.sizeDelta = new Vector2(272, 44);
-            vsBox[k] = Ui.Box(vsBar, "Score", k == 0 ? new Color32(0x3d, 0x7c, 0xff, 0xff) : new Color32(0xff, 0x4a, 0x66, 0xff));
-            vsBox[k].sprite = Ui.Bevel; vsBox[k].rectTransform.sizeDelta = new Vector2(72, 34);
-            Ui.Shine(vsBox[k].transform, 0.18f); Ui.Ring(vsBox[k].transform, new Color(1, 1, 1, 0.55f));
-            vsScore[k] = Ui.Label(vsBox[k].transform, "0", 24, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
-            vsScore[k].rectTransform.Fill(); vsScore[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.5f);
-            vsName[k] = Ui.Label(vsBar, "", 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-            vsName[k].rectTransform.sizeDelta = new Vector2(112, 40);
-            vsName[k].resizeTextForBestFit = true; vsName[k].resizeTextMinSize = 10; vsName[k].resizeTextMaxSize = 17;
-            vsFace[k] = Ui.Avatar(vsBar, "Avatar", 56, out vsAvatar[k], out _);
+            var side = Ui.Picture(vsBar, k == 0 ? "Us" : "Them", null);
+            vsSidePic[k] = side;
+            var sh = side.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.55f); sh.effectDistance = new Vector2(0, -3);
+            vsName[k] = Ui.Label(vsBar, "", 16, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            vsName[k].resizeTextForBestFit = true; vsName[k].resizeTextMinSize = 9; vsName[k].resizeTextMaxSize = 16;
+            vsName[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+            var box = Ui.Picture(vsBar, "Score", null);
+            vsBoxPic[k] = box;
+            var bsh = box.gameObject.AddComponent<Shadow>(); bsh.effectColor = new Color(0, 0, 0, 0.5f); bsh.effectDistance = new Vector2(0, -2.5f);
+            vsScore[k] = Ui.Label(box.transform, "0", 26, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
+            vsScore[k].rectTransform.Fill(); vsScore[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.55f);
+            vsFace[k] = Ui.Avatar(vsBar, "Avatar", 50, out vsAvatar[k], out var ring);
+            ring.rectTransform.Fill(-3);
         }
-        var vs = Ui.Label(vsBar, "VS", 28, Ui.Gold, TextAnchor.MiddleCenter, Ui.LatinBold);
+        // VS: big gold letters with a warm glow behind them
+        vsGlow = Ui.Picture(vsBar, "Glow", Ui.Glow()); vsGlow.color = new Color(1f, 0.7f, 0.2f, 0.45f);
+        vsGlow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(86, 64), Vector2.zero);
+        var vs = Ui.Label(vsBar, "VS", 30, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, Ui.LatinBold);
         vs.fontStyle = FontStyle.BoldAndItalic;
-        vs.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(64, 50), Vector2.zero);
-        vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.45f, 0.24f, 0f, 1f);
-        var vsh = vs.gameObject.AddComponent<Shadow>(); vsh.effectColor = new Color(0, 0, 0, 0.6f); vsh.effectDistance = new Vector2(0, -2.5f);
-        vsCrown = Ui.Picture(vsBar, "Crown", Menus.Icon("t_crown")); vsCrown.color = Ui.Gold;
+        vs.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(70, 50), new Vector2(0, 1));
+        vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.42f, 0.2f, 0f, 1f);
+        var vsh = vs.gameObject.AddComponent<Shadow>(); vsh.effectColor = new Color(0, 0, 0, 0.7f); vsh.effectDistance = new Vector2(0, -3f);
+        vsCrown = Ui.Picture(vsBar, "Crown", Menus.Icon("t_crown")); vsCrown.color = new Color(1f, 0.82f, 0.28f);
         vsCrown.rectTransform.sizeDelta = new Vector2(24, 24);
         vsBar.gameObject.SetActive(false);
+    }
+    readonly RawImage[] vsSidePic = new RawImage[2], vsBoxPic = new RawImage[2];
+
+    /// The panels' shapes: you (k 0) blue, them red; on the left half the ends lean like "/", on the right like "\".
+    Texture2D VsShape(int k, bool leftHalf, bool box)
+    {
+        string key = k + (leftHalf ? "L" : "R") + (box ? "b" : "p");
+        if (vsShapes.TryGetValue(key, out var t)) return t;
+        float lean = leftHalf ? Lean : -Lean;
+        Color gold = new Color32(0xe0, 0xae, 0x48, 0xff);
+        if (box)
+            t = k == 0 ? Ui.BarShape(BoxW, BoxH, lean, lean, false, false, new Color32(0x4a, 0x93, 0xff, 0xff), new Color32(0x0a, 0x3e, 0xc4, 0xff), new Color32(0xa8, 0xcc, 0xff, 0xff), 1.1f)
+                       : Ui.BarShape(BoxW, BoxH, lean, lean, false, false, new Color32(0xff, 0x55, 0x74, 0xff), new Color32(0xb0, 0x0e, 0x2c, 0xff), new Color32(0xff, 0xb8, 0xc6, 0xff), 1.1f);
+        else
+            t = k == 0 ? Ui.BarShape(PanelW, PanelH, leftHalf ? 0 : lean, leftHalf ? lean : 0, leftHalf, !leftHalf, new Color32(0x1a, 0x3c, 0x80, 0xff), new Color32(0x08, 0x15, 0x34, 0xff), gold, 1.3f)
+                       : Ui.BarShape(PanelW, PanelH, leftHalf ? 0 : lean, leftHalf ? lean : 0, leftHalf, !leftHalf, new Color32(0x6a, 0x16, 0x2c, 0xff), new Color32(0x2c, 0x07, 0x12, 0xff), gold, 1.3f);
+        return vsShapes[key] = t;
+    }
+
+    /// Lays the bar out: you where you start reading (left in English, right in Arabic).
+    void LayVs()
+    {
+        bool en = Loc.En;
+        if (vsLaid && vsEn == en) return;
+        vsLaid = true; vsEn = en;
+        for (int k = 0; k < 2; k++)
+        {
+            bool leftHalf = (k == 0) == en;
+            float d = leftHalf ? -1 : 1;
+            vsSidePic[k].texture = VsShape(k, leftHalf, false);
+            vsSidePic[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(PanelW, PanelH), new Vector2(d * (VsW / 2 - 26 - PanelW / 2 + 6), 0));
+            vsBoxPic[k].texture = VsShape(k, leftHalf, true);
+            vsBoxPic[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(BoxW, BoxH), new Vector2(d * (36 + BoxW / 2), 0));
+            vsAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(50, 50), new Vector2(d * (VsW / 2 - 25), 0));
+            // the name between the photo and the score
+            float inner = 36 + BoxW, outer = VsW / 2 - 50;
+            vsName[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(outer - inner - 8, 30), new Vector2(d * (inner + outer) / 2, 0));
+        }
     }
 
     /// The two sides: k 0 is you (or your team), drawn where you start reading (left in English, right in Arabic).
     void ShowVs(TableView v, int[] faceSeat, string[] names, int[] scores)
     {
+        LayVs();
         bool en = Loc.En;
         for (int k = 0; k < 2; k++)
         {
-            float d = (k == 0) == en ? -1 : 1;   // which half of the bar
-            vsSide[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(272, 44), new Vector2(d * 168, 0));
-            vsAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(56, 56), new Vector2(d * 282, 0));
-            vsName[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(112, 40), new Vector2(d * 196, 0));
-            vsBox[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(72, 34), new Vector2(d * 92, 0));
             vsName[k].Set(names[k]);
             vsScore[k].text = scores[k].ToString();
             int seat = faceSeat[k];
@@ -678,10 +710,15 @@ public class GameUi : MonoBehaviour
                 if (st != null) Photo.Into(vsFace[k], st.photo);
             }
         }
-        // a crown over whoever leads
+        // a crown, tilted, on whoever leads
         int lead = scores[0] > scores[1] ? 0 : scores[1] > scores[0] ? 1 : -1;
         vsCrown.gameObject.SetActive(lead >= 0);
-        if (lead >= 0) vsCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 26), new Vector2(((lead == 0) == en ? -1 : 1) * 296, 26));
+        if (lead >= 0)
+        {
+            float d = (lead == 0) == en ? -1 : 1;
+            vsCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 26), new Vector2(d * (VsW / 2 - 12), 26));
+            vsCrown.rectTransform.localRotation = Quaternion.Euler(0, 0, -d * 18);
+        }
     }
 
     /// Two sides, or a bar of everyone's points.
@@ -755,8 +792,6 @@ public class GameUi : MonoBehaviour
     void BuildHud()
     {
         hud = Ui.Rect("Hud", root).Fill();
-        // leaves in the front corners, out of focus: the café's plants between you and the table
-        Plants();
         var leave = Ui.Button(hud, "خروج", Ui.Navy, Color.white, 16, () => { Sfx.Tap(); app.AskLeave(); });
         ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, 38), new Vector2(12, -10));
         Ui.NavyDress(leave.GetComponent<Image>());
@@ -774,7 +809,7 @@ public class GameUi : MonoBehaviour
         BuildVs();
         // the round and the stake: a pill top right
         var rpill = Ui.NavyPanel(hud, "RoundPill");
-        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(236, 36), new Vector2(-12, -10));
+        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(200, 36), new Vector2(-12, -10));
         roundText = Ui.Label(roundPill, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         roundText.rectTransform.Fill(10);
         roundText.resizeTextForBestFit = true; roundText.resizeTextMinSize = 9; roundText.resizeTextMaxSize = 13;
@@ -958,7 +993,6 @@ public class GameUi : MonoBehaviour
         // the sideways layout, as built, to go back to
         if (wide.Count == 0) foreach (RectTransform r in hud) wide.Add((r, r.anchorMin, r.anchorMax, r.pivot, r.sizeDelta, r.anchoredPosition));
         foreach (var w in wide) { w.r.anchorMin = w.min; w.r.anchorMax = w.max; w.r.pivot = w.pivot; w.r.sizeDelta = w.size; w.r.anchoredPosition = w.pos; }
-        foreach (var pl in plants) pl.SetActive(!tall);   // no room for the plants on a tall screen
         if (!tall) return;
         foreach (var w in wide)
         {

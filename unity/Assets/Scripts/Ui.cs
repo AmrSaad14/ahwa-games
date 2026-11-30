@@ -156,6 +156,46 @@ public static class Ui
         var r = Ring(img.transform, GoldEdge); r.sprite = RingThick; r.name = "Edge";
     }
 
+    /// A bar-shaped picture drawn at its exact size (w × h canvas units): each end straight, slanted (lean: how far
+    /// its top sits to the right of its bottom) or round; filled top to bottom from one colour to another, with a
+    /// line of `edge` round it and a faint highlight under the top edge. (The scores bar's panels and boxes.)
+    public static Texture2D BarShape(float w, float h, float leanL, float leanR, bool roundL, bool roundR, Color top, Color bottom, Color edge, float edgeW)
+    {
+        const float K = 3f;   // pixels per unit
+        int W = Mathf.CeilToInt(w * K), H = Mathf.CeilToInt(h * K);
+        var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color32[W * H];
+        float mL = Mathf.Abs(leanL) / 2 * K, mR = Mathf.Abs(leanR) / 2 * K, r = H / 2f, ew = edgeW * K;
+        float cosL = 1 / Mathf.Sqrt(1 + (leanL / h) * (leanL / h)), cosR = 1 / Mathf.Sqrt(1 + (leanR / h) * (leanR / h));
+        for (int y = 0; y < H; y++)
+        {
+            float fy = y + 0.5f, v = fy / H;
+            float left, right;
+            if (roundL) { float dy = fy - r; left = r - Mathf.Sqrt(Mathf.Max(0, r * r - dy * dy)); }
+            else left = mL + leanL * K * (v - 0.5f);
+            if (roundR) { float dy = fy - r; right = W - r + Mathf.Sqrt(Mathf.Max(0, r * r - dy * dy)); }
+            else right = W - mR + leanR * K * (v - 0.5f);
+            var fill = Color.Lerp(bottom, top, v);
+            for (int x = 0; x < W; x++)
+            {
+                float fx = x + 0.5f;
+                float dl = (fx - left) * (roundL ? 1 : cosL), dr = (right - fx) * (roundR ? 1 : cosR);
+                if (roundL && fx < r) { float dx = fx - r, dy = fy - r; dl = r - Mathf.Sqrt(dx * dx + dy * dy); }
+                if (roundR && fx > W - r) { float dx = fx - (W - r), dy = fy - r; dr = r - Mathf.Sqrt(dx * dx + dy * dy); }
+                float d = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(fy, H - fy));   // how far inside the shape
+                float a = Mathf.Clamp01(d + 0.5f);
+                if (a <= 0) { px[y * W + x] = new Color32(0, 0, 0, 0); continue; }
+                var c = fill;
+                if (d < ew) c = Color.Lerp(edge, fill, Mathf.Clamp01(d - ew + 0.5f));
+                else if (H - fy < ew + 2.2f * K) c = Color.Lerp(c, Color.white, 0.14f);   // the shine under the top edge
+                c.a *= a;
+                px[y * W + x] = c;
+            }
+        }
+        t.SetPixels32(px); t.Apply();
+        return t;
+    }
+
     static Texture2D circleRing;
     /// A round picture (a player's photo) in a gold ring, in a box of the given size (place the box: `box`).
     public static RawImage Avatar(Transform parent, string name, float size, out RectTransform box, out RawImage ringImg)
