@@ -727,7 +727,7 @@ public class Cafe : MonoBehaviour
             }
             tableSpot.transform.position = Vector3.up * 19f - front * 2.2f;
             tableSpot.transform.rotation = Quaternion.LookRotation((Vector3.up * 0.2f - tableSpot.transform.position).normalized);
-            tableSpot.intensity = 3.1f;
+            tableSpot.intensity = 2.48f;   // (20% softer than at first: the board less bright)
             tableSpot.gameObject.SetActive(true);
             foreach (var kv in lamps)
             {
