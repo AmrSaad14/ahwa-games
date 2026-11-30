@@ -33,7 +33,7 @@ public class GameUi : MonoBehaviour
     // at the table
     RectTransform hud, handBar, endButtons, resultPanel, matchPanel;
     Text scoreText, roundText, turnText, resultTitle, resultSub, matchTitle, matchSub, payoutText;
-    Image timerFill, turnChipBg; Text timerSecs; RectTransform turnChip;
+    Image timerFill, turnChipBg; Text timerSecs; RectTransform turnChip; GameObject scoreBar;
     static Sprite ring, disc;
     /// A filled circle (the timer's dark face).
     public static Sprite Disc
@@ -603,6 +603,167 @@ public class GameUi : MonoBehaviour
 
     /* ---------- at the table ---------- */
 
+    /* ---------- the table's frame: deep blue panels with gold edges, like the café's best tables ---------- */
+    // the two sides' bar (one against one, or two teams)
+    RectTransform vsBar; readonly Text[] vsName = new Text[2], vsScore = new Text[2];
+    readonly RawImage[] vsFace = new RawImage[2]; readonly RectTransform[] vsAvatar = new RectTransform[2]; readonly string[] vsFaceKey = new string[2];
+    RawImage vsCrown;
+    // each player's card: status (online, the computer) and what they hold
+    readonly Text[] seatStatus = new Text[4], seatCount = new Text[4];
+    readonly Image[] seatDot = new Image[4]; readonly RawImage[] seatCountIcon = new RawImage[4];
+    readonly GameObject[] seatHalo = new GameObject[4];
+
+    // the scores bar, like a fight card: [photo] name [score] VS [score] name [photo]
+    const float VsW = 496, VsH = 46, PanelW = 150, PanelH = 34, BoxW = 70, BoxH = 38, Lean = 9;
+    readonly Dictionary<string, Texture2D> vsShapes = new Dictionary<string, Texture2D>();
+    RawImage vsGlow;
+    bool vsEn; bool vsLaid;
+
+    void BuildVs()
+    {
+        // between "leave" and the round's pill (a little left of the middle, like the bar over a fight)
+        vsBar = Ui.Rect("Vs", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(VsW, 60), new Vector2(-54, -6));
+        for (int k = 0; k < 2; k++)
+        {
+            var side = Ui.Picture(vsBar, k == 0 ? "Us" : "Them", null);
+            vsSidePic[k] = side;
+            var sh = side.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.55f); sh.effectDistance = new Vector2(0, -3);
+            vsName[k] = Ui.Label(vsBar, "", 16, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            vsName[k].resizeTextForBestFit = true; vsName[k].resizeTextMinSize = 9; vsName[k].resizeTextMaxSize = 16;
+            vsName[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+            var box = Ui.Picture(vsBar, "Score", null);
+            vsBoxPic[k] = box;
+            var bsh = box.gameObject.AddComponent<Shadow>(); bsh.effectColor = new Color(0, 0, 0, 0.5f); bsh.effectDistance = new Vector2(0, -2.5f);
+            vsScore[k] = Ui.Label(box.transform, "0", 26, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
+            vsScore[k].rectTransform.Fill(); vsScore[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.55f);
+            vsFace[k] = Ui.Avatar(vsBar, "Avatar", 50, out vsAvatar[k], out var ring);
+            ring.rectTransform.Fill(-3);
+        }
+        // VS: big gold letters with a warm glow behind them
+        vsGlow = Ui.Picture(vsBar, "Glow", Ui.Glow()); vsGlow.color = new Color(1f, 0.7f, 0.2f, 0.45f);
+        vsGlow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(86, 64), Vector2.zero);
+        var vs = Ui.Label(vsBar, "VS", 30, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, Ui.LatinBold);
+        vs.fontStyle = FontStyle.BoldAndItalic;
+        vs.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(70, 50), new Vector2(0, 1));
+        vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.42f, 0.2f, 0f, 1f);
+        var vsh = vs.gameObject.AddComponent<Shadow>(); vsh.effectColor = new Color(0, 0, 0, 0.7f); vsh.effectDistance = new Vector2(0, -3f);
+        vsCrown = Ui.Picture(vsBar, "Crown", Menus.Icon("t_crown")); vsCrown.color = new Color(1f, 0.82f, 0.28f);
+        vsCrown.rectTransform.sizeDelta = new Vector2(24, 24);
+        vsBar.gameObject.SetActive(false);
+    }
+    readonly RawImage[] vsSidePic = new RawImage[2], vsBoxPic = new RawImage[2];
+
+    /// The panels' shapes: you (k 0) blue, them red; on the left half the ends lean like "/", on the right like "\".
+    Texture2D VsShape(int k, bool leftHalf, bool box)
+    {
+        string key = k + (leftHalf ? "L" : "R") + (box ? "b" : "p");
+        if (vsShapes.TryGetValue(key, out var t)) return t;
+        float lean = leftHalf ? Lean : -Lean;
+        Color gold = new Color32(0xe0, 0xae, 0x48, 0xff);
+        if (box)
+            t = k == 0 ? Ui.BarShape(BoxW, BoxH, lean, lean, false, false, new Color32(0x4a, 0x93, 0xff, 0xff), new Color32(0x0a, 0x3e, 0xc4, 0xff), new Color32(0xa8, 0xcc, 0xff, 0xff), 1.1f)
+                       : Ui.BarShape(BoxW, BoxH, lean, lean, false, false, new Color32(0xff, 0x55, 0x74, 0xff), new Color32(0xb0, 0x0e, 0x2c, 0xff), new Color32(0xff, 0xb8, 0xc6, 0xff), 1.1f);
+        else
+            t = k == 0 ? Ui.BarShape(PanelW, PanelH, leftHalf ? 0 : lean, leftHalf ? lean : 0, leftHalf, !leftHalf, new Color32(0x1a, 0x3c, 0x80, 0xff), new Color32(0x08, 0x15, 0x34, 0xff), gold, 1.3f)
+                       : Ui.BarShape(PanelW, PanelH, leftHalf ? 0 : lean, leftHalf ? lean : 0, leftHalf, !leftHalf, new Color32(0x6a, 0x16, 0x2c, 0xff), new Color32(0x2c, 0x07, 0x12, 0xff), gold, 1.3f);
+        return vsShapes[key] = t;
+    }
+
+    /// Lays the bar out: you where you start reading (left in English, right in Arabic).
+    void LayVs()
+    {
+        bool en = Loc.En;
+        if (vsLaid && vsEn == en) return;
+        vsLaid = true; vsEn = en;
+        for (int k = 0; k < 2; k++)
+        {
+            bool leftHalf = (k == 0) == en;
+            float d = leftHalf ? -1 : 1;
+            vsSidePic[k].texture = VsShape(k, leftHalf, false);
+            vsSidePic[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(PanelW, PanelH), new Vector2(d * (VsW / 2 - 26 - PanelW / 2 + 6), 0));
+            vsBoxPic[k].texture = VsShape(k, leftHalf, true);
+            vsBoxPic[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(BoxW, BoxH), new Vector2(d * (36 + BoxW / 2), 0));
+            vsAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(50, 50), new Vector2(d * (VsW / 2 - 25), 0));
+            // the name between the photo and the score
+            float inner = 36 + BoxW, outer = VsW / 2 - 50;
+            vsName[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(outer - inner - 8, 30), new Vector2(d * (inner + outer) / 2, 0));
+        }
+    }
+
+    /// The two sides: k 0 is you (or your team), drawn where you start reading (left in English, right in Arabic).
+    void ShowVs(TableView v, int[] faceSeat, string[] names, int[] scores)
+    {
+        LayVs();
+        bool en = Loc.En;
+        for (int k = 0; k < 2; k++)
+        {
+            vsName[k].Set(names[k]);
+            vsScore[k].text = scores[k].ToString();
+            int seat = faceSeat[k];
+            var st = seat >= 0 && seat < v.seats.Count ? v.seats[seat] : null;
+            string key = st == null ? "-" : st.ch + "|" + st.photo;
+            if (key != vsFaceKey[k])
+            {
+                vsFaceKey[k] = key;
+                vsFace[k].texture = st == null ? Menus.Icon("user") : Menus.Face(st.ch); vsFace[k].uvRect = new Rect(0, 0, 1, 1);
+                if (st != null) Photo.Into(vsFace[k], st.photo);
+            }
+        }
+        // a crown, tilted, on whoever leads
+        int lead = scores[0] > scores[1] ? 0 : scores[1] > scores[0] ? 1 : -1;
+        vsCrown.gameObject.SetActive(lead >= 0);
+        if (lead >= 0)
+        {
+            float d = (lead == 0) == en ? -1 : 1;
+            vsCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 26), new Vector2(d * (VsW / 2 - 12), 26));
+            vsCrown.rectTransform.localRotation = Quaternion.Euler(0, 0, -d * 18);
+        }
+    }
+
+    /// Two sides, or a bar of everyone's points.
+    void ShowScores(bool two)
+    {
+        two &= !upright;
+        if (vsBar.gameObject.activeSelf != two) vsBar.gameObject.SetActive(two);
+        if (scoreBar.activeSelf == two) scoreBar.SetActive(!two);
+    }
+
+    void BuildSeatCard(int p)
+    {
+        bool en = Loc.En;
+        var bg = Ui.NavyPanel(hud, "Seat" + p);
+        bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(160, 56), Vector2.zero);
+        seatTagBg[p] = bg;
+        // whose turn: a bright gold glow round the card
+        var halo = Ui.Rect("Halo", bg.transform).Fill(-3);
+        var h1 = Ui.Ring(halo, new Color(1f, 0.86f, 0.36f, 1f)); h1.sprite = Ui.RingThick;
+        var h2 = Ui.Ring(halo, new Color(1f, 0.8f, 0.3f, 0.4f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
+        seatHalo[p] = halo.gameObject; halo.gameObject.SetActive(false);
+        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out _);
+        av.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(en ? 27 : -27, 0));
+        seatTags[p] = Ui.Label(bg.transform, "", 14, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        var nt = seatTags[p].rectTransform; nt.anchorMin = new Vector2(0, 0.5f); nt.anchorMax = Vector2.one;
+        nt.offsetMin = new Vector2(en ? 53 : 7, -2); nt.offsetMax = new Vector2(en ? -7 : -53, -3);
+        seatTags[p].resizeTextForBestFit = true; seatTags[p].resizeTextMinSize = 9; seatTags[p].resizeTextMaxSize = 14;
+        // online (a green dot), or the computer playing
+        seatDot[p] = Ui.Box(bg.transform, "Dot", Ui.OnlineGreen); seatDot[p].sprite = Disc; seatDot[p].raycastTarget = false;
+        seatDot[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(7, 7), new Vector2(en ? 57 : -57, 0));
+        seatStatus[p] = Ui.Label(bg.transform, "", 10, Ui.OnlineGreen, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        seatStatus[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(56, 16), new Vector2(en ? 63 : -63, 0));
+        seatStatus[p].resizeTextForBestFit = true; seatStatus[p].resizeTextMinSize = 7; seatStatus[p].resizeTextMaxSize = 10;
+        // what they hold (tiles, cards) or their clock
+        seatCount[p] = Ui.Label(bg.transform, "", 15, Color.white, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
+        seatCount[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(30, 18), new Vector2(en ? -7 : 7, 0));
+        seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(1, 1, 1, 0.85f);
+        seatCountIcon[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(13, 13), new Vector2(en ? -44 : 44, 0));
+        seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(1, 1, 1, 0.75f);
+        seatCpu[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(11, 11), new Vector2(en ? 57 : -57, 0));
+        // tap a player: their card (stats, add friend, mute, report)
+        int pos = p;
+        bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { int seat = app.dominoTable.posToSeat[pos]; if (seat >= 0) { Sfx.Tap(); app.menus.OpenCardSeat(seat); } });
+        bg.gameObject.SetActive(false);
+    }
+
     void BuildHud()
     {
         hud = Ui.Rect("Hud", root).Fill();
@@ -618,30 +779,13 @@ public class GameUi : MonoBehaviour
         // four players' names shrink to fit the bar instead of spilling over "leave"
         scoreText.horizontalOverflow = HorizontalWrapMode.Wrap; scoreText.verticalOverflow = VerticalWrapMode.Truncate;
         scoreText.resizeTextForBestFit = true; scoreText.resizeTextMinSize = 10; scoreText.resizeTextMaxSize = 17;
+        scoreBar = sb.gameObject;
+        // two sides (one against one, or two teams): a fight card's bar instead
+        BuildVs();
         roundText = Ui.Label(hud, "", 13, Ui.GoldLight, TextAnchor.MiddleRight);
         roundText.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(200, 24), new Vector2(-14, -14));
 
-        for (int p = 0; p < 4; p++)
-        {
-            var bg = Ui.Box(hud, "Seat" + p, new Color(0.1f, 0.06f, 0.04f, 0.8f));
-            bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(176, 36), Vector2.zero);
-            bg.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.3f);
-            seatTagBg[p] = bg;
-            seatTags[p] = Ui.Label(bg.transform, "", 14, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-            seatTags[p].rectTransform.Fill(4);
-            // a computer player is marked with a chip
-            seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu"));
-            seatCpu[p].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(18, 18), new Vector2(-3, 0));
-            seatCpu[p].color = new Color(1, 1, 1, 0.8f);
-            // their photo (or their character's face) at the start of the name tag
-            seatFace[p] = Ui.Picture(bg.transform, "Face", Menus.Face(0));
-            seatFace[p].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(32, 32), new Vector2(2, 0));
-            seatTags[p].rectTransform.offsetMin = new Vector2(36, 2);   // the name starts after the photo
-            // tap a player: their card (stats, add friend, mute, report)
-            int pos = p;
-            bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { int seat = app.dominoTable.posToSeat[pos]; if (seat >= 0) { Sfx.Tap(); app.menus.OpenCardSeat(seat); } });
-            bg.gameObject.SetActive(false);
-        }
+        for (int p = 0; p < 4; p++) BuildSeatCard(p);
 
         // whose turn and the time left: a small card in the bottom corner, off the board — a ring that runs down
         // around the seconds, and a line saying whose turn it is (or what to do on yours)
@@ -1074,6 +1218,7 @@ public class GameUi : MonoBehaviour
         }
         else for (int s = 0; s < v.seats.Count; s++) parts.Add(NameOf(v, s) + " " + (v.scores.Count > s ? v.scores[s] : 0));
         scoreText.Set(string.Join("   ·   ", parts));
+        TwoSides(v, v.mode == "team");
         roundText.Set(Loc.T("الجولة ") + v.round + Loc.T("  ·  إلى ") + v.target + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : ""));
 
         // whose turn
@@ -1136,6 +1281,7 @@ public class GameUi : MonoBehaviour
             parts.Add(nm + " " + (v.scores.Count > s ? v.scores[s] : 0));
         }
         scoreText.Set(string.Join(many ? "  ·  " : "   ·   ", parts));
+        TwoSides(v, false);
         string modeName = BoardModeNames.TryGetValue(v.mode, out var mn) ? Loc.T(mn) : v.mode;
         roundText.Set(v.game == "tawla" ? modeName + "  ·  " + Loc.T("إلى") + " " + v.target + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : "")
             : modeName + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : ""));
@@ -1171,6 +1317,28 @@ public class GameUi : MonoBehaviour
         }
     }
 
+    /// The bar of two sides, when there are two: you (or your team) against the other player (or team).
+    void TwoSides(TableView v, bool teams)
+    {
+        bool two = teams || v.seats.Count == 2;
+        ShowScores(two);
+        if (!two) return;
+        int me = v.you >= 0 ? v.you : 0;
+        if (teams)
+        {
+            int mine = v.TeamOf(me), other = -1;
+            for (int s = 0; s < v.seats.Count; s++) if (v.TeamOf(s) != mine) { other = s; break; }
+            ShowVs(v, new[] { me, other }, new[] { Loc.T(v.you >= 0 ? "فريقك" : "فريق ١"), Loc.T(v.you >= 0 ? "هم" : "فريق ٢") },
+                new[] { v.scores.Count > mine ? v.scores[mine] : 0, v.scores.Count > 1 - mine ? v.scores[1 - mine] : 0 });
+        }
+        else
+        {
+            int them = 1 - me;
+            ShowVs(v, new[] { me, them }, new[] { NameOf(v, me), NameOf(v, them) },
+                new[] { v.scores.Count > me ? v.scores[me] : 0, v.scores.Count > them ? v.scores[them] : 0 });
+        }
+    }
+
     /// A chess clock: what's left for a seat now (it runs only for the player to move).
     string Clock(TableView v, int seat)
     {
@@ -1201,7 +1369,12 @@ public class GameUi : MonoBehaviour
             face.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(h - 6, w - 6), Vector2.zero);
             face.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
             if (v.MyTurn && !fits) { bg.color = new Color(0.62f, 0.6f, 0.55f); face.color = new Color(0.65f, 0.65f, 0.65f); }
-            if (id == sel) bg.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            // the tiles you can play glow gold
+            if (fits || id == sel)
+            {
+                var e1 = Ui.Ring(bg.transform, new Color(1f, 0.84f, 0.3f, 1f)); e1.sprite = Ui.RingThick; e1.rectTransform.Fill(-2);
+                var e2 = Ui.Ring(bg.transform, new Color(1f, 0.78f, 0.25f, 0.45f)); e2.sprite = Ui.RingThick; e2.rectTransform.Fill(-6);
+            }
             var b = bg.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => app.TapTile(id));
             if (fits)
@@ -1259,7 +1432,7 @@ public class GameUi : MonoBehaviour
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             // on screen, and clear of the top bar
             float halfH = root.rect.height / 2, halfW = root.rect.width / 2;
-            local.y = Mathf.Min(local.y, halfH - 66); local.x = Mathf.Clamp(local.x, -halfW + 104, halfW - 150);   // clear of the screen edge and the mic / chat / sound buttons on the right
+            local.y = Mathf.Min(local.y, halfH - 100); local.x = Mathf.Clamp(local.x, -halfW + 92, halfW - 154);   // clear of the scores bar, the screen edge and the mic / chat / sound buttons on the right
             // a board (ludo, chess, tawla) or the domino table fills the middle: the names go to the screen's sides
             // instead of over it, where they would hide tiles and catch the taps meant for the glowing spots
             if (!App.CardGame(v.game) && upright)
@@ -1271,16 +1444,26 @@ public class GameUi : MonoBehaviour
             }
             else if (!App.CardGame(v.game))
             {
-                if (pos == 2) local = new Vector2(-halfW + 110, halfH - 66);
-                else if (pos == 1) local = new Vector2(halfW - 150, -halfH * 0.25f);
-                else if (pos == 3) local = new Vector2(-halfW + 104, -halfH * 0.45f);
+                if (pos == 2) local = new Vector2(-halfW + 94, halfH - 100);
+                else if (pos == 1) local = new Vector2(halfW - 154, -halfH * 0.25f);
+                else if (pos == 3) local = new Vector2(-halfW + 94, -halfH * 0.5f);
             }
             rt.anchoredPosition = local;
-            string extra = "";
-            if (!s.bot && s.back > 0) extra = "  ·  " + Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث");
-            else if (!s.bot && s.away) extra = "  ·  " + Loc.T("الكمبيوتر بيلعب مكانه");
-            seatTags[pos].Set((v.Board ? NameOf(v, seat) + (v.clocks != null ? "  ·  " + Clock(v, seat) : "") : NameOf(v, seat) + "  ·  " + s.count) + extra);
+            // the name; under it, online (or the computer, or coming back), and the tiles or cards they hold (or their clock)
+            seatTags[pos].Set(NameOf(v, seat));
+            string status; Color sc;
+            if (s.bot) { status = Loc.T("كمبيوتر"); sc = new Color(0.75f, 0.85f, 1f); }
+            else if (s.back > 0) { status = Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث"); sc = new Color(1f, 0.75f, 0.35f); }
+            else if (s.away) { status = Loc.T("الكمبيوتر بيلعب مكانه"); sc = new Color(1f, 0.75f, 0.35f); }
+            else { status = Loc.T("أونلاين"); sc = Ui.OnlineGreen; }
+            seatStatus[pos].Set(status); seatStatus[pos].color = sc;
+            seatDot[pos].gameObject.SetActive(!s.bot); seatDot[pos].color = sc;
             seatCpu[pos].gameObject.SetActive(s.bot);
+            bool clock = v.Board && v.clocks != null;
+            seatCount[pos].text = clock ? Clock(v, seat) : v.Board ? "" : s.count.ToString();
+            seatCountIcon[pos].gameObject.SetActive(!v.Board);
+            if (seatCountIcon[pos].texture.name != (App.CardGame(v.game) ? "g_cards" : "t_domino")) seatCountIcon[pos].texture = Menus.Icon(App.CardGame(v.game) ? "g_cards" : "t_domino");
+            if (clock) seatCount[pos].rectTransform.sizeDelta = new Vector2(48, 18);
             string fk = s.ch + "|" + s.photo;
             if (fk != seatFaceKey[pos])
             {
@@ -1297,8 +1480,7 @@ public class GameUi : MonoBehaviour
                 if (seatTitle[pos] != null) seatTitle[pos].Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), seatTitle[pos].sizeDelta, new Vector2(0, -3));
             }
             bool active = v.phase == "play" && v.turn == seat;
-            seatTagBg[pos].color = active ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.95f) : new Color(0.1f, 0.06f, 0.04f, 0.8f);
-            seatTags[pos].color = active ? Ui.Ink : Color.white;
+            if (seatHalo[pos].activeSelf != active) seatHalo[pos].SetActive(active);
         }
     }
 }
