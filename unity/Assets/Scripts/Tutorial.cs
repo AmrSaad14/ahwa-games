@@ -48,9 +48,10 @@ public static class Tutorial
         var canvas = Ui.MakeCanvas("Tutorial", 60);
         var root = Ui.Rect("Tutorial", canvas.transform).Fill();
         var back = Ui.Box(root, "Back", new Color(0, 0, 0, 0.7f), false); back.rectTransform.Fill(); back.raycastTarget = true;
-        var card = Ui.Box(root, "Card", new Color32(0x22, 0x15, 0x0e, 0xf8)).rectTransform;
+        var cardImg = Ui.Box(root, "Card", new Color32(0x22, 0x46, 0x92, 0xfa));
+        Ui.NavyDress(cardImg);
+        var card = cardImg.rectTransform;
         card.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(520, 250), Vector2.zero);
-        card.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
         Ui.Label(card, Loc.T("إزاي تلعب") + " " + title, 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold).rectTransform
             .Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(480, 32), new Vector2(0, -10));
         var text = Ui.Label(card, "", 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold);

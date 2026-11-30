@@ -995,7 +995,7 @@ public class GameUi : MonoBehaviour
         // tawla: take back this turn's moves
         var undo = Ui.Button(hud, "رجّع", Ui.Panel, Ui.GoldLight, 17, () => app.boardGame.Undo());
         ((RectTransform)undo.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(120, 46), new Vector2(-18, 22));
-        undo.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
+        Ui.NavyDress(undo.GetComponent<Image>(), Ui.Navy);
         undoButton = undo.gameObject; undoButton.SetActive(false);
 
         endButtons = Ui.Rect("Ends", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(300, 40), new Vector2(0, 136));
@@ -1009,6 +1009,7 @@ public class GameUi : MonoBehaviour
 
         // the end of a round
         var rp = Ui.Box(hud, "Round", new Color(0.07f, 0.14f, 0.3f, 0.93f));
+        Ui.NavyDress(rp, new Color32(0x22, 0x46, 0x92, 0xfa));
         resultPanel = rp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 130), new Vector2(0, 30));
         resultTitle = Ui.Label(resultPanel, "", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         resultTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(360, 34), new Vector2(0, -16));
@@ -1018,8 +1019,8 @@ public class GameUi : MonoBehaviour
 
         // the end of the match
         var mp = Ui.Box(hud, "Match", new Color(0.07f, 0.14f, 0.3f, 0.96f));
+        Ui.NavyDress(mp, new Color32(0x22, 0x46, 0x92, 0xfa));
         matchPanel = mp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 220), new Vector2(0, 10));
-        mp.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
         matchTitle = Ui.Label(matchPanel, "", 26, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         matchTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 40), new Vector2(0, -16));
         // long names ("Hajj Mahmoud won the match") shrink to fit instead of running under the share button
@@ -1313,8 +1314,8 @@ public class GameUi : MonoBehaviour
         if (watchBanner == null)
         {
             var bg = Ui.Box(hud, "Watching", new Color(0.07f, 0.14f, 0.3f, 0.88f));
+            Ui.NavyDress(bg, Ui.Navy);
             watchBanner = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 38), new Vector2(0, -60));
-            bg.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
             var eye = Ui.Picture(watchBanner, "Eye", Menus.Icon("view")); eye.color = Ui.Gold;
             eye.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(22, 22), new Vector2(Loc.En ? 10 : -10, 0));
             var t = Ui.Label(watchBanner, "بتتفرج", 14, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);

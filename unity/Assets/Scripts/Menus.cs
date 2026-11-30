@@ -49,7 +49,7 @@ public partial class Menus : MonoBehaviour
         var rail = Ui.Rect("Rail", extras).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(64, 290), new Vector2(10, -80));
         railButtons.Add(rewardsButton = RailButton(rail, 0, "gift", "المكافآت", OpenRewards)); rewardsDot = Dot(rewardsButton);
         // (your daily streak: a flame with its days, on the rewards button)
-        streakBadge = Ui.Box(rewardsButton, "Streak", new Color32(0x2a, 0x12, 0x08, 0xf0)).rectTransform;
+        streakBadge = Ui.Box(rewardsButton, "Streak", new Color32(0x10, 0x22, 0x4c, 0xf0)).rectTransform;
         streakBadge.Place(new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, 18), new Vector2(4, -4));
         var fl = Ui.Picture(streakBadge, "Flame", Icon("t_flame")); fl.color = new Color32(0xff, 0x8a, 0x2a, 0xff);
         fl.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(13, 13), new Vector2(3, 0));
@@ -505,7 +505,7 @@ public partial class Menus : MonoBehaviour
         var sz = size ?? new Vector2(640, 340);
         var sheet = Ui.Box(root, "Sheet", Sheet);
         sheet.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), sz, new Vector2(0, -6));
-        sheet.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
+        Ui.NavyDress(sheet, new Color32(0x22, 0x46, 0x92, 0xfa));   // blue, shaded, with the gold edge
         sheet.raycastTarget = true;
         var t = Ui.Label(sheet.transform, title, 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 36), new Vector2(0, -6));
