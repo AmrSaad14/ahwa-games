@@ -33,7 +33,7 @@ public class GameUi : MonoBehaviour
     // at the table
     RectTransform hud, handBar, endButtons, resultPanel, matchPanel;
     Text scoreText, roundText, turnText, resultTitle, resultSub, matchTitle, matchSub, payoutText;
-    Image timerFill, turnChipBg; Text timerSecs; RectTransform turnChip; GameObject scoreBar;
+    Image timerFill, turnChipBg; Text timerSecs; RectTransform turnChip, turnPill, roundPill; GameObject scoreBar;
     static Sprite ring, disc;
     /// A filled circle (the timer's dark face).
     public static Sprite Disc
@@ -612,17 +612,18 @@ public class GameUi : MonoBehaviour
     readonly Text[] seatStatus = new Text[4], seatCount = new Text[4];
     readonly Image[] seatDot = new Image[4]; readonly RawImage[] seatCountIcon = new RawImage[4];
     readonly GameObject[] seatHalo = new GameObject[4];
+    public const float RailTop = 62, RailStep = 62, RailSize = 54;
 
     // the scores bar, like a fight card: [photo] name [score] VS [score] name [photo]
-    const float VsW = 496, VsH = 46, PanelW = 150, PanelH = 34, BoxW = 70, BoxH = 38, Lean = 9;
+    const float VsW = 440, VsH = 46, PanelW = 132, PanelH = 34, BoxW = 62, BoxH = 36, Lean = 8;
     readonly Dictionary<string, Texture2D> vsShapes = new Dictionary<string, Texture2D>();
     RawImage vsGlow;
     bool vsEn; bool vsLaid;
 
     void BuildVs()
     {
-        // between "leave" and the round's pill (a little left of the middle, like the bar over a fight)
-        vsBar = Ui.Rect("Vs", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(VsW, 60), new Vector2(-54, -6));
+        // in the middle at the top, between "leave" and the round's pill
+        vsBar = Ui.Rect("Vs", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(VsW, 60), new Vector2(0, -6));
         for (int k = 0; k < 2; k++)
         {
             var side = Ui.Picture(vsBar, k == 0 ? "Us" : "Them", null);
@@ -731,17 +732,21 @@ public class GameUi : MonoBehaviour
     void BuildSeatCard(int p)
     {
         bool en = Loc.En;
-        var bg = Ui.NavyPanel(hud, "Seat" + p);
+        // a gold card: lit from above, a light rim, dark ink on it
+        var bg = Ui.NavyPanel(hud, "Seat" + p, Ui.Gold);
+        bg.sprite = Ui.Bevel;
+        var edge = bg.transform.Find("Edge"); if (edge != null) edge.GetComponent<Image>().color = new Color(1f, 0.96f, 0.8f, 0.9f);
         bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(160, 56), Vector2.zero);
         seatTagBg[p] = bg;
-        // whose turn: a bright gold glow round the card
+        // whose turn: a bright white-gold glow round the card
         var halo = Ui.Rect("Halo", bg.transform).Fill(-3);
-        var h1 = Ui.Ring(halo, new Color(1f, 0.86f, 0.36f, 1f)); h1.sprite = Ui.RingThick;
-        var h2 = Ui.Ring(halo, new Color(1f, 0.8f, 0.3f, 0.4f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
+        var h1 = Ui.Ring(halo, new Color(1f, 1f, 0.85f, 1f)); h1.sprite = Ui.RingThick;
+        var h2 = Ui.Ring(halo, new Color(1f, 0.9f, 0.5f, 0.5f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
         seatHalo[p] = halo.gameObject; halo.gameObject.SetActive(false);
-        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out _);
+        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out var avRing);
+        avRing.color = new Color(0.36f, 0.2f, 0.05f);   // a dark bronze ring on the gold
         av.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(en ? 27 : -27, 0));
-        seatTags[p] = Ui.Label(bg.transform, "", 14, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        seatTags[p] = Ui.Label(bg.transform, "", 14, Ui.Ink, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
         var nt = seatTags[p].rectTransform; nt.anchorMin = new Vector2(0, 0.5f); nt.anchorMax = Vector2.one;
         nt.offsetMin = new Vector2(en ? 53 : 7, -2); nt.offsetMax = new Vector2(en ? -7 : -53, -3);
         seatTags[p].resizeTextForBestFit = true; seatTags[p].resizeTextMinSize = 9; seatTags[p].resizeTextMaxSize = 14;
@@ -752,11 +757,11 @@ public class GameUi : MonoBehaviour
         seatStatus[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(56, 16), new Vector2(en ? 63 : -63, 0));
         seatStatus[p].resizeTextForBestFit = true; seatStatus[p].resizeTextMinSize = 7; seatStatus[p].resizeTextMaxSize = 10;
         // what they hold (tiles, cards) or their clock
-        seatCount[p] = Ui.Label(bg.transform, "", 15, Color.white, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
+        seatCount[p] = Ui.Label(bg.transform, "", 15, Ui.Ink, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
         seatCount[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(30, 18), new Vector2(en ? -7 : 7, 0));
-        seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(1, 1, 1, 0.85f);
+        seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.85f);
         seatCountIcon[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(13, 13), new Vector2(en ? -44 : 44, 0));
-        seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(1, 1, 1, 0.75f);
+        seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.8f);
         seatCpu[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(11, 11), new Vector2(en ? 57 : -57, 0));
         // tap a player: their card (stats, add friend, mute, report)
         int pos = p;
@@ -764,11 +769,36 @@ public class GameUi : MonoBehaviour
         bg.gameObject.SetActive(false);
     }
 
+    /// The round buttons down the right (mic, chat, sound, drinks, stickers) and the panels they open: blue
+    /// squares with gold edges, one under another below the round's pill.
+    void RestyleRail()
+    {
+        foreach (RectTransform r in hud)
+        {
+            if (r.anchorMin != Vector2.one || r.anchorMax != Vector2.one) continue;
+            var sz = r.sizeDelta; var pos = r.anchoredPosition;
+            if (sz == new Vector2(46, 46) && Mathf.Abs(pos.x + 12) < 0.5f)
+            {
+                int i = Mathf.RoundToInt((-pos.y - 44) / 52f);
+                r.sizeDelta = new Vector2(RailSize, RailSize); r.anchoredPosition = new Vector2(-14, -RailTop - i * RailStep);
+                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, Ui.Navy);
+                foreach (var ri in r.GetComponentsInChildren<RawImage>(true)) if (ri.color == Ui.GoldLight) ri.color = Color.white;
+            }
+            else if (Mathf.Abs(pos.x + 64) < 0.5f)
+            {
+                int i = Mathf.Max(0, Mathf.RoundToInt((-pos.y - 44) / 52f));
+                r.anchoredPosition = new Vector2(-14 - RailSize - 10, -RailTop - i * RailStep);
+                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x1c, 0x3a, 0x7a, 0xff));
+            }
+        }
+    }
+
     void BuildHud()
     {
         hud = Ui.Rect("Hud", root).Fill();
-        var leave = Ui.Button(hud, "خروج", new Color(0.1f, 0.06f, 0.04f, 0.85f), Ui.GoldLight, 15, () => { Sfx.Tap(); app.AskLeave(); });
-        ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(80, 34), new Vector2(12, -10));
+        var leave = Ui.Button(hud, "خروج", Ui.Navy, Color.white, 16, () => { Sfx.Tap(); app.AskLeave(); });
+        ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, 38), new Vector2(12, -10));
+        Ui.NavyDress(leave.GetComponent<Image>());
 
         var sb = Ui.Box(hud, "Scores", new Color(0.1f, 0.06f, 0.04f, 0.85f));
         // the scores sit top left, beside "leave", so the player across the table is never covered
@@ -782,33 +812,45 @@ public class GameUi : MonoBehaviour
         scoreBar = sb.gameObject;
         // two sides (one against one, or two teams): a fight card's bar instead
         BuildVs();
-        roundText = Ui.Label(hud, "", 13, Ui.GoldLight, TextAnchor.MiddleRight);
-        roundText.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(200, 24), new Vector2(-14, -14));
+        // the round and the stake: a pill top right
+        var rpill = Ui.NavyPanel(hud, "RoundPill");
+        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(170, 36), new Vector2(-12, -10));
+        roundText = Ui.Label(roundPill, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        roundText.rectTransform.Fill(10);
+        roundText.resizeTextForBestFit = true; roundText.resizeTextMinSize = 9; roundText.resizeTextMaxSize = 13;
 
         for (int p = 0; p < 4; p++) BuildSeatCard(p);
 
-        // whose turn and the time left: a small card in the bottom corner, off the board — a ring that runs down
-        // around the seconds, and a line saying whose turn it is (or what to do on yours)
-        // a round timer on the left edge, clear of the board and the tiles, with whose turn it is under it
-        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(14, 34));
+        // whose turn and the time left: a round timer on the left edge, clear of the board and the tiles, a ring
+        // that runs down around the seconds, and a gold label under it saying whose turn it is
+        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(26, 40));
+        var halo = Ui.Picture(turnChip, "Halo", Ui.Glow()); halo.color = new Color(0, 0, 0, 0.55f); halo.rectTransform.Fill(-14);
         var discGo = new GameObject("Disc", typeof(RectTransform), typeof(Image));
         discGo.transform.SetParent(turnChip, false);
         turnChipBg = discGo.GetComponent<Image>(); turnChipBg.sprite = Disc; turnChipBg.raycastTarget = false;
         turnChipBg.rectTransform.Fill();
-        var track = Ui.Picture(turnChip, "Track", Ring.texture); track.color = new Color(1, 1, 1, 0.16f);
-        track.rectTransform.Fill(4);
+        var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.16f, 0.26f, 0.45f, 1f);
+        rim.rectTransform.Fill(-1);
+        var track = Ui.Picture(turnChip, "Track", Ring.texture); track.color = new Color(1, 1, 1, 0.1f);
+        track.rectTransform.Fill(6);
         var ringGo = new GameObject("Ring", typeof(RectTransform), typeof(Image));
         ringGo.transform.SetParent(turnChip, false);
         timerFill = ringGo.GetComponent<Image>();
         timerFill.sprite = Ring; timerFill.type = Image.Type.Filled; timerFill.fillMethod = Image.FillMethod.Radial360;
         timerFill.fillOrigin = (int)Image.Origin360.Top; timerFill.fillClockwise = false; timerFill.raycastTarget = false;
-        timerFill.rectTransform.Fill(4);
-        timerSecs = Ui.Label(turnChip, "", 20, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-        timerSecs.rectTransform.Fill();
-        turnText = Ui.Label(turnChip, "", 12, Ui.Gold, TextAnchor.UpperLeft, Ui.Bold);
-        turnText.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(130, 34), new Vector2(2, -4));
-        turnText.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.9f);
-        turnText.horizontalOverflow = HorizontalWrapMode.Wrap; turnText.resizeTextMaxSize = 13; turnText.resizeTextMinSize = 9; turnText.resizeTextForBestFit = true;
+        timerFill.rectTransform.Fill(6);
+        var watch = Ui.Picture(turnChip, "Watch", Menus.Icon("target")); watch.color = Ui.Gold;
+        watch.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(15, 15), new Vector2(0, -21));
+        timerSecs = Ui.Label(turnChip, "", 30, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
+        timerSecs.rectTransform.Fill(); timerSecs.rectTransform.offsetMax = new Vector2(0, -12);
+        timerSecs.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.7f);
+        var pill = Ui.Box(turnChip, "Pill", Ui.Gold); pill.sprite = Ui.Bevel; pill.raycastTarget = false;
+        var psh = pill.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0, 0, 0, 0.5f); psh.effectDistance = new Vector2(0, -3);
+        turnPill = pill.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(158, 32), new Vector2(0, -8));
+        Ui.Shine(pill.transform, 0.22f); Ui.Ring(pill.transform, new Color(1, 0.96f, 0.8f, 0.7f));
+        turnText = Ui.Label(pill.transform, "", 15, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
+        turnText.rectTransform.Fill(6);
+        turnText.horizontalOverflow = HorizontalWrapMode.Wrap; turnText.resizeTextMaxSize = 15; turnText.resizeTextMinSize = 9; turnText.resizeTextForBestFit = true;
         handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(760, 86), new Vector2(0, 6));
 
         // voice chat: turn the mic on (then tap to mute and unmute)
@@ -936,6 +978,7 @@ public class GameUi : MonoBehaviour
         doubleButton = db.gameObject; doubleText = db.GetComponentInChildren<Text>();
         doubleButton.SetActive(false);
         matchPanel.gameObject.SetActive(false);
+        RestyleRail();
     }
 
     /* ---------- ludo is played upright: the same buttons, laid out for a tall screen ---------- */
@@ -952,26 +995,25 @@ public class GameUi : MonoBehaviour
         // the sideways layout, as built, to go back to
         if (wide.Count == 0) foreach (RectTransform r in hud) wide.Add((r, r.anchorMin, r.anchorMax, r.pivot, r.sizeDelta, r.anchoredPosition));
         foreach (var w in wide) { w.r.anchorMin = w.min; w.r.anchorMax = w.max; w.r.pivot = w.pivot; w.r.sizeDelta = w.size; w.r.anchoredPosition = w.pos; }
-        roundText.alignment = TextAnchor.MiddleRight;
         if (!tall) return;
         foreach (var w in wide)
         {
             if (w.min != Vector2.one || w.max != Vector2.one) continue;
             // the round buttons down the right side (mic, chat, sound, drinks, stickers) go in a row along the top
-            if (w.size == new Vector2(46, 46) && Mathf.Abs(w.pos.x + 12) < 0.5f)
+            if (w.size == new Vector2(RailSize, RailSize) && Mathf.Abs(w.pos.x + 14) < 0.5f)
             {
-                int i = Mathf.RoundToInt((-w.pos.y - 44) / 52f);
+                int i = Mathf.RoundToInt((-w.pos.y - RailTop) / RailStep);
+                w.r.sizeDelta = new Vector2(46, 46);
                 w.r.anchoredPosition = new Vector2(-12 - 50 * i, -10);
             }
             // and their panels open under that row
-            else if (Mathf.Abs(w.pos.x + 64) < 0.5f) w.r.anchoredPosition = new Vector2(-12, -62);
+            else if (Mathf.Abs(w.pos.x + 14 + RailSize + 10) < 0.5f) w.r.anchoredPosition = new Vector2(-12, -62);
         }
         // the scores: their own row under the buttons, the width of the screen; the game's name under them
         ((RectTransform)scoreText.transform.parent).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(420, 38), new Vector2(0, -62));
-        roundText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(406, 20), new Vector2(0, -100));
-        roundText.alignment = TextAnchor.MiddleCenter;
+        roundPill.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 26), new Vector2(0, -102));
         // whose turn: bottom left; the dice: bottom, right of the middle
-        turnChip.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(64, 64), new Vector2(14, 64));
+        turnChip.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(84, 84), new Vector2(40, 72));
         ((RectTransform)rollButton.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(170, 56), new Vector2(40, 26));
         ((RectTransform)undoButton.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 46), new Vector2(40, 26));
     }
@@ -1404,14 +1446,15 @@ public class GameUi : MonoBehaviour
         turnChip.gameObject.SetActive(v.phase == "play" && !string.IsNullOrEmpty(turnText.text));
         timerFill.fillAmount = timed ? Mathf.Clamp01(ms / (float)v.turnMs) : 1;
         bool hurry = timed && ms < 5000;
-        timerFill.color = hurry ? new Color(1f, 0.42f, 0.32f) : v.MyTurn ? Ui.Gold : new Color(1, 1, 1, 0.75f);
+        timerFill.color = hurry ? new Color(1f, 0.36f, 0.3f) : v.MyTurn ? new Color(0.24f, 0.9f, 0.36f) : new Color(0.55f, 0.75f, 1f, 0.9f);
+        turnPill.gameObject.SetActive(!string.IsNullOrEmpty(turnText.text));
         int secs = timed ? Mathf.Max(0, Mathf.CeilToInt(ms / 1000f)) : -1;
         timerSecs.text = secs >= 0 ? secs.ToString() : "";
         // the last five seconds of your turn: a beep at five, a tick each second after
         if (v.MyTurn && secs >= 1 && secs <= 5 && secs != lastBeep) { if (secs == 5) { Sfx.Alert(); Sfx.Buzz(); } else Sfx.Tick(); }
         lastBeep = v.MyTurn ? secs : -1;
         timerSecs.color = hurry ? new Color(1f, 0.55f, 0.45f) : Color.white;
-        turnChipBg.color = v.MyTurn ? new Color(0.26f, 0.17f, 0.05f, 0.95f) : new Color(0.08f, 0.05f, 0.03f, 0.88f);
+        turnChipBg.color = v.MyTurn ? new Color(0.05f, 0.1f, 0.2f, 0.97f) : new Color(0.03f, 0.06f, 0.13f, 0.9f);
         if (hurry && v.MyTurn) turnChip.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(Time.time * 12));
         else turnChip.localScale = Vector3.one;
         // chess: your own clock, ticking
@@ -1452,10 +1495,10 @@ public class GameUi : MonoBehaviour
             // the name; under it, online (or the computer, or coming back), and the tiles or cards they hold (or their clock)
             seatTags[pos].Set(NameOf(v, seat));
             string status; Color sc;
-            if (s.bot) { status = Loc.T("كمبيوتر"); sc = new Color(0.75f, 0.85f, 1f); }
-            else if (s.back > 0) { status = Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث"); sc = new Color(1f, 0.75f, 0.35f); }
-            else if (s.away) { status = Loc.T("الكمبيوتر بيلعب مكانه"); sc = new Color(1f, 0.75f, 0.35f); }
-            else { status = Loc.T("أونلاين"); sc = Ui.OnlineGreen; }
+            if (s.bot) { status = Loc.T("كمبيوتر"); sc = new Color(0.25f, 0.2f, 0.12f); }
+            else if (s.back > 0) { status = Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث"); sc = new Color(0.62f, 0.25f, 0.02f); }
+            else if (s.away) { status = Loc.T("الكمبيوتر بيلعب مكانه"); sc = new Color(0.62f, 0.25f, 0.02f); }
+            else { status = Loc.T("أونلاين"); sc = new Color(0.05f, 0.45f, 0.13f); }
             seatStatus[pos].Set(status); seatStatus[pos].color = sc;
             seatDot[pos].gameObject.SetActive(!s.bot); seatDot[pos].color = sc;
             seatCpu[pos].gameObject.SetActive(s.bot);
