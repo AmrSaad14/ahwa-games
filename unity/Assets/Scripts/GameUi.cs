@@ -733,7 +733,7 @@ public class GameUi : MonoBehaviour
     }
 
     // three or four players: [photo name score] VS [photo name score] VS …
-    const float FfaW = 460, SlotH = 40;
+    const float FfaW = 540, SlotH = 48;
     RectTransform ffaBar; RawImage ffaCrown;
     readonly Image[] ffaSlot = new Image[4]; readonly Text[] ffaName = new Text[4], ffaScore = new Text[4];
     readonly RawImage[] ffaFace = new RawImage[4]; readonly RectTransform[] ffaAvatar = new RectTransform[4];
@@ -741,15 +741,16 @@ public class GameUi : MonoBehaviour
 
     void BuildFfa()
     {
-        ffaBar = Ui.Rect("Players", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(FfaW, 56), new Vector2(0, -6));
+        // all the room between "leave" and the round's pill
+        ffaBar = Ui.Rect("Players", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(FfaW, 60), new Vector2(-39, -6));
         for (int i = 0; i < 4; i++)
         {
             ffaSlot[i] = Ui.NavyPanel(ffaBar, "Player");
-            ffaName[i] = Ui.Label(ffaSlot[i].transform, "", 11, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-            ffaName[i].resizeTextForBestFit = true; ffaName[i].resizeTextMinSize = 7; ffaName[i].resizeTextMaxSize = 11;
-            ffaScore[i] = Ui.Label(ffaSlot[i].transform, "0", 17, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.LatinBold);
+            ffaName[i] = Ui.Label(ffaSlot[i].transform, "", 13, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            ffaName[i].resizeTextForBestFit = true; ffaName[i].resizeTextMinSize = 8; ffaName[i].resizeTextMaxSize = 13;
+            ffaScore[i] = Ui.Label(ffaSlot[i].transform, "0", 20, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.LatinBold);
             ffaScore[i].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
-            ffaFace[i] = Ui.Avatar(ffaBar, "Avatar", 36, out ffaAvatar[i], out _);
+            ffaFace[i] = Ui.Avatar(ffaBar, "Avatar", 42, out ffaAvatar[i], out _);
         }
         for (int i = 0; i < 3; i++)
         {
@@ -769,7 +770,7 @@ public class GameUi : MonoBehaviour
     {
         int n = Mathf.Min(4, v.seats.Count), me = v.you >= 0 ? v.you : 0;
         bool en = Loc.En;
-        const float vsW = 32;
+        const float vsW = 30;
         float slotW = (FfaW - (n - 1) * vsW) / n;
         int best = -1, bestScore = int.MinValue; bool tie = false;
         for (int k = 0; k < 4; k++)
@@ -787,12 +788,12 @@ public class GameUi : MonoBehaviour
             ffaSlot[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(slotW, SlotH), new Vector2(cx, 0));
             ffaSlot[k].color = seat == v.you ? new Color32(0x2a, 0x56, 0xc0, 0xff) : Ui.Navy;   // you: a brighter blue
             // the photo at the slot's start, the name over the score beside it
-            float ax = cx + (en ? -slotW / 2 + 21 : slotW / 2 - 21);   // (inside the slot, clear of the VS)
-            ffaAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(36, 36), new Vector2(ax, 0));
+            float ax = cx + (en ? -slotW / 2 + 25 : slotW / 2 - 25);   // (inside the slot, clear of the VS)
+            ffaAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(42, 42), new Vector2(ax, 0));
             var nr = ffaName[k].rectTransform; nr.anchorMin = new Vector2(0, 0.5f); nr.anchorMax = Vector2.one;
-            nr.offsetMin = new Vector2(en ? 43 : 4, -1); nr.offsetMax = new Vector2(en ? -4 : -43, -2);
+            nr.offsetMin = new Vector2(en ? 50 : 5, -1); nr.offsetMax = new Vector2(en ? -5 : -50, -3);
             var sr = ffaScore[k].rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(1, 0.56f);
-            sr.offsetMin = new Vector2(en ? 43 : 4, 1); sr.offsetMax = new Vector2(en ? -4 : -43, 0);
+            sr.offsetMin = new Vector2(en ? 50 : 5, 2); sr.offsetMax = new Vector2(en ? -5 : -50, 0);
             ffaName[k].Set(NameOf(v, seat));
             ffaScore[k].text = score.ToString();
             var st = v.seats[seat];
@@ -812,7 +813,7 @@ public class GameUi : MonoBehaviour
         // a crown on the one in the lead (none while it's level)
         bool crown = best >= 0 && !tie && bestScore > 0;
         ffaCrown.gameObject.SetActive(crown);
-        if (crown) ffaCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20, 20), ffaAvatar[best].anchoredPosition + new Vector2(0, 21));
+        if (crown) ffaCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20, 20), ffaAvatar[best].anchoredPosition + new Vector2(0, 25));
     }
 
     void BuildSeatCard(int p)
