@@ -508,9 +508,10 @@ public class GameUi : MonoBehaviour
             if (Loc.En) lt.rectTransform.offsetMin = new Vector2(42, lt.rectTransform.offsetMin.y); else lt.rectTransform.offsetMax = new Vector2(-42, lt.rectTransform.offsetMax.y);
             if (s == null && host)
             {
-                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Gold, Ui.Ink, 12, () => { Sfx.Tap(); app.AddBot(seat); });
+                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Navy, Color.white, 12, () => { Sfx.Tap(); app.AddBot(seat); });
+                Ui.NavyDress(b.GetComponent<Image>());
                 ((RectTransform)b.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(100, 26), new Vector2(Loc.En ? -4 : 4, 0));
-                Ui.WithIcon(b, "cpu", Ui.Ink, 15);
+                Ui.WithIcon(b, "cpu", Ui.Gold, 15);
             }
             // an empty seat: sit there (in a team game, to play with the partner you want)
             if (s == null && v.you >= 0 && teamGame)
@@ -938,7 +939,7 @@ public class GameUi : MonoBehaviour
         handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(760, 86), new Vector2(0, 6));
 
         // voice chat: turn the mic on (then tap to mute and unmute)
-        var mic = Ui.Button(hud, "", new Color(0.1f, 0.06f, 0.04f, 0.85f), Color.white, 10, ToggleMic);
+        var mic = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, ToggleMic);
         ((RectTransform)mic.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -44));
         micIcon = Ui.Picture(mic.transform, "Mic", Menus.Icon("micoff")); micIcon.rectTransform.Fill(9); micIcon.color = Ui.GoldLight;
         micButton = mic.GetComponent<Image>();
@@ -946,7 +947,7 @@ public class GameUi : MonoBehaviour
         // sound: one tap mutes everything (music, café sounds, game sounds); another brings back what was on.
         // Voice chat is not affected. (The same switches as in Settings.)
         RawImage soundIcon = null;
-        var snd = Ui.Button(hud, "", new Color(0.1f, 0.06f, 0.04f, 0.85f), Color.white, 10, () =>
+        var snd = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, () =>
         {
             bool anyOn = Sfx.SoundOn || Music.On || Music.CafeOn;
             if (anyOn)
@@ -975,7 +976,7 @@ public class GameUi : MonoBehaviour
         gameObject.AddComponent<DrinkMenu>().Build(app, hud);
 
         // the view: the whole scene, or just the board from above
-        var vb = Ui.Button(hud, "", new Color(0.1f, 0.06f, 0.04f, 0.85f), Color.white, 10, () =>
+        var vb = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, () =>
         {
             Sfx.Tap();
             app.cafe.SetView(!Cafe.BoardView); app.dominoTable.ApplyView(); ShowViewIcon();
@@ -1007,7 +1008,7 @@ public class GameUi : MonoBehaviour
         endButtons.gameObject.SetActive(false);
 
         // the end of a round
-        var rp = Ui.Box(hud, "Round", new Color(0.1f, 0.06f, 0.04f, 0.93f));
+        var rp = Ui.Box(hud, "Round", new Color(0.07f, 0.14f, 0.3f, 0.93f));
         resultPanel = rp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 130), new Vector2(0, 30));
         resultTitle = Ui.Label(resultPanel, "", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         resultTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(360, 34), new Vector2(0, -16));
@@ -1016,7 +1017,7 @@ public class GameUi : MonoBehaviour
         resultPanel.gameObject.SetActive(false);
 
         // the end of the match
-        var mp = Ui.Box(hud, "Match", new Color(0.1f, 0.06f, 0.04f, 0.96f));
+        var mp = Ui.Box(hud, "Match", new Color(0.07f, 0.14f, 0.3f, 0.96f));
         matchPanel = mp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 220), new Vector2(0, 10));
         mp.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
         matchTitle = Ui.Label(matchPanel, "", 26, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
@@ -1311,7 +1312,7 @@ public class GameUi : MonoBehaviour
     {
         if (watchBanner == null)
         {
-            var bg = Ui.Box(hud, "Watching", new Color(0.1f, 0.06f, 0.04f, 0.88f));
+            var bg = Ui.Box(hud, "Watching", new Color(0.07f, 0.14f, 0.3f, 0.88f));
             watchBanner = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 38), new Vector2(0, -60));
             bg.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
             var eye = Ui.Picture(watchBanner, "Eye", Menus.Icon("view")); eye.color = Ui.Gold;

@@ -1144,7 +1144,7 @@ public class App : MonoBehaviour
         var me = Ui.Box(root, "Me", Ui.Panel);
         me.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(230, 72), new Vector2(-14, -10));
         meCard = me.rectTransform;
-        me.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.3f);
+        Ui.NavyDress(me, Ui.Navy);
         // tap yourself: your own player card
         me.gameObject.AddComponent<Button>().onClick.AddListener(() => { Sfx.Tap(); menus?.OpenMyCard(); });
         nameText = Ui.Label(me.transform, "…", 15, Color.white, TextAnchor.MiddleRight, Ui.Bold);
@@ -1211,22 +1211,21 @@ public class App : MonoBehaviour
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
         playGlow = Ui.Picture(root, "Glow", Ui.Glow(96)); playGlow.color = new Color(1f, 0.75f, 0.3f, 0.45f);
         playGlow.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(400, 150), new Vector2(-132, 44));
-        var now = Ui.Button(root, "العب دلوقتي", Ui.Gold, Ui.Ink, 24, PlayNow);
+        var now = Ui.Button(root, "العب دلوقتي", new Color32(0x30, 0x64, 0xd4, 0xff), Color.white, 24, PlayNow);
         ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(270, 64), new Vector2(-132, 13));
         // a shine over the top half, a light rim, and the game it starts in a round badge at the front
-        var shine = Ui.Box(now.transform, "Shine", new Color(1, 1, 1, 0.22f)); shine.raycastTarget = false;
-        shine.rectTransform.anchorMin = new Vector2(0, 0.52f); shine.rectTransform.anchorMax = Vector2.one;
-        shine.rectTransform.offsetMin = new Vector2(3, 0); shine.rectTransform.offsetMax = new Vector2(-3, -3);
-        Ui.Ring(now.transform, new Color(1, 0.97f, 0.85f, 0.7f));
-        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.9f);
+        // blue with a gold edge like every panel, a little brighter (it's the main button); the game it starts in a
+        // gold badge at the front
+        Ui.NavyDress(now.GetComponent<Image>());
+        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = Ui.Gold;
         playBadge = badge.rectTransform;
-        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = Ui.Gold;
+        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = new Color32(0x10, 0x24, 0x52, 0xff);
         playIcon.rectTransform.Fill(10);
         playTitle = now.GetComponentInChildren<Text>();
-        playSub = Ui.Label(now.transform, "", 12, new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.78f), TextAnchor.MiddleCenter, Ui.Bold);
+        playSub = Ui.Label(now.transform, "", 12, new Color(1f, 0.91f, 0.69f, 0.9f), TextAnchor.MiddleCenter, Ui.Bold);
+        playTitle.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.55f);
         LayoutPlayNow();
         Loc.Changed += LayoutPlayNow;
-        now.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.35f);
         playNow = (RectTransform)now.transform;
         // a new player's first visit: one hint, over the one button
         firstHint = Ui.Label(root, "دوس هنا وابدأ أول لعبة!", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform;
@@ -1238,7 +1237,7 @@ public class App : MonoBehaviour
         // toasts, over everything
         toastCanvas = Ui.MakeCanvas("Toast", 50);
         toastCanvas.gameObject.AddComponent<TallCanvas>();
-        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color(0.1f, 0.06f, 0.04f, 0.92f));
+        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color(0.07f, 0.14f, 0.3f, 0.92f));
         toast.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 40), new Vector2(0, 60));
         toastGroup = toast.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
         toastText = Ui.Label(toast.transform, "", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold);

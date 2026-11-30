@@ -32,7 +32,7 @@ public partial class Menus : MonoBehaviour
     bool adShowing;
 
     static readonly Color Card = new Color(1, 1, 1, 0.06f);
-    static readonly Color Sheet = new Color32(0x22, 0x15, 0x0e, 0xf6);
+    static readonly Color Sheet = new Color32(0x12, 0x26, 0x56, 0xf8);   // the menus' sheets: deep blue
 
     public static Texture2D Icon(string name) => Resources.Load<Texture2D>("UI/Icons/" + name);
 
@@ -94,7 +94,7 @@ public partial class Menus : MonoBehaviour
         adRect = ad; prizeRect = prize; homeRect = home;
         // (the language is changed in Settings only)
         // signing in: a gold button in the game's own style (Google, Apple, phone or e-mail are chosen after it)
-        var sign = Tile(home, "user", "دخول", Ui.Gold, Ui.Ink, SignIn, out signText);
+        var sign = Tile(home, "user", "دخول", Ui.Navy, Color.white, SignIn, out signText);
         signChip = sign.gameObject;
         LayoutTop();
 
@@ -205,7 +205,7 @@ public partial class Menus : MonoBehaviour
     }
 
     /// The home screen's dark glass buttons (with Ui.Glass: a shine and a gold hairline).
-    public static readonly Color GlassColor = new Color32(0x1e, 0x13, 0x0c, 0xd8);
+    public static readonly Color GlassColor = new Color32(0x26, 0x4e, 0xa2, 0xff);   // (multiplies the blue panels' shaded face)
 
     /// Every square button on the home screen has this size (the top row, the left side, the ones by your card).
     static readonly Vector2 Btn = new Vector2(56, 52);
@@ -216,7 +216,7 @@ public partial class Menus : MonoBehaviour
     {
         var b = Ui.Button(parent, "", bg, fg, 10, () => { onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(1, 1), new Vector2(1, 1), Btn, new Vector2(-252, -8));
-        Ui.Ring(b.transform, new Color(1, 1, 1, 0.3f));
+        Ui.NavyDress(b.GetComponent<Image>());   // (its own colour, shaded, with the gold edge)
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = fg;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
         text = Ui.Label(r, label, 9, fg, TextAnchor.MiddleCenter, Ui.Bold);

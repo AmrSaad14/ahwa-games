@@ -10,7 +10,7 @@ public static class Ui
     public static readonly Color Gold = new Color32(0xf3, 0xcd, 0x62, 0xff);
     public static readonly Color GoldLight = new Color32(0xff, 0xe9, 0xb0, 0xff);
     public static readonly Color Ink = new Color32(0x1b, 0x12, 0x0c, 0xff);
-    public static readonly Color Panel = new Color32(0x1b, 0x12, 0x0c, 0xd9);
+    public static readonly Color Panel = new Color32(0x14, 0x2a, 0x5c, 0xe6);   // deep blue: the game's panels and dark buttons
     public static readonly Color Bordeaux = new Color32(0x4a, 0x0b, 0x16, 0xff);
 
     static Font body, bold, display;
@@ -271,8 +271,11 @@ public static class Ui
     /// Dark glass: a faint shine over the top half, and a gold hairline round it.
     public static void Glass(Transform box, float ring = 0.5f)
     {
-        Shine(box, 0.07f);
-        Ring(box, new Color(Gold.r, Gold.g, Gold.b, ring));
+        // (now the blue panels' look: a shaded face and a gold edge)
+        var img = box.GetComponent<Image>();
+        if (img != null) { img.sprite = Deep; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f; }
+        Shine(box, 0.08f);
+        var r = Ring(box, GoldEdge); r.sprite = RingThick;
     }
 
     /// A shine over the top half of a box (under its icon and words).
@@ -289,10 +292,10 @@ public static class Ui
     /// The game's dialog card: deep brown, shaded, with a gold frame and a soft shadow under it.
     public static Image Card(Transform parent, string name)
     {
-        var img = Box(parent, name, new Color32(0x2b, 0x1b, 0x11, 0xf7));
-        img.sprite = Soft; img.raycastTarget = true;
+        var img = Box(parent, name, new Color32(0x22, 0x46, 0x92, 0xfa));
+        img.sprite = Deep; img.raycastTarget = true;
         var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.5f); sh.effectDistance = new Vector2(0, -6);
-        Ring(img.transform, new Color(Gold.r, Gold.g, Gold.b, 0.6f));
+        var edge = Ring(img.transform, GoldEdge); edge.sprite = RingThick;
         return img;
     }
 

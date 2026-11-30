@@ -297,14 +297,15 @@ public class Cafe : MonoBehaviour
     void Lights()
     {
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.55f, 0.45f, 0.36f);
-        RenderSettings.ambientEquatorColor = new Color(0.36f, 0.27f, 0.2f);
-        RenderSettings.ambientGroundColor = new Color(0.16f, 0.11f, 0.08f);
-        // the warm light from the lamps above, casting the shadows
+        // the room in a blue evening light (like the game tables), the hanging lamps' warm pools over each table
+        RenderSettings.ambientSkyColor = new Color(0.36f, 0.42f, 0.66f);
+        RenderSettings.ambientEquatorColor = new Color(0.27f, 0.27f, 0.38f);
+        RenderSettings.ambientGroundColor = new Color(0.1f, 0.09f, 0.14f);
+        // the light from above, casting the shadows
         var sun = new GameObject("Key light").AddComponent<Light>();
         keyLight = sun;
         sun.type = LightType.Directional;
-        sun.color = new Color(1f, 0.86f, 0.66f);
+        sun.color = new Color(0.72f, 0.8f, 1f);
         sun.intensity = 1.25f;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = 0.75f;
@@ -758,7 +759,7 @@ public class Cafe : MonoBehaviour
             look.vignette = on ? 0.85f : 0.5f;   // (the blue-lit floor stays in view to the corners)
             look.saturation = on ? 1.1f : 1.08f;
             // the game's grade: a little cooler, so the room reads blue and the lamp's pool warm
-            look.warm = on ? new Color(0.97f, 1f, 1.07f) : new Color(1.04f, 1.0f, 0.93f);
+            look.warm = on ? new Color(0.97f, 1f, 1.07f) : new Color(0.99f, 1f, 1.04f);
         }
     }
 
@@ -974,6 +975,8 @@ public class Cafe : MonoBehaviour
     Color keyBase, skyBase, eqBase, groundBase; float keyIBase;
     bool moodSnap = true; float nextMove = 4f;
     static readonly Color LampColor = new Color(1f, 0.72f, 0.42f);
+    /// The café's blue evening: every hour's light comes through it (the lamps stay warm).
+    static readonly Color Dusk = new Color(0.7f, 0.8f, 1.05f);
     MaterialPropertyBlock puffBlock;
 
     struct Mood
@@ -1045,7 +1048,7 @@ public class Cafe : MonoBehaviour
         var want = MoodAt(forceHour >= 0 ? forceHour : CairoHour());
         mood = !hasMood || moodSnap ? want : Mood.Lerp(mood, want, 1 - Mathf.Exp(-Time.deltaTime * 0.5f));
         hasMood = true; moodSnap = false;
-        keyLight.color = mood.key; keyLight.intensity = keyIBase * mood.keyI;
+        keyLight.color = new Color(mood.key.r * Dusk.r, mood.key.g * Dusk.g, mood.key.b * Dusk.b); keyLight.intensity = keyIBase * mood.keyI;
         RenderSettings.ambientSkyColor = skyBase * mood.amb; RenderSettings.ambientEquatorColor = eqBase * mood.amb; RenderSettings.ambientGroundColor = groundBase * mood.amb;
         // the lamps, each swaying a little on its chain (its pool of light swinging over the table)
         float t = Time.time;

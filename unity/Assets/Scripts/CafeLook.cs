@@ -6,7 +6,7 @@ using UnityEngine;
 public class CafeLook : MonoBehaviour
 {
     public float threshold = 1.1f, bloom = 0.35f, exposure = 0.95f, saturation = 1.08f, vignette = 0.5f;
-    public Color warm = new Color(1.04f, 1.0f, 0.93f);
+    public Color warm = new Color(0.99f, 1f, 1.04f);   // (a cool evening grade; the lamps stay warm)
     Material mat;
 
     void Awake()
