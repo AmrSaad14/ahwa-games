@@ -748,6 +748,8 @@ public class Cafe : MonoBehaviour
             foreach (var kv in lamps) if (kv.Key != null) kv.Key.intensity = kv.Value;
         }
         // the camera's look: the same warm café, without the glow that washed out the white tiles and squares
+        // at the table you sit at it: a wider lens, so the near side of the table looks nearer than the far one
+        if (cam != null) cam.fieldOfView = on ? 46f : 38f;
         var look = cam != null ? cam.GetComponent<CafeLook>() : null;
         if (look != null)
         {
@@ -774,10 +776,12 @@ public class Cafe : MonoBehaviour
         float hx, hz, tall, el, top = 0.1f, bottom, side = 0.075f;
         switch (gameKind)
         {
-            case "chess": hx = 5.2f; hz = 5.2f; tall = 1.3f; el = 54f; bottom = 0.03f; break;
-            case "tawla": hx = 5.85f; hz = 3.95f; tall = 0.5f; el = 58f; bottom = 0.04f; break;
-            case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 58f; bottom = 0.03f; break;
-            default: hx = 5.5f; hz = 5.35f; tall = 0.8f; el = 58f; bottom = 0.21f; break;   // dominoes: your hand at the bottom
+            case "chess": hx = 5.2f; hz = 5.2f; tall = 1.3f; el = 51f; bottom = 0.03f; break;
+            case "tawla": hx = 5.85f; hz = 3.95f; tall = 0.5f; el = 54f; bottom = 0.04f; break;
+            case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 55f; bottom = 0.03f; break;
+            // dominoes: sitting at the table, the whole table in view (its polished rails too) as a wide trapezoid
+            // in the middle of the screen, the far side under the scores bar, your hand over its near edge
+            default: hx = 6.45f; hz = 6.45f; tall = 0.8f; el = 49f; top = 0.12f; bottom = 0.17f; side = 0.16f; break;
         }
         // held upright (ludo): the buttons and the names take rows above and below the board instead of its sides
         if (TallCanvas.Upright) { top = 0.2f; bottom = 0.19f; side = 0.03f; }
