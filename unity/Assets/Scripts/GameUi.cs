@@ -159,7 +159,7 @@ public class GameUi : MonoBehaviour
         bool on = v != null && v.Joined && !v.MicMuted;
         micIcon.texture = Menus.Icon(on ? "mic" : "micoff");
         micIcon.color = on ? Ui.Ink : Ui.GoldLight;
-        micButton.color = on ? Ui.Gold : new Color(0.1f, 0.06f, 0.04f, 0.85f);
+        micButton.color = on ? Ui.Gold : Ui.Navy;   // (the side buttons are blue now)
     }
     string handKey = "";
 
