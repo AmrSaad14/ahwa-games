@@ -733,32 +733,32 @@ public class GameUi : MonoBehaviour
     {
         bool en = Loc.En;
         var bg = Ui.NavyPanel(hud, "Seat" + p);
-        bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(206, 62), Vector2.zero);
+        bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(160, 56), Vector2.zero);
         seatTagBg[p] = bg;
         // whose turn: a bright gold glow round the card
         var halo = Ui.Rect("Halo", bg.transform).Fill(-3);
         var h1 = Ui.Ring(halo, new Color(1f, 0.86f, 0.36f, 1f)); h1.sprite = Ui.RingThick;
         var h2 = Ui.Ring(halo, new Color(1f, 0.8f, 0.3f, 0.4f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
         seatHalo[p] = halo.gameObject; halo.gameObject.SetActive(false);
-        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 46, out var av, out _);
-        av.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46, 46), new Vector2(en ? 31 : -31, 0));
-        seatTags[p] = Ui.Label(bg.transform, "", 15, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out _);
+        av.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(en ? 27 : -27, 0));
+        seatTags[p] = Ui.Label(bg.transform, "", 14, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
         var nt = seatTags[p].rectTransform; nt.anchorMin = new Vector2(0, 0.5f); nt.anchorMax = Vector2.one;
-        nt.offsetMin = new Vector2(en ? 62 : 8, -2); nt.offsetMax = new Vector2(en ? -8 : -62, -3);
-        seatTags[p].resizeTextForBestFit = true; seatTags[p].resizeTextMinSize = 9; seatTags[p].resizeTextMaxSize = 15;
+        nt.offsetMin = new Vector2(en ? 53 : 7, -2); nt.offsetMax = new Vector2(en ? -7 : -53, -3);
+        seatTags[p].resizeTextForBestFit = true; seatTags[p].resizeTextMinSize = 9; seatTags[p].resizeTextMaxSize = 14;
         // online (a green dot), or the computer playing
         seatDot[p] = Ui.Box(bg.transform, "Dot", Ui.OnlineGreen); seatDot[p].sprite = Disc; seatDot[p].raycastTarget = false;
-        seatDot[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(7, 7), new Vector2(en ? 66 : -66, 0));
+        seatDot[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(7, 7), new Vector2(en ? 57 : -57, 0));
         seatStatus[p] = Ui.Label(bg.transform, "", 10, Ui.OnlineGreen, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
-        seatStatus[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(84, 16), new Vector2(en ? 73 : -73, 0));
+        seatStatus[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(56, 16), new Vector2(en ? 63 : -63, 0));
         seatStatus[p].resizeTextForBestFit = true; seatStatus[p].resizeTextMinSize = 7; seatStatus[p].resizeTextMaxSize = 10;
         // what they hold (tiles, cards) or their clock
         seatCount[p] = Ui.Label(bg.transform, "", 15, Color.white, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
-        seatCount[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(44, 18), new Vector2(en ? -9 : 9, 0));
+        seatCount[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(30, 18), new Vector2(en ? -7 : 7, 0));
         seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(1, 1, 1, 0.85f);
-        seatCountIcon[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(14, 14), new Vector2(en ? -60 : 60, 0));
+        seatCountIcon[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(13, 13), new Vector2(en ? -44 : 44, 0));
         seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(1, 1, 1, 0.75f);
-        seatCpu[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(11, 11), new Vector2(en ? 66 : -66, 0));
+        seatCpu[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(11, 11), new Vector2(en ? 57 : -57, 0));
         // tap a player: their card (stats, add friend, mute, report)
         int pos = p;
         bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { int seat = app.dominoTable.posToSeat[pos]; if (seat >= 0) { Sfx.Tap(); app.menus.OpenCardSeat(seat); } });
@@ -1475,7 +1475,7 @@ public class GameUi : MonoBehaviour
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             // on screen, and clear of the top bar
             float halfH = root.rect.height / 2, halfW = root.rect.width / 2;
-            local.y = Mathf.Min(local.y, halfH - 100); local.x = Mathf.Clamp(local.x, -halfW + 110, halfW - 176);   // clear of the top bar, the screen edge and the buttons down the right
+            local.y = Mathf.Min(local.y, halfH - 100); local.x = Mathf.Clamp(local.x, -halfW + 92, halfW - 154);   // clear of the top bar, the screen edge and the buttons down the right
             // a board (ludo, chess, tawla) or the domino table fills the middle: the names go to the screen's sides
             // instead of over it, where they would hide tiles and catch the taps meant for the glowing spots
             if (!App.CardGame(v.game) && upright)
@@ -1487,9 +1487,9 @@ public class GameUi : MonoBehaviour
             }
             else if (!App.CardGame(v.game))
             {
-                if (pos == 2) local = new Vector2(-halfW + 116, halfH - 92);
-                else if (pos == 1) local = new Vector2(halfW - 176, -halfH * 0.25f);
-                else if (pos == 3) local = new Vector2(-halfW + 116, -halfH * 0.5f);
+                if (pos == 2) local = new Vector2(-halfW + 94, halfH - 92);
+                else if (pos == 1) local = new Vector2(halfW - 154, -halfH * 0.25f);
+                else if (pos == 3) local = new Vector2(-halfW + 94, -halfH * 0.5f);
             }
             rt.anchoredPosition = local;
             // the name; under it, online (or the computer, or coming back), and the tiles or cards they hold (or their clock)
@@ -1506,7 +1506,7 @@ public class GameUi : MonoBehaviour
             seatCount[pos].text = clock ? Clock(v, seat) : v.Board ? "" : s.count.ToString();
             seatCountIcon[pos].gameObject.SetActive(!v.Board);
             if (seatCountIcon[pos].texture.name != (App.CardGame(v.game) ? "g_cards" : "t_domino")) seatCountIcon[pos].texture = Menus.Icon(App.CardGame(v.game) ? "g_cards" : "t_domino");
-            if (clock) seatCount[pos].rectTransform.sizeDelta = new Vector2(60, 18);
+            if (clock) seatCount[pos].rectTransform.sizeDelta = new Vector2(48, 18);
             string fk = s.ch + "|" + s.photo;
             if (fk != seatFaceKey[pos])
             {
