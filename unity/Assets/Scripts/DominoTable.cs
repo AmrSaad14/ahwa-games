@@ -58,7 +58,12 @@ public class DominoTable : MonoBehaviour
     }
 
     public Vector3 SeatPoint(int pos) => pos == 0 ? C + F * SEAT_R : pos == 1 ? C - R * SEAT_R : pos == 2 ? C - F * SEAT_R : C + R * SEAT_R;
-    static int[] PositionsFor(int n) => n == 2 ? new[] { 0, 2 } : n == 3 ? new[] { 0, 1, 3 } : new[] { 0, 1, 2, 3 };
+    /// The places round the table for you and the players after you in turn order (0 you, 1 your left, 2 across,
+    /// 3 your right). Dominoes go round to the right, as in the café: the player on your left plays before you and
+    /// the one on your right after you.
+    static int[] PositionsFor(int n, bool toRight) => n == 2 ? new[] { 0, 2 }
+        : n == 3 ? (toRight ? new[] { 0, 3, 1 } : new[] { 0, 1, 3 })
+        : toRight ? new[] { 0, 3, 2, 1 } : new[] { 0, 1, 2, 3 };
 
     /// Where a point of the layout (tile units) is on the table.
     Vector3 At(float x, float y, float lift = 0) => C + R * (x * TS) + F * (y * TS) + U * (TileArt.H * TS / 2 + lift);
@@ -119,7 +124,7 @@ public class DominoTable : MonoBehaviour
         var hats = new string[4]; var drinkIds = new string[4];
         for (int i = 0; i < 4; i++) posToSeat[i] = -1;
         int n = v.seats.Count, bas = v.you >= 0 ? v.you : 0;
-        var list = PositionsFor(n);
+        var list = PositionsFor(n, v.game == "domino");
         for (int k = 0; k < n && k < list.Length; k++)
         {
             int seat = (bas + k) % n, pos = list[k];
