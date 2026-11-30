@@ -796,12 +796,12 @@ public class GameUi : MonoBehaviour
         ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, 38), new Vector2(12, -10));
         Ui.NavyDress(leave.GetComponent<Image>());
 
-        var sb = Ui.Box(hud, "Scores", new Color(0.1f, 0.06f, 0.04f, 0.85f));
-        // the scores sit top left, beside "leave", so the player across the table is never covered
-        sb.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(330, 38), new Vector2(100, -8));
-        sb.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.35f);
+        // three or four players: everyone's points in one blue bar with a gold edge, in the middle at the top
+        // (two sides get the VS bar instead)
+        var sb = Ui.NavyPanel(hud, "Scores");
+        sb.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(420, 40), new Vector2(0, -10));
         scoreText = Ui.Label(sb.transform, "", 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-        scoreText.rectTransform.Fill(6);
+        scoreText.rectTransform.Fill(8);
         // four players' names shrink to fit the bar instead of spilling over "leave"
         scoreText.horizontalOverflow = HorizontalWrapMode.Wrap; scoreText.verticalOverflow = VerticalWrapMode.Truncate;
         scoreText.resizeTextForBestFit = true; scoreText.resizeTextMinSize = 10; scoreText.resizeTextMaxSize = 17;
