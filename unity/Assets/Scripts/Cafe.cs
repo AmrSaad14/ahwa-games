@@ -723,7 +723,7 @@ public class Cafe : MonoBehaviour
                 tableSpot.shadows = LightShadows.Soft;
                 tableSpot.shadowStrength = 0.82f;
                 tableSpot.shadowBias = 0.03f; tableSpot.shadowNormalBias = 0.25f;
-                tableSpot.renderMode = LightRenderMode.ForceImportant;   // always lit per pixel, on any phone
+                tableSpot.renderMode = LightRenderMode.ForcePixel;   // always lit per pixel, on any phone
             }
             tableSpot.transform.position = Vector3.up * 19f - front * 2.2f;
             tableSpot.transform.rotation = Quaternion.LookRotation((Vector3.up * 0.2f - tableSpot.transform.position).normalized);
