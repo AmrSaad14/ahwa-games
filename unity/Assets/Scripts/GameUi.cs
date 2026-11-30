@@ -217,7 +217,7 @@ public class GameUi : MonoBehaviour
         for (int s = 0; s < v.seats.Count; s++) if (v.seats[s] == null) return;
         int n = Mathf.Min(4, v.seats.Count);
         bool en = Loc.En;
-        float gap = n == 2 ? 230 : n == 3 ? 180 : 150;
+        float gap = n == 2 ? 230 : n == 3 ? 180 : 156;
         for (int k = 0; k < 4; k++)
         {
             bool on = k < n;
@@ -227,7 +227,8 @@ public class GameUi : MonoBehaviour
             int seat = (v.you + k) % v.seats.Count;   // you first (where you start reading), then in turn order
             var st = v.seats[seat];
             float x = (k - (n - 1) / 2f) * gap * (en ? 1 : -1);
-            introAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(84, 84), new Vector2(x, 14));
+            float sz = n == 4 ? 68 : 84;   // (four in a row: a little smaller, room for the VS between)
+            introAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sz, sz), new Vector2(x, 14));
             introName[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(gap - 20, 26), new Vector2(x, -46));
             introName[k].Set(NameOf(v, seat));
             introFace[k].texture = Menus.Face(st.ch); introFace[k].uvRect = new Rect(0, 0, 1, 1);
