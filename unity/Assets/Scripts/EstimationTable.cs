@@ -54,14 +54,14 @@ public class EstimationTable : MonoBehaviour
             b.gameObject.SetActive(false);
         }
         // the scores, bottom left (clear of your hand)
-        var ib = Ui.Box(root, "Info", new Color(0.07f, 0.14f, 0.3f, 0.84f));
+        var ib = Ui.Box(root, "Info", new Color(0.1f, 0.06f, 0.04f, 0.84f));
         var info = ib.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(186, 104), new Vector2(10, 10));
         ib.raycastTarget = false;
         infoText = Ui.Label(info, "", 11, Color.white, TextAnchor.MiddleCenter, Ui.Bold); infoText.rectTransform.Fill(5);
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap; infoText.raycastTarget = false;
 
         // the call: how many tricks (4 … 13), with which trump, or pass
-        var cp = Ui.Box(root, "Call", new Color(0.07f, 0.14f, 0.3f, 0.94f));
+        var cp = Ui.Box(root, "Call", new Color(0.1f, 0.06f, 0.04f, 0.94f));
         callPanel = cp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(476, 172), new Vector2(0, 2));
         cp.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
         callTitle = Ui.Label(callPanel, "هتطلب كام لمّة، وإيه الطرنيب؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
@@ -94,7 +94,7 @@ public class EstimationTable : MonoBehaviour
         callPanel.gameObject.SetActive(false);
 
         // the estimate: 0 … the caller's number
-        var ep = Ui.Box(root, "Estimate", new Color(0.07f, 0.14f, 0.3f, 0.94f));
+        var ep = Ui.Box(root, "Estimate", new Color(0.1f, 0.06f, 0.04f, 0.94f));
         estPanel = ep.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(520, 116), new Vector2(0, 30));
         ep.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.5f);
         estTitle = Ui.Label(estPanel, "هتاخد كام لمّة؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);

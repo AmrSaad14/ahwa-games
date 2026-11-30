@@ -7,13 +7,9 @@ using UnityEngine;
 public class DominoTable : MonoBehaviour
 {
     public const float TS = 0.62f;            // one layout unit in the world (a tile is 2 long)
-    public const float T = 6f;                // half the table's depth (from you to the player across)
-    public const float Wide = 1.25f;          // the table is wider than it is deep (like a card table seen from your seat)
-    public const float TX = T * Wide;         // half its width (from the player on your left to the one on your right)
+    public const float T = 6f;                // half the side of the table
     const float SEAT_R = T + 1.5f;
-    static readonly float XMax = (TX - 3.1f) / TS;   // turns before it reaches the tiles the players hold up at the sides
-    /// How far the table's edge is from its middle toward a seat (the sides are farther: the table is wide).
-    static float Edge(int pos) => pos % 2 == 1 ? TX : T;
+    static readonly float XMax = (T - 3.1f) / TS;   // turns before it reaches the tiles the players hold up at the sides
     public static readonly string[] CharNames = { "AmFathi", "CaptainSami", "Ziko", "Mona", "Nada", "HajjMahmoud" };
 
     Cafe cafe;
@@ -44,11 +40,7 @@ public class DominoTable : MonoBehaviour
         C = Vector3.zero;
         F = c.Front; R = Vector3.Cross(U, -F);
         var prefab = Resources.Load<GameObject>("Art/MainTable");
-        if (prefab != null)
-        {
-            table = Instantiate(prefab, C, Quaternion.identity); table.name = "MainTable"; table.SetActive(false); Polish(table);
-            Widen(table, R);
-        }
+        if (prefab != null) { table = Instantiate(prefab, C, Quaternion.identity); table.name = "MainTable"; table.SetActive(false); }
         // a lamp hanging over the game table
         if (table != null)
         {
@@ -65,55 +57,7 @@ public class DominoTable : MonoBehaviour
         ring.SetActive(false);
     }
 
-    /// Wider than deep: every part of the table moved out and stretched along the line from your left to your
-    /// right (the parts themselves, not the table, so what is set on it later keeps its shape).
-    static void Widen(GameObject t, Vector3 across)
-    {
-        var a = Mathf.Abs(across.x) > Mathf.Abs(across.z) ? Vector3.right : Vector3.forward;
-        var o = t.transform.position;
-        foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            var tr = r.transform;
-            var p = tr.position - o;
-            tr.position = o + p + a * (Vector3.Dot(p, a) * (Wide - 1));
-            // the long parts (the top, the rails across, the shelf) stretch along the width; the legs and the
-            // side rails only move out, keeping their thickness
-            var mf = r.GetComponent<MeshFilter>();
-            if (mf == null || mf.sharedMesh == null) continue;
-            var ext = tr.TransformVector(mf.sharedMesh.bounds.size);
-            if (Mathf.Abs(Vector3.Dot(ext, a)) < 2f) continue;
-            var ls = tr.localScale;
-            float dx = Mathf.Abs(Vector3.Dot(tr.right, a)), dy = Mathf.Abs(Vector3.Dot(tr.up, a)), dz = Mathf.Abs(Vector3.Dot(tr.forward, a));
-            if (dx >= dy && dx >= dz) ls.x *= Wide; else if (dy >= dz) ls.y *= Wide; else ls.z *= Wide;
-            tr.localScale = ls;
-        }
-    }
-
-    /// The game table, French-polished: a honey-and-mahogany top and rails that catch the lamp's light, dark legs.
-    static void Polish(GameObject t)
-    {
-        var wood = Art.Mat(Color.white, 0.84f, 0.04f, Art.WoodTex(256, 256, new Color(0.56f, 0.24f, 0.08f), new Color(0.34f, 0.12f, 0.04f), new Color(0.78f, 0.42f, 0.16f), 26f, 4.2f));
-        var dark = Art.Mat(new Color(0.16f, 0.07f, 0.03f), 0.7f);
-        foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
-            var b = mf.sharedMesh.bounds;
-            var size = r.transform.TransformVector(b.size); size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-            float y = r.transform.TransformPoint(b.center).y - t.transform.position.y;
-            // the legs and the shelf low between them: dark; the top and the rails round it: polished
-            r.sharedMaterial = size.y > 1.5f || y < -1f ? dark : wood;
-            // the rails stand up round the cloth like a card table's padded edge: taller and a little wider
-            bool rail = size.y < 0.6f && size.y > 0.3f && Mathf.Max(size.x, size.z) > 11f && Mathf.Min(size.x, size.z) < 1f;
-            if (rail)
-            {
-                var ls = r.transform.localScale; bool alongX = size.x > size.z;
-                r.transform.localScale = new Vector3(ls.x * (alongX ? 1 : 1.4f), ls.y * 1.8f, ls.z * (alongX ? 1.4f : 1));
-                r.transform.localPosition += Vector3.up * 0.2f;
-            }
-        }
-    }
-
-    public Vector3 SeatPoint(int pos) => pos == 0 ? C + F * SEAT_R : pos == 1 ? C - R * (SEAT_R + TX - T) : pos == 2 ? C - F * SEAT_R : C + R * (SEAT_R + TX - T);
+    public Vector3 SeatPoint(int pos) => pos == 0 ? C + F * SEAT_R : pos == 1 ? C - R * SEAT_R : pos == 2 ? C - F * SEAT_R : C + R * SEAT_R;
     static int[] PositionsFor(int n) => n == 2 ? new[] { 0, 2 } : n == 3 ? new[] { 0, 1, 3 } : new[] { 0, 1, 2, 3 };
 
     /// Where a point of the layout (tile units) is on the table.
@@ -163,9 +107,7 @@ public class DominoTable : MonoBehaviour
         {
             if (felt != null) Destroy(felt);
             feltId = Look.MyFelt;
-            // the café's own cloth leaves a band of the polished top showing round it, like a card table
-            float inset = string.IsNullOrEmpty(feltId) || feltId == "felt_wood" ? 0.62f : 0.35f;
-            felt = Look.Felt(feltId, table.transform, C, T - inset, Quaternion.LookRotation(F, U), TX - inset);
+            felt = Look.Felt(feltId, table.transform, C, T - 0.35f, Quaternion.LookRotation(F, U));
         }
         Rebuild();
     }
@@ -199,7 +141,7 @@ public class DominoTable : MonoBehaviour
         if (id == null || table == null) return;
         var toP = (SeatPoint(pos) - C).normalized;
         var right = Vector3.Cross(toP, U);   // the player's right, looking in at the table
-        drinks[pos] = Look.Drink(id, table.transform, C + toP * (Edge(pos) - 1.15f) + right * 3.7f, 1.25f);
+        drinks[pos] = Look.Drink(id, table.transform, C + toP * (T - 1.15f) + right * 3.7f, 1.25f);
     }
 
     /* ---------- the waiter ---------- */
@@ -209,7 +151,7 @@ public class DominoTable : MonoBehaviour
     {
         var toP = (SeatPoint(pos) - C).normalized;
         var right = Vector3.Cross(toP, U);
-        return C + toP * (Edge(pos) - 1.15f) + right * 3.7f;
+        return C + toP * (T - 1.15f) + right * 3.7f;
     }
 
     /// A drink someone ordered: the waiter's tray comes in from that player's side of the table, sets the glass
@@ -349,7 +291,7 @@ public class DominoTable : MonoBehaviour
             int n = v.seats[seat].count;
             var toP = (SeatPoint(pos) - C).normalized;
             var perp = Vector3.Cross(U, toP);
-            var bas = C + toP * (Edge(pos) - 0.75f);
+            var bas = C + toP * (T - 0.75f);
             for (int i = 0; i < n; i++)
             {
                 float off = (i - (n - 1) / 2f) * TS * 1.12f;
@@ -365,7 +307,7 @@ public class DominoTable : MonoBehaviour
         while (yard.Count < v.yard)
         {
             int k = yard.Count;
-            yard.Add((TX - 1.4f + (Random.value - 0.5f) * 1.4f, -(T - 1.8f) + (Random.value - 0.5f) * 2.4f, Random.value * 180f, k > 7 ? 1 : 0));
+            yard.Add((T - 1.4f + (Random.value - 0.5f) * 1.4f, -(T - 1.8f) + (Random.value - 0.5f) * 2.4f, Random.value * 180f, k > 7 ? 1 : 0));
         }
         for (int i = 0; i < v.yard; i++)
         {
@@ -395,7 +337,7 @@ public class DominoTable : MonoBehaviour
             if (pos >= 0)
             {
                 var dir = (SeatPoint(pos) - C).normalized;
-                ring.transform.position = C + dir * (Edge(pos) - 0.6f) + U * 0.02f;
+                ring.transform.position = C + dir * (T - 0.6f) + U * 0.02f;
                 ring.SetActive(true);
             }
         }

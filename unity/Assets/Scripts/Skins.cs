@@ -15,7 +15,7 @@ public static class Skins
     public static readonly Def[] All =
     {
         // boards
-        D("felt_wood", "felt", "جوخ القهوة", 0), D("felt_green", "felt", "جوخ أخضر", 150_000), D("felt_red", "felt", "جوخ أحمر", 150_000),
+        D("felt_wood", "felt", "خشب", 0), D("felt_green", "felt", "جوخ أخضر", 150_000), D("felt_red", "felt", "جوخ أحمر", 150_000),
         D("felt_blue", "felt", "جوخ أزرق", 200_000), D("felt_marble", "felt", "رخام", 350_000), D("felt_royal", "felt", "ملكي", 0, true), D("felt_kilim", "felt", "كليم", 0, true),
         D("tawla_walnut", "tawla", "جوز وصدف", 0), D("tawla_olive", "tawla", "خشب زيتون", 200_000), D("tawla_ebony", "tawla", "أبنوس", 300_000),
         D("tawla_pearl", "tawla", "صدف لولي", 400_000), D("tawla_royal", "tawla", "ملكي زمردي", 800_000), D("tawla_pharaoh", "tawla", "فرعوني", 0, true),

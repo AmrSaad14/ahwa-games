@@ -1238,7 +1238,7 @@ public class App : MonoBehaviour
         // toasts, over everything
         toastCanvas = Ui.MakeCanvas("Toast", 50);
         toastCanvas.gameObject.AddComponent<TallCanvas>();
-        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color(0.07f, 0.14f, 0.3f, 0.92f));
+        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color(0.1f, 0.06f, 0.04f, 0.92f));
         toast.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 40), new Vector2(0, 60));
         toastGroup = toast.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
         toastText = Ui.Label(toast.transform, "", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold);

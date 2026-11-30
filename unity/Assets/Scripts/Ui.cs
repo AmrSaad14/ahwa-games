@@ -10,7 +10,7 @@ public static class Ui
     public static readonly Color Gold = new Color32(0xf3, 0xcd, 0x62, 0xff);
     public static readonly Color GoldLight = new Color32(0xff, 0xe9, 0xb0, 0xff);
     public static readonly Color Ink = new Color32(0x1b, 0x12, 0x0c, 0xff);
-    public static readonly Color Panel = new Color32(0x12, 0x24, 0x4e, 0xdc);   // deep blue (the game's panels and dark buttons)
+    public static readonly Color Panel = new Color32(0x1b, 0x12, 0x0c, 0xd9);
     public static readonly Color Bordeaux = new Color32(0x4a, 0x0b, 0x16, 0xff);
 
     static Font body, bold, display;
@@ -102,16 +102,7 @@ public static class Ui
         get
         {
             if (ring != null) return ring;
-            return ring = MakeRing(2.2f);
-        }
-    }
-    static Sprite ringThick;
-    /// The thicker gold edge of the table's dark blue panels.
-    public static Sprite RingThick => ringThick ??= MakeRing(4.6f);
-    static Sprite MakeRing(float W)
-    {
-        {
-            const int S = 64, R = 24;
+            const int S = 64, R = 24; const float W = 2.2f;
             var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[S * S];
             for (int y = 0; y < S; y++)
@@ -123,111 +114,9 @@ public static class Ui
                     px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }
             t.SetPixels32(px); t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(R, R, R, R));
+            ring = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(R, R, R, R));
+            return ring;
         }
-    }
-
-    /* ---------- the table's look: deep blue panels with a gold edge (the scores, the players, the buttons) ---------- */
-    public static readonly Color Navy = new Color32(0x26, 0x4e, 0xa2, 0xff);       // (multiplies Deep: bright at the top, deep below)
-    public static readonly Color NavyRed = new Color32(0xb4, 0x22, 0x40, 0xff);
-    public static readonly Color GoldEdge = new Color32(0xe2, 0xb0, 0x48, 0xff);
-    public static readonly Color OnlineGreen = new Color32(0x3e, 0xd6, 0x5e, 0xff);
-    static Sprite deep;
-    /// A panel's face that runs from bright at the top to deep at the bottom (multiplied by its colour).
-    public static Sprite Deep => deep ??= Shaded(y => Mathf.Lerp(0.4f, 1f, Mathf.Pow(Mathf.Clamp01(y), 0.85f)));
-
-    /// A deep blue panel: shaded, a faint shine on top, a gold edge, standing on a shadow.
-    public static Image NavyPanel(Transform parent, string name, Color? tint = null)
-    {
-        var img = Box(parent, name, tint ?? Navy);
-        NavyDress(img);
-        return img;
-    }
-    /// Gives a box (or button) the blue panel's look.
-    public static void NavyDress(Image img, Color? tint = null)
-    {
-        img.sprite = Deep; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f;
-        if (tint != null) img.color = tint.Value;
-        Shadow keep = null;
-        foreach (var o in img.GetComponents<Shadow>()) { if (o is Outline) UnityEngine.Object.Destroy(o); else keep = o; }
-        if (keep == null) keep = img.gameObject.AddComponent<Shadow>();
-        keep.effectColor = new Color(0, 0, 0, 0.55f); keep.effectDistance = new Vector2(0, -3);
-        Shine(img.transform, 0.08f);
-        var r = Ring(img.transform, GoldEdge); r.sprite = RingThick; r.name = "Edge";
-    }
-
-    /// A bar-shaped picture drawn at its exact size (w × h canvas units): each end straight, slanted (lean: how far
-    /// its top sits to the right of its bottom) or round; filled top to bottom from one colour to another, with a
-    /// line of `edge` round it and a faint highlight under the top edge. (The scores bar's panels and boxes.)
-    public static Texture2D BarShape(float w, float h, float leanL, float leanR, bool roundL, bool roundR, Color top, Color bottom, Color edge, float edgeW)
-    {
-        const float K = 3f;   // pixels per unit
-        int W = Mathf.CeilToInt(w * K), H = Mathf.CeilToInt(h * K);
-        var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        var px = new Color32[W * H];
-        float mL = Mathf.Abs(leanL) / 2 * K, mR = Mathf.Abs(leanR) / 2 * K, r = H / 2f, ew = edgeW * K;
-        float cosL = 1 / Mathf.Sqrt(1 + (leanL / h) * (leanL / h)), cosR = 1 / Mathf.Sqrt(1 + (leanR / h) * (leanR / h));
-        for (int y = 0; y < H; y++)
-        {
-            float fy = y + 0.5f, v = fy / H;
-            float left, right;
-            if (roundL) { float dy = fy - r; left = r - Mathf.Sqrt(Mathf.Max(0, r * r - dy * dy)); }
-            else left = mL + leanL * K * (v - 0.5f);
-            if (roundR) { float dy = fy - r; right = W - r + Mathf.Sqrt(Mathf.Max(0, r * r - dy * dy)); }
-            else right = W - mR + leanR * K * (v - 0.5f);
-            var fill = Color.Lerp(bottom, top, v);
-            for (int x = 0; x < W; x++)
-            {
-                float fx = x + 0.5f;
-                float dl = (fx - left) * (roundL ? 1 : cosL), dr = (right - fx) * (roundR ? 1 : cosR);
-                if (roundL && fx < r) { float dx = fx - r, dy = fy - r; dl = r - Mathf.Sqrt(dx * dx + dy * dy); }
-                if (roundR && fx > W - r) { float dx = fx - (W - r), dy = fy - r; dr = r - Mathf.Sqrt(dx * dx + dy * dy); }
-                float d = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(fy, H - fy));   // how far inside the shape
-                float a = Mathf.Clamp01(d + 0.5f);
-                if (a <= 0) { px[y * W + x] = new Color32(0, 0, 0, 0); continue; }
-                var c = fill;
-                if (d < ew) c = Color.Lerp(edge, fill, Mathf.Clamp01(d - ew + 0.5f));
-                else if (H - fy < ew + 2.2f * K) c = Color.Lerp(c, Color.white, 0.14f);   // the shine under the top edge
-                c.a *= a;
-                px[y * W + x] = c;
-            }
-        }
-        t.SetPixels32(px); t.Apply();
-        return t;
-    }
-
-    static Texture2D circleRing;
-    /// A round picture (a player's photo) in a gold ring, in a box of the given size (place the box: `box`).
-    public static RawImage Avatar(Transform parent, string name, float size, out RectTransform box, out RawImage ringImg)
-    {
-        box = Rect(name, parent); box.sizeDelta = new Vector2(size, size);
-        var holder = new GameObject("Mask", typeof(RectTransform), typeof(Image), typeof(Mask));
-        holder.transform.SetParent(box, false);
-        var hi = holder.GetComponent<Image>(); hi.sprite = GameUi.Disc; hi.raycastTarget = false;
-        holder.GetComponent<Mask>().showMaskGraphic = false;
-        ((RectTransform)holder.transform).Fill();
-        var back = Box(holder.transform, "Back", new Color32(0x0d, 0x1c, 0x3c, 0xff), false); back.rectTransform.Fill(); back.raycastTarget = false;
-        var face = Picture(holder.transform, "Face", null); face.rectTransform.Fill();
-        if (circleRing == null)
-        {
-            const int S = 128; const float W = 9f, R = 63f;
-            circleRing = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[S * S];
-            for (int y = 0; y < S; y++)
-                for (int x = 0; x < S; x++)
-                {
-                    float d = Mathf.Sqrt((x + 0.5f - S / 2f) * (x + 0.5f - S / 2f) + (y + 0.5f - S / 2f) * (y + 0.5f - S / 2f));
-                    float a = Mathf.Clamp01(W / 2 - Mathf.Abs(d - (R - W / 2)) + 0.5f);
-                    // lit from above: lighter gold at the top of the ring
-                    float l = Mathf.Lerp(0.78f, 1.15f, (y + 0.5f) / S);
-                    px[y * S + x] = new Color32((byte)Mathf.Clamp(255 * l, 0, 255), (byte)Mathf.Clamp(255 * l, 0, 255), (byte)Mathf.Clamp(255 * l, 0, 255), (byte)(a * 255));
-                }
-            circleRing.SetPixels32(px); circleRing.Apply();
-        }
-        // the ring sits outside the mask, over the photo's edge
-        ringImg = Picture(box, "Ring", circleRing); ringImg.color = GoldEdge;
-        ringImg.rectTransform.Fill(-2);
-        return face;
     }
 
     /// A rounded rectangle shaded top to bottom (multiplied by the colour): shade(y) gives the brightness at
@@ -289,10 +178,10 @@ public static class Ui
     /// The game's dialog card: deep brown, shaded, with a gold frame and a soft shadow under it.
     public static Image Card(Transform parent, string name)
     {
-        var img = Box(parent, name, new Color32(0x22, 0x46, 0x92, 0xfa));
-        img.sprite = Deep; img.raycastTarget = true;
+        var img = Box(parent, name, new Color32(0x2b, 0x1b, 0x11, 0xf7));
+        img.sprite = Soft; img.raycastTarget = true;
         var sh = img.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.5f); sh.effectDistance = new Vector2(0, -6);
-        var edge = Ring(img.transform, GoldEdge); edge.sprite = RingThick;
+        Ring(img.transform, new Color(Gold.r, Gold.g, Gold.b, 0.6f));
         return img;
     }
 

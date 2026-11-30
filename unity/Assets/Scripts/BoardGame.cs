@@ -251,7 +251,7 @@ public class BoardGame : MonoBehaviour
             var root = Ui.Rect("Root", cv.transform).Safe();
             RectTransform Column(string name, bool right, out Text adv)
             {
-                var bg = Ui.Box(root, name, new Color(0.07f, 0.14f, 0.3f, 0.55f));
+                var bg = Ui.Box(root, name, new Color(0.1f, 0.06f, 0.04f, 0.55f));
                 var rt = bg.rectTransform.Place(new Vector2(right ? 1 : 0, 0.5f), new Vector2(right ? 1 : 0, 0.5f), new Vector2(64, 214), new Vector2(right ? -10 : 10, -78));
                 adv = Ui.Label(rt, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
                 adv.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(64, 20), new Vector2(0, -2));

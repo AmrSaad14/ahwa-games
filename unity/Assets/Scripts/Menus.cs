@@ -205,7 +205,7 @@ public partial class Menus : MonoBehaviour
     }
 
     /// The home screen's dark glass buttons (with Ui.Glass: a shine and a gold hairline).
-    public static readonly Color GlassColor = new Color32(0x16, 0x2e, 0x62, 0xe0);
+    public static readonly Color GlassColor = new Color32(0x1e, 0x13, 0x0c, 0xd8);
 
     /// Every square button on the home screen has this size (the top row, the left side, the ones by your card).
     static readonly Vector2 Btn = new Vector2(56, 52);

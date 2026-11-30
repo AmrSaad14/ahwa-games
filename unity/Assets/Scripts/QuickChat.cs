@@ -33,11 +33,11 @@ public class QuickChat : MonoBehaviour
     public void Build(App a, RectTransform h)
     {
         app = a; hud = h;
-        var b = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, Toggle);
+        var b = Ui.Button(hud, "", new Color(0.1f, 0.06f, 0.04f, 0.85f), Color.white, 10, Toggle);
         ((RectTransform)b.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -96));
         var ic = Ui.Picture(b.transform, "Chat", Menus.Icon("chat")); ic.rectTransform.Fill(10); ic.color = Ui.GoldLight;
 
-        panel = Ui.Box(hud, "QuickChat", new Color(0.07f, 0.14f, 0.3f, 0.96f)).rectTransform;
+        panel = Ui.Box(hud, "QuickChat", new Color(0.1f, 0.06f, 0.04f, 0.96f)).rectTransform;
         panel.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 196), new Vector2(-64, -96));
         panel.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
         panel.GetComponent<Image>().raycastTarget = true;
@@ -57,10 +57,10 @@ public class QuickChat : MonoBehaviour
         }
         panel.gameObject.SetActive(false);
         // the stickers: their own button (under the drinks) and panel
-        var sb = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, ToggleStickers);
+        var sb = Ui.Button(hud, "", new Color(0.1f, 0.06f, 0.04f, 0.85f), Color.white, 10, ToggleStickers);
         ((RectTransform)sb.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -252));
         var si = Ui.Picture(sb.transform, "Sticker", Sticker("s_halawa")); si.rectTransform.Fill(3);
-        stickers = Ui.Box(hud, "Stickers", new Color(0.07f, 0.14f, 0.3f, 0.96f)).rectTransform;
+        stickers = Ui.Box(hud, "Stickers", new Color(0.1f, 0.06f, 0.04f, 0.96f)).rectTransform;
         stickers.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 160), new Vector2(-64, -96));
         stickers.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
         stickers.GetComponent<Image>().raycastTarget = true;

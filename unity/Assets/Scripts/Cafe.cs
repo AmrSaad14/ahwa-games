@@ -669,8 +669,6 @@ public class Cafe : MonoBehaviour
     Quaternion keyRot; Color keyColor; float keyIntensity, keyShadow; bool savedLight;
     Color ambSky, ambEq, ambGround;
     readonly Dictionary<Light, float> lamps = new Dictionary<Light, float>();
-    Light tableSpot;
-    readonly List<Light> blueLights = new List<Light>();
 
     void GameLight(bool on)
     {
@@ -687,78 +685,33 @@ public class Cafe : MonoBehaviour
             if (l.type == LightType.Point && !lamps.ContainsKey(l)) lamps[l] = l.intensity;
         if (on)
         {
-            // an evening café with one warm pool of light on the game table, like a lamp hung low over it: the room
-            // around falls into a cool dusk, the board is lit warm from above and every tile and piece casts a
-            // crisp, soft-edged shadow on the cloth.
-            // the room: a faint cool light from the windows (no shadows of its own: the lamp over the table casts them)
+            // the café keeps its own warm light all around; only the light falling on the board is softened:
+            // the sun from nearly straight down (short, soft shadows) and a little weaker, the lamp right above the board dimmed
             keyLight.transform.rotation = Quaternion.LookRotation(Vector3.down * 4f - front * 0.6f + Vector3.Cross(Vector3.up, front) * 0.35f);
-            keyLight.color = new Color(0.45f, 0.6f, 1f);
-            keyLight.intensity = keyIntensity * 0.36f;
-            keyLight.shadows = LightShadows.None;
-            RenderSettings.ambientSkyColor = new Color(0.14f, 0.2f, 0.42f);
-            RenderSettings.ambientEquatorColor = new Color(0.12f, 0.13f, 0.24f);
-            RenderSettings.ambientGroundColor = new Color(0.05f, 0.05f, 0.09f);
-            // blue light from the café around the table (the evening outside, neon over the walls): it falls on the
-            // floor and the table's sides, never on the board (which keeps the lamp's warm light)
-            if (blueLights.Count == 0)
-                for (int i = 0; i < 3; i++)
-                {
-                    var b = new GameObject("Blue light").AddComponent<Light>();
-                    b.type = LightType.Point; b.color = new Color(0.22f, 0.42f, 1f); b.range = 20f; b.shadows = LightShadows.None;
-                    blueLights.Add(b);
-                }
-            var side = Vector3.Cross(Vector3.up, front);
-            blueLights[0].transform.position = -front * 15f + Vector3.up * 5f;            // behind the table
-            blueLights[1].transform.position = side * 15f - front * 3f + Vector3.up * 4f;  // the two sides
-            blueLights[2].transform.position = -side * 15f - front * 3f + Vector3.up * 4f;
-            foreach (var b in blueLights) { b.intensity = 2.4f; b.gameObject.SetActive(true); }
-            // the lamp over the table: a warm spot straight down (a little from your side, so pieces keep their shape)
-            if (tableSpot == null)
-            {
-                tableSpot = new GameObject("Table spot").AddComponent<Light>();
-                tableSpot.type = LightType.Spot;
-                tableSpot.color = new Color(1f, 0.83f, 0.6f);
-                tableSpot.range = 40f;
-                tableSpot.spotAngle = 64f;
-                tableSpot.shadows = LightShadows.Soft;
-                tableSpot.shadowStrength = 0.82f;
-                tableSpot.shadowBias = 0.03f; tableSpot.shadowNormalBias = 0.25f;
-                tableSpot.renderMode = LightRenderMode.ForceImportant;   // always lit per pixel, on any phone
-            }
-            tableSpot.transform.position = Vector3.up * 19f - front * 2.2f;
-            tableSpot.transform.rotation = Quaternion.LookRotation((Vector3.up * 0.2f - tableSpot.transform.position).normalized);
-            tableSpot.intensity = 2.48f;   // (20% softer than at first: the board less bright)
-            tableSpot.gameObject.SetActive(true);
+            keyLight.intensity = keyIntensity * 0.75f;
+            keyLight.shadowStrength = 0.5f;
             foreach (var kv in lamps)
             {
                 var l = kv.Key; float i = kv.Value;
                 if (l == null) continue;
                 var p = l.transform.position; p.y = 0;
-                // no second hot spot on the board; the café's other lamps glow on as small warm pools in the dark
-                l.intensity = p.magnitude < 5f ? 0f : i * 0.7f;
+                l.intensity = p.magnitude < 5f ? i * 0.25f : i;   // no hot spot in the middle of the board
             }
         }
         else
         {
             keyLight.transform.rotation = keyRot; keyLight.color = keyColor; keyLight.intensity = keyIntensity; keyLight.shadowStrength = keyShadow;
-            keyLight.shadows = LightShadows.Soft;
-            RenderSettings.ambientSkyColor = ambSky; RenderSettings.ambientEquatorColor = ambEq; RenderSettings.ambientGroundColor = ambGround;
-            if (tableSpot != null) tableSpot.gameObject.SetActive(false);
-            foreach (var b in blueLights) if (b != null) b.gameObject.SetActive(false);
             foreach (var kv in lamps) if (kv.Key != null) kv.Key.intensity = kv.Value;
         }
         // the camera's look: the same warm café, without the glow that washed out the white tiles and squares
         var look = cam != null ? cam.GetComponent<CafeLook>() : null;
         if (look != null)
         {
-            // at the table: a soft glow only on the brightest highlights (gold, the polished frame), never on the
-            // white tiles; the floor around the board falls away into shadow, so the eye stays on the game
-            look.bloom = on ? 0.16f : 0.35f; look.threshold = on ? 1.45f : 1.1f;
-            look.exposure = on ? 1f : 1.06f;   // (the café floor and walls are darker wood and clay now)
-            look.vignette = on ? 1.25f : 0.5f;
-            look.saturation = on ? 1.1f : 1.08f;
-            // the game's grade: a little cooler, so the room reads blue and the lamp's pool warm
-            look.warm = on ? new Color(0.97f, 1f, 1.07f) : new Color(1.04f, 1.0f, 0.93f);
+            look.bloom = on ? 0.08f : 0.35f; look.threshold = on ? 1.8f : 1.1f;
+            look.exposure = on ? 0.9f : 1.06f;   // (the café floor and walls are darker wood and clay now)
+            // at the table, the café floor around the board falls away into shadow, so the eye stays on the game
+            look.vignette = on ? 0.9f : 0.5f;
+            look.saturation = on ? 0.98f : 1.08f;
         }
     }
 
@@ -777,7 +730,7 @@ public class Cafe : MonoBehaviour
             case "chess": hx = 5.2f; hz = 5.2f; tall = 1.3f; el = 54f; bottom = 0.03f; break;
             case "tawla": hx = 5.85f; hz = 3.95f; tall = 0.5f; el = 58f; bottom = 0.04f; break;
             case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 58f; bottom = 0.03f; break;
-            default: hx = 5.5f * DominoTable.Wide; hz = 5.35f; tall = 0.8f; el = 58f; top = 0.14f; bottom = 0.21f; break;   // dominoes: your hand at the bottom (the table is wide: all of its cloth across)
+            default: hx = 5.5f; hz = 5.35f; tall = 0.8f; el = 58f; bottom = 0.21f; break;   // dominoes: your hand at the bottom
         }
         // held upright (ludo): the buttons and the names take rows above and below the board instead of its sides
         if (TallCanvas.Upright) { top = 0.2f; bottom = 0.19f; side = 0.03f; }
