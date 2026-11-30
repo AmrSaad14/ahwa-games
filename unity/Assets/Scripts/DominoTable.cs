@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class DominoTable : MonoBehaviour
 {
-    public const float TS = 0.76f;            // one layout unit in the world (a tile is 2 long): big enough to read from your seat
+    public const float TS = 0.62f;            // one layout unit in the world (a tile is 2 long)
     public const float T = 6f;                // half the table's depth (from you to the player across)
     public const float Wide = 1.25f;          // the table is wider than it is deep (like a card table seen from your seat)
     public const float TX = T * Wide;         // half its width (from the player on your left to the one on your right)

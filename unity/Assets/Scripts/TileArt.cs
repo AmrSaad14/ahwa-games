@@ -15,8 +15,8 @@ public static class TileArt
     static Material bodyMat, ghostMat;
     static readonly Dictionary<int, Material> faceMats = new Dictionary<int, Material>();
     static readonly Dictionary<int, Texture2D> faceTex = new Dictionary<int, Texture2D>();
-    public static Color Ivory = new Color(0.98f, 0.96f, 0.9f);
-    public static Color PipInk = new Color(0.05f, 0.035f, 0.03f);
+    public static Color Ivory = new Color(0.96f, 0.93f, 0.85f);
+    public static Color PipInk = new Color(0.06f, 0.04f, 0.03f);
     static Color Divider = new Color(0.62f, 0.5f, 0.28f);
     static bool Veins;
     public static string SkinId { get; private set; } = "tiles_ivory";
@@ -43,7 +43,7 @@ public static class TileArt
             case "tiles_marble": face = new Color(0.93f, 0.93f, 0.95f); pip = new Color(0.12f, 0.13f, 0.2f); line = new Color(0.55f, 0.56f, 0.62f); veins = true; break;
             case "tiles_jade": face = new Color(0.3f, 0.6f, 0.46f); pip = new Color(0.98f, 0.96f, 0.88f); line = new Color(0.85f, 0.75f, 0.45f); break;
             case "tiles_gold": face = new Color(0.93f, 0.74f, 0.33f); pip = new Color(0.28f, 0.13f, 0.04f); line = new Color(0.55f, 0.35f, 0.1f); break;
-            default: face = new Color(0.98f, 0.96f, 0.9f); pip = new Color(0.05f, 0.035f, 0.03f); line = new Color(0.62f, 0.5f, 0.28f); break;
+            default: face = new Color(0.96f, 0.93f, 0.85f); pip = new Color(0.1f, 0.07f, 0.05f); line = new Color(0.62f, 0.5f, 0.28f); break;
         }
     }
 
@@ -160,7 +160,7 @@ public static class TileArt
                 float grain = Mathf.PerlinNoise(x * 0.02f + 5f, y * 0.09f + 1f) * 0.6f + Mathf.PerlinNoise(x * 0.08f, y * 0.3f + 7f) * 0.4f;
                 float e = Mathf.Clamp01(Mathf.Min(Mathf.Min(x, TW - 1 - x), Mathf.Min(y, TH - 1 - y)) / (TH * 0.22f));
                 e = e * e * (3 - 2 * e);
-                c *= (0.985f + 0.02f * grain) * (0.965f + 0.035f * e);
+                c *= (0.982f + 0.03f * grain) * (0.94f + 0.06f * e);
                 if (Veins)
                 {
                     float n = Mathf.PerlinNoise(x * 0.025f + 3.1f, y * 0.06f) * 6f + x * 0.03f;
@@ -187,7 +187,7 @@ public static class TileArt
     /// Hollow pips: the ink inside, lit a little on the side the light falls into, a thin shadowed lip around.
     static void DrawPips(Color[] px, int TW, int TH, int n, int x0)
     {
-        float cell = TH / 3.4f, r = TH * 0.122f;   // big, solid pips: readable from your seat
+        float cell = TH / 3.4f, r = TH * 0.1f;
         float cx0 = x0 + TW / 4f - cell, cy0 = TH / 2f - cell;
         foreach (var p in Pips[n])
         {
@@ -203,7 +203,7 @@ public static class TileArt
                     float k = Mathf.Clamp01(r - d + 0.5f);
                     if (k > 0)
                     {
-                        float shade = Mathf.Clamp01(-dy / r) * Mathf.Pow(Mathf.Clamp01(d / r), 2) * 0.12f;
+                        float shade = Mathf.Clamp01(-dy / r) * Mathf.Pow(Mathf.Clamp01(d / r), 2) * 0.35f;
                         var ink = PipInk * (1 - shade) + Ivory * 0.5f * shade;
                         c = Color.Lerp(c, ink, k);
                     }
