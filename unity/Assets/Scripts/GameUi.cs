@@ -508,7 +508,7 @@ public class GameUi : MonoBehaviour
             if (Loc.En) lt.rectTransform.offsetMin = new Vector2(42, lt.rectTransform.offsetMin.y); else lt.rectTransform.offsetMax = new Vector2(-42, lt.rectTransform.offsetMax.y);
             if (s == null && host)
             {
-                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Navy, Color.white, 12, () => { Sfx.Tap(); app.AddBot(seat); });
+                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Lobby, Color.white, 12, () => { Sfx.Tap(); app.AddBot(seat); });
                 Ui.NavyDress(b.GetComponent<Image>());
                 ((RectTransform)b.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(100, 26), new Vector2(Loc.En ? -4 : 4, 0));
                 Ui.WithIcon(b, "cpu", Ui.Gold, 15);

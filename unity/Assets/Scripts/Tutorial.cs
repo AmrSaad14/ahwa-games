@@ -48,7 +48,7 @@ public static class Tutorial
         var canvas = Ui.MakeCanvas("Tutorial", 60);
         var root = Ui.Rect("Tutorial", canvas.transform).Fill();
         var back = Ui.Box(root, "Back", new Color(0, 0, 0, 0.7f), false); back.rectTransform.Fill(); back.raycastTarget = true;
-        var cardImg = Ui.Box(root, "Card", new Color32(0x22, 0x46, 0x92, 0xfa));
+        var cardImg = Ui.Box(root, "Card", Ui.LobbySheet);
         Ui.NavyDress(cardImg);
         var card = cardImg.rectTransform;
         card.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(520, 250), Vector2.zero);

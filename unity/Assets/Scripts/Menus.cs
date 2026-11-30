@@ -32,7 +32,7 @@ public partial class Menus : MonoBehaviour
     bool adShowing;
 
     static readonly Color Card = new Color(1, 1, 1, 0.06f);
-    static readonly Color Sheet = new Color32(0x12, 0x26, 0x56, 0xf8);   // the menus' sheets: deep blue
+    static readonly Color Sheet = new Color32(0x4a, 0x10, 0x20, 0xf8);   // the menus' sheets: burgundy (the lobby's colour)
 
     public static Texture2D Icon(string name) => Resources.Load<Texture2D>("UI/Icons/" + name);
 
@@ -49,7 +49,7 @@ public partial class Menus : MonoBehaviour
         var rail = Ui.Rect("Rail", extras).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(64, 290), new Vector2(10, -80));
         railButtons.Add(rewardsButton = RailButton(rail, 0, "gift", "المكافآت", OpenRewards)); rewardsDot = Dot(rewardsButton);
         // (your daily streak: a flame with its days, on the rewards button)
-        streakBadge = Ui.Box(rewardsButton, "Streak", new Color32(0x10, 0x22, 0x4c, 0xf0)).rectTransform;
+        streakBadge = Ui.Box(rewardsButton, "Streak", new Color32(0x4a, 0x10, 0x20, 0xf0)).rectTransform;
         streakBadge.Place(new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, 18), new Vector2(4, -4));
         var fl = Ui.Picture(streakBadge, "Flame", Icon("t_flame")); fl.color = new Color32(0xff, 0x8a, 0x2a, 0xff);
         fl.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(13, 13), new Vector2(3, 0));
@@ -94,7 +94,7 @@ public partial class Menus : MonoBehaviour
         adRect = ad; prizeRect = prize; homeRect = home;
         // (the language is changed in Settings only)
         // signing in: a gold button in the game's own style (Google, Apple, phone or e-mail are chosen after it)
-        var sign = Tile(home, "user", "دخول", Ui.Navy, Color.white, SignIn, out signText);
+        var sign = Tile(home, "user", "دخول", Ui.Lobby, Color.white, SignIn, out signText);
         signChip = sign.gameObject;
         LayoutTop();
 
@@ -205,7 +205,7 @@ public partial class Menus : MonoBehaviour
     }
 
     /// The home screen's dark glass buttons (with Ui.Glass: a shine and a gold hairline).
-    public static readonly Color GlassColor = new Color32(0x26, 0x4e, 0xa2, 0xff);   // (multiplies the blue panels' shaded face)
+    public static readonly Color GlassColor = Ui.Lobby;   // the lobby's buttons: burgundy (multiplies the shaded face)
 
     /// Every square button on the home screen has this size (the top row, the left side, the ones by your card).
     static readonly Vector2 Btn = new Vector2(56, 52);
@@ -505,7 +505,7 @@ public partial class Menus : MonoBehaviour
         var sz = size ?? new Vector2(640, 340);
         var sheet = Ui.Box(root, "Sheet", Sheet);
         sheet.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), sz, new Vector2(0, -6));
-        Ui.NavyDress(sheet, new Color32(0x22, 0x46, 0x92, 0xfa));   // blue, shaded, with the gold edge
+        Ui.NavyDress(sheet, Ui.LobbySheet);   // burgundy, shaded, with the gold edge
         sheet.raycastTarget = true;
         var t = Ui.Label(sheet.transform, title, 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 36), new Vector2(0, -6));

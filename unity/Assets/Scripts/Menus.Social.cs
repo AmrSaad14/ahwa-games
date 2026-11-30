@@ -143,7 +143,7 @@ public partial class Menus
         for (int i = 0; i < tiles.Length; i++)
         {
             int col = i % 4, row = i / 4, k = Loc.En ? col : 3 - col;
-            var tImg = Ui.Box(stats, "Stat", Ui.Navy); Ui.NavyDress(tImg);   // a blue tile with a gold edge
+            var tImg = Ui.Box(stats, "Stat", Ui.Lobby); Ui.LobbyDress(tImg);   // a burgundy tile with a gold edge
             var t = tImg.rectTransform;
             t.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(TW, TH), new Vector2((k - 1.5f) * (TW + GX), -row * (TH + GY)));
             Ui.Label(t, tiles[i].value, 19, tiles[i].color, TextAnchor.MiddleCenter, Ui.Bold).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(TW, 30), new Vector2(0, -6));
@@ -177,12 +177,12 @@ public partial class Menus
         {
             int got = 0; foreach (var o in ach) if (o is Dictionary<string, object> d && d.Bool("done")) got++;
             var cardNow = c0;
-            buttons.Add((Loc.T("الإنجازات") + " " + got + "/" + ach.Count, Ui.Navy, Ui.GoldLight, () => OpenAchievements(cardNow)));
+            buttons.Add((Loc.T("الإنجازات") + " " + got + "/" + ach.Count, Ui.Lobby, Ui.GoldLight, () => OpenAchievements(cardNow)));
         }
         if (c0.Bool("me"))
         {
             var mine = c0;
-            buttons.Add(("شارك كارتك", Ui.Navy, Ui.GoldLight, () => StatusCard.Share(mine)));
+            buttons.Add(("شارك كارتك", Ui.Lobby, Ui.GoldLight, () => StatusCard.Share(mine)));
             if (app.SignedIn) buttons.Add(("تسجيل الخروج", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => AskLogout()));
             buttons.Add(("امسح حسابي", new Color32(0x8a, 0x22, 0x1c, 0xff), Color.white, () => AskDelete()));
         }
@@ -204,9 +204,9 @@ public partial class Menus
             var b = buttons[i];
             int k = Loc.En ? i : buttons.Count - 1 - i;
             // the quiet ones (see-through) become blue buttons with gold edges; the coloured ones keep their colour, with the edge
-            var bg = b.bg.a < 0.5f ? Ui.Navy : b.bg;
+            var bg = b.bg.a < 0.5f ? Ui.Lobby : b.bg;
             var btn = Ui.Button(bar, b.label, bg, b.fg, 14, () => { Sfx.Tap(); b.act(); });
-            if (bg != Ui.Gold) Ui.NavyDress(btn.GetComponent<Image>());
+            if (bg != Ui.Gold) Ui.LobbyDress(btn.GetComponent<Image>());
             ((RectTransform)btn.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(bw, 36), new Vector2((k - (buttons.Count - 1) / 2f) * (bw + 8), 0));
         }
     }

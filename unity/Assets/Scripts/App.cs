@@ -1144,7 +1144,7 @@ public class App : MonoBehaviour
         var me = Ui.Box(root, "Me", Ui.Panel);
         me.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(230, 72), new Vector2(-14, -10));
         meCard = me.rectTransform;
-        Ui.NavyDress(me, Ui.Navy);
+        Ui.NavyDress(me, Ui.Lobby);
         // tap yourself: your own player card
         me.gameObject.AddComponent<Button>().onClick.AddListener(() => { Sfx.Tap(); menus?.OpenMyCard(); });
         nameText = Ui.Label(me.transform, "…", 15, Color.white, TextAnchor.MiddleRight, Ui.Bold);
@@ -1211,15 +1211,15 @@ public class App : MonoBehaviour
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
         playGlow = Ui.Picture(root, "Glow", Ui.Glow(96)); playGlow.color = new Color(1f, 0.75f, 0.3f, 0.45f);
         playGlow.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(400, 150), new Vector2(-132, 44));
-        var now = Ui.Button(root, "العب دلوقتي", new Color32(0x30, 0x64, 0xd4, 0xff), Color.white, 24, PlayNow);
+        var now = Ui.Button(root, "العب دلوقتي", new Color32(0xb4, 0x34, 0x50, 0xff), Color.white, 24, PlayNow);
         ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(270, 64), new Vector2(-132, 13));
         // a shine over the top half, a light rim, and the game it starts in a round badge at the front
-        // blue with a gold edge like every panel, a little brighter (it's the main button); the game it starts in a
+        // burgundy with a gold edge like the lobby's panels, a little brighter (it's the main button); the game it starts in a
         // gold badge at the front
         Ui.NavyDress(now.GetComponent<Image>());
         var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = Ui.Gold;
         playBadge = badge.rectTransform;
-        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = new Color32(0x10, 0x24, 0x52, 0xff);
+        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = new Color32(0x4a, 0x0c, 0x18, 0xff);
         playIcon.rectTransform.Fill(10);
         playTitle = now.GetComponentInChildren<Text>();
         playSub = Ui.Label(now.transform, "", 12, new Color(1f, 0.91f, 0.69f, 0.9f), TextAnchor.MiddleCenter, Ui.Bold);
