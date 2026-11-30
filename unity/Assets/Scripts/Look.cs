@@ -164,7 +164,7 @@ public static class Look
     }
 
     /// A square of cloth on the table top (half side `half`), or none for the plain wooden table.
-    public static GameObject Felt(string id, Transform parent, Vector3 center, float half, Quaternion rot)
+    public static GameObject Felt(string id, Transform parent, Vector3 center, float half, Quaternion rot, float halfWide = -1)
     {
         if (string.IsNullOrEmpty(id)) id = "felt_wood";   // the plain table has its own inlaid panel now
         var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -173,7 +173,7 @@ public static class Look
         go.transform.SetParent(parent, false);
         go.transform.position = center + Vector3.up * 0.012f;
         go.transform.rotation = rot * Quaternion.Euler(90, 0, 0);
-        go.transform.localScale = new Vector3(half * 2, half * 2, 1);
+        go.transform.localScale = new Vector3((halfWide > 0 ? halfWide : half) * 2, half * 2, 1);   // (a wide table: wider across)
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = Art.Mat(Color.white, id == "felt_marble" ? 0.32f : 0.05f, 0, FeltTexture(id));   // cloth is matt, stone polished
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
