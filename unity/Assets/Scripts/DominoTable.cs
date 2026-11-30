@@ -70,6 +70,14 @@ public class DominoTable : MonoBehaviour
             float y = r.transform.TransformPoint(b.center).y - t.transform.position.y;
             // the legs and the shelf low between them: dark; the top and the rails round it: polished
             r.sharedMaterial = size.y > 1.5f || y < -1f ? dark : wood;
+            // the rails stand up round the cloth like a card table's padded edge: taller and a little wider
+            bool rail = size.y < 0.6f && size.y > 0.3f && Mathf.Max(size.x, size.z) > 11f && Mathf.Min(size.x, size.z) < 1f;
+            if (rail)
+            {
+                var ls = r.transform.localScale; bool alongX = size.x > size.z;
+                r.transform.localScale = new Vector3(ls.x * (alongX ? 1 : 1.4f), ls.y * 1.8f, ls.z * (alongX ? 1.4f : 1));
+                r.transform.localPosition += Vector3.up * 0.2f;
+            }
         }
     }
 
@@ -124,7 +132,7 @@ public class DominoTable : MonoBehaviour
             if (felt != null) Destroy(felt);
             feltId = Look.MyFelt;
             // the café's own cloth leaves a band of the polished top showing round it, like a card table
-            felt = Look.Felt(feltId, table.transform, C, string.IsNullOrEmpty(feltId) || feltId == "felt_wood" ? T - 0.85f : T - 0.35f, Quaternion.LookRotation(F, U));
+            felt = Look.Felt(feltId, table.transform, C, string.IsNullOrEmpty(feltId) || feltId == "felt_wood" ? T - 0.62f : T - 0.35f, Quaternion.LookRotation(F, U));
         }
         Rebuild();
     }

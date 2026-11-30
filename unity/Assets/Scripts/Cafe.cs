@@ -781,7 +781,7 @@ public class Cafe : MonoBehaviour
             case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 55f; bottom = 0.03f; break;
             // dominoes: sitting at the table, the whole table in view (its polished rails too) as a wide trapezoid
             // in the middle of the screen, the far side under the scores bar, your hand over its near edge
-            default: hx = 6.45f; hz = 6.45f; tall = 0.8f; el = 49f; top = 0.12f; bottom = 0.17f; side = 0.16f; break;
+            default: hx = 6.5f; hz = 6.5f; tall = 0.8f; el = 42f; top = 0.12f; bottom = 0.17f; side = 0.16f; break;
         }
         // held upright (ludo): the buttons and the names take rows above and below the board instead of its sides
         if (TallCanvas.Upright) { top = 0.2f; bottom = 0.19f; side = 0.03f; }
