@@ -68,7 +68,7 @@ public static class Loc
         ["الكمبيوتر هيدخل يلعب بعد"] = "Computer players join in", ["ث"] = "s",
         // at the table
         ["خروج"] = "Leave", ["شمال"] = "Left", ["يمين"] = "Right", ["شمال ·"] = "Left ·", ["يمين ·"] = "Right ·",
-        ["أنت"] = "You", ["فريقك"] = "Your team", ["هم"] = "Them", ["الجولة"] = "Round", ["·  إلى"] = "·  to", ["·  رهان"] = "·  stake",
+        ["أنت"] = "You", ["فريقك"] = "Your team", ["هم"] = "Them", ["فريق ١"] = "Team 1", ["فريق ٢"] = "Team 2", ["جوخ القهوة"] = "Café cloth", ["الجولة"] = "Round", ["·  إلى"] = "·  to", ["·  رهان"] = "·  stake",
         ["دورك"] = "Your turn", ["يلعب"] = "is playing", ["قال باص"] = "passed",
         ["دوس على المكان اللي بينوّر أو اسحب الحجر له"] = "The tile fits both ends. Pick one.",
         ["فاز بالجولة"] = "won the round", ["فاز بالمباراة"] = "won the match", ["نقطة"] = "points", ["عملة"] = "coins",

@@ -102,11 +102,14 @@ public static class Look
                 int e = Mathf.Min(Mathf.Min(x, y), Mathf.Min(S - 1 - x, S - 1 - y));   // distance to the edge
                 if (id == "felt_wood")
                 {
-                    // the plain table, dressed: a dark walnut panel set in with a brass rim and a pale inlay line
-                    c = Art.Wood(x * 2.2f, y * 0.9f, new Color(0.3f, 0.17f, 0.09f), new Color(0.19f, 0.1f, 0.05f), new Color(0.4f, 0.24f, 0.13f), 55, 2.7f);
-                    if (e < 5) c = new Color(0.22f, 0.12f, 0.06f) * (1 + n);
-                    else if (e < 8) c = gold * (0.88f + n + (e == 6 ? 0.12f : 0));
-                    else if (e >= 13 && e < 15) c = new Color(0.86f, 0.76f, 0.58f) * (1 + n);
+                    // the café's own cloth (the free one): deep crimson baize, a little lighter where the lamp falls,
+                    // with a thin gold line set in from the edge
+                    float cx = (x - S / 2f) / (S / 2f), cy = (y - S / 2f) / (S / 2f);
+                    float lit = 1.08f - 0.22f * (cx * cx + cy * cy);
+                    c = new Color(0.4f, 0.035f, 0.055f) * (lit + n * 1.4f);
+                    if (e < 4) c *= 0.72f;                                        // the cloth turning down at the edge
+                    else if (e >= 11 && e < 13) c = gold * (0.95f + n);           // the gold line
+                    else if (e == 13) c *= 0.8f;                                   // its shadow
                 }
                 else if (id == "felt_royal")
                 {
@@ -172,7 +175,7 @@ public static class Look
         go.transform.rotation = rot * Quaternion.Euler(90, 0, 0);
         go.transform.localScale = new Vector3(half * 2, half * 2, 1);
         var r = go.GetComponent<MeshRenderer>();
-        r.sharedMaterial = Art.Mat(Color.white, id == "felt_wood" || id == "felt_marble" ? 0.32f : 0.04f, 0, FeltTexture(id));   // cloth is matt, wood and stone polished
+        r.sharedMaterial = Art.Mat(Color.white, id == "felt_marble" ? 0.32f : 0.05f, 0, FeltTexture(id));   // cloth is matt, stone polished
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return go;
     }

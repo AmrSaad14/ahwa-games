@@ -40,7 +40,7 @@ public class DominoTable : MonoBehaviour
         C = Vector3.zero;
         F = c.Front; R = Vector3.Cross(U, -F);
         var prefab = Resources.Load<GameObject>("Art/MainTable");
-        if (prefab != null) { table = Instantiate(prefab, C, Quaternion.identity); table.name = "MainTable"; table.SetActive(false); }
+        if (prefab != null) { table = Instantiate(prefab, C, Quaternion.identity); table.name = "MainTable"; table.SetActive(false); Polish(table); }
         // a lamp hanging over the game table
         if (table != null)
         {
@@ -55,6 +55,22 @@ public class DominoTable : MonoBehaviour
         ghostG = new GameObject("Ghosts").transform;
         ring = MakeRing();
         ring.SetActive(false);
+    }
+
+    /// The game table, French-polished: a honey-and-mahogany top and rails that catch the lamp's light, dark legs.
+    static void Polish(GameObject t)
+    {
+        var wood = Art.Mat(Color.white, 0.84f, 0.04f, Art.WoodTex(256, 256, new Color(0.56f, 0.24f, 0.08f), new Color(0.34f, 0.12f, 0.04f), new Color(0.78f, 0.42f, 0.16f), 26f, 4.2f));
+        var dark = Art.Mat(new Color(0.16f, 0.07f, 0.03f), 0.7f);
+        foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+            var b = mf.sharedMesh.bounds;
+            var size = r.transform.TransformVector(b.size); size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+            float y = r.transform.TransformPoint(b.center).y - t.transform.position.y;
+            // the legs and the shelf low between them: dark; the top and the rails round it: polished
+            r.sharedMaterial = size.y > 1.5f || y < -1f ? dark : wood;
+        }
     }
 
     public Vector3 SeatPoint(int pos) => pos == 0 ? C + F * SEAT_R : pos == 1 ? C - R * SEAT_R : pos == 2 ? C - F * SEAT_R : C + R * SEAT_R;
@@ -107,7 +123,8 @@ public class DominoTable : MonoBehaviour
         {
             if (felt != null) Destroy(felt);
             feltId = Look.MyFelt;
-            felt = Look.Felt(feltId, table.transform, C, T - 0.35f, Quaternion.LookRotation(F, U));
+            // the café's own cloth leaves a band of the polished top showing round it, like a card table
+            felt = Look.Felt(feltId, table.transform, C, string.IsNullOrEmpty(feltId) || feltId == "felt_wood" ? T - 0.85f : T - 0.35f, Quaternion.LookRotation(F, U));
         }
         Rebuild();
     }
