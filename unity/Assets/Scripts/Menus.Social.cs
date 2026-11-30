@@ -182,7 +182,7 @@ public partial class Menus
         if (c0.Bool("me"))
         {
             var mine = c0;
-            buttons.Add(("شارك كارتك", Ui.Gold, Ui.Ink, () => StatusCard.Share(mine)));
+            buttons.Add(("شارك كارتك", Ui.Navy, Ui.GoldLight, () => StatusCard.Share(mine)));
             if (app.SignedIn) buttons.Add(("تسجيل الخروج", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => AskLogout()));
             buttons.Add(("امسح حسابي", new Color32(0x8a, 0x22, 0x1c, 0xff), Color.white, () => AskDelete()));
         }
