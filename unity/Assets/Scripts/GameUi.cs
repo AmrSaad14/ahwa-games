@@ -732,21 +732,17 @@ public class GameUi : MonoBehaviour
     void BuildSeatCard(int p)
     {
         bool en = Loc.En;
-        // a gold card: lit from above, a light rim, dark ink on it
-        var bg = Ui.NavyPanel(hud, "Seat" + p, Ui.Gold);
-        bg.sprite = Ui.Bevel;
-        var edge = bg.transform.Find("Edge"); if (edge != null) edge.GetComponent<Image>().color = new Color(1f, 0.96f, 0.8f, 0.9f);
+        var bg = Ui.NavyPanel(hud, "Seat" + p);
         bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(160, 56), Vector2.zero);
         seatTagBg[p] = bg;
-        // whose turn: a bright white-gold glow round the card
+        // whose turn: a bright gold glow round the card
         var halo = Ui.Rect("Halo", bg.transform).Fill(-3);
-        var h1 = Ui.Ring(halo, new Color(1f, 1f, 0.85f, 1f)); h1.sprite = Ui.RingThick;
-        var h2 = Ui.Ring(halo, new Color(1f, 0.9f, 0.5f, 0.5f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
+        var h1 = Ui.Ring(halo, new Color(1f, 0.86f, 0.36f, 1f)); h1.sprite = Ui.RingThick;
+        var h2 = Ui.Ring(halo, new Color(1f, 0.8f, 0.3f, 0.4f)); h2.sprite = Ui.RingThick; h2.rectTransform.Fill(-4);
         seatHalo[p] = halo.gameObject; halo.gameObject.SetActive(false);
-        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out var avRing);
-        avRing.color = new Color(0.36f, 0.2f, 0.05f);   // a dark bronze ring on the gold
+        seatFace[p] = Ui.Avatar(bg.transform, "Avatar", 40, out var av, out _);
         av.Place(new Vector2(en ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(en ? 27 : -27, 0));
-        seatTags[p] = Ui.Label(bg.transform, "", 14, Ui.Ink, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
+        seatTags[p] = Ui.Label(bg.transform, "", 14, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold);
         var nt = seatTags[p].rectTransform; nt.anchorMin = new Vector2(0, 0.5f); nt.anchorMax = Vector2.one;
         nt.offsetMin = new Vector2(en ? 53 : 7, -2); nt.offsetMax = new Vector2(en ? -7 : -53, -3);
         seatTags[p].resizeTextForBestFit = true; seatTags[p].resizeTextMinSize = 9; seatTags[p].resizeTextMaxSize = 14;
@@ -757,11 +753,11 @@ public class GameUi : MonoBehaviour
         seatStatus[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(en ? 0 : 1, 0.5f), new Vector2(56, 16), new Vector2(en ? 63 : -63, 0));
         seatStatus[p].resizeTextForBestFit = true; seatStatus[p].resizeTextMinSize = 7; seatStatus[p].resizeTextMaxSize = 10;
         // what they hold (tiles, cards) or their clock
-        seatCount[p] = Ui.Label(bg.transform, "", 15, Ui.Ink, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
+        seatCount[p] = Ui.Label(bg.transform, "", 15, Color.white, en ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.LatinBold);
         seatCount[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(en ? 1 : 0, 0.5f), new Vector2(30, 18), new Vector2(en ? -7 : 7, 0));
-        seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.85f);
+        seatCountIcon[p] = Ui.Picture(bg.transform, "Holds", Menus.Icon("t_domino")); seatCountIcon[p].color = new Color(1, 1, 1, 0.85f);
         seatCountIcon[p].rectTransform.Place(new Vector2(en ? 1 : 0, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(13, 13), new Vector2(en ? -44 : 44, 0));
-        seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.8f);
+        seatCpu[p] = Ui.Picture(bg.transform, "Cpu", Menus.Icon("cpu")); seatCpu[p].color = new Color(1, 1, 1, 0.75f);
         seatCpu[p].rectTransform.Place(new Vector2(en ? 0 : 1, 0.27f), new Vector2(0.5f, 0.5f), new Vector2(11, 11), new Vector2(en ? 57 : -57, 0));
         // tap a player: their card (stats, add friend, mute, report)
         int pos = p;
@@ -1495,10 +1491,10 @@ public class GameUi : MonoBehaviour
             // the name; under it, online (or the computer, or coming back), and the tiles or cards they hold (or their clock)
             seatTags[pos].Set(NameOf(v, seat));
             string status; Color sc;
-            if (s.bot) { status = Loc.T("كمبيوتر"); sc = new Color(0.25f, 0.2f, 0.12f); }
-            else if (s.back > 0) { status = Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث"); sc = new Color(0.62f, 0.25f, 0.02f); }
-            else if (s.away) { status = Loc.T("الكمبيوتر بيلعب مكانه"); sc = new Color(0.62f, 0.25f, 0.02f); }
-            else { status = Loc.T("أونلاين"); sc = new Color(0.05f, 0.45f, 0.13f); }
+            if (s.bot) { status = Loc.T("كمبيوتر"); sc = new Color(0.75f, 0.85f, 1f); }
+            else if (s.back > 0) { status = Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((s.back - app.ServerNow()) / 1000))) + Loc.T("ث"); sc = new Color(1f, 0.75f, 0.35f); }
+            else if (s.away) { status = Loc.T("الكمبيوتر بيلعب مكانه"); sc = new Color(1f, 0.75f, 0.35f); }
+            else { status = Loc.T("أونلاين"); sc = Ui.OnlineGreen; }
             seatStatus[pos].Set(status); seatStatus[pos].color = sc;
             seatDot[pos].gameObject.SetActive(!s.bot); seatDot[pos].color = sc;
             seatCpu[pos].gameObject.SetActive(s.bot);
