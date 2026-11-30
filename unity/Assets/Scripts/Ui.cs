@@ -128,9 +128,7 @@ public static class Ui
     }
 
     /* ---------- the table's look: deep blue panels with a gold edge (the scores, the players, the buttons) ---------- */
-    // the panels' colour at the table: burgundy (multiplies Deep: bright at the top, deep below); the name is from
-    // when they were blue
-    public static readonly Color Navy = new Color32(0x96, 0x28, 0x42, 0xff);
+    public static readonly Color Navy = new Color32(0x26, 0x4e, 0xa2, 0xff);       // (multiplies Deep: bright at the top, deep below)
     public static readonly Color NavyRed = new Color32(0xb4, 0x22, 0x40, 0xff);
     public static readonly Color GoldEdge = new Color32(0xe2, 0xb0, 0x48, 0xff);
     public static readonly Color OnlineGreen = new Color32(0x3e, 0xd6, 0x5e, 0xff);

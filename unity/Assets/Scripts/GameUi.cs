@@ -784,7 +784,7 @@ public class GameUi : MonoBehaviour
             {
                 int i = Mathf.Max(0, Mathf.RoundToInt((-pos.y - 44) / 52f));
                 r.anchoredPosition = new Vector2(-14 - RailSize - 10, -RailTop - i * RailStep);
-                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x6e, 0x1c, 0x30, 0xff));
+                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x1c, 0x3a, 0x7a, 0xff));
             }
         }
     }
@@ -825,7 +825,7 @@ public class GameUi : MonoBehaviour
         discGo.transform.SetParent(turnChip, false);
         turnChipBg = discGo.GetComponent<Image>(); turnChipBg.sprite = Disc; turnChipBg.raycastTarget = false;
         turnChipBg.rectTransform.Fill();
-        var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.45f, 0.15f, 0.21f, 1f);
+        var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.16f, 0.26f, 0.45f, 1f);
         rim.rectTransform.Fill(-1);
         var track = Ui.Picture(turnChip, "Track", Ring.texture); track.color = new Color(1, 1, 1, 0.1f);
         track.rectTransform.Fill(6);
@@ -1442,7 +1442,7 @@ public class GameUi : MonoBehaviour
         turnChip.gameObject.SetActive(v.phase == "play" && !string.IsNullOrEmpty(turnText.text));
         timerFill.fillAmount = timed ? Mathf.Clamp01(ms / (float)v.turnMs) : 1;
         bool hurry = timed && ms < 5000;
-        timerFill.color = hurry ? new Color(1f, 0.36f, 0.3f) : v.MyTurn ? new Color(0.24f, 0.9f, 0.36f) : new Color(1f, 0.86f, 0.62f, 0.9f);
+        timerFill.color = hurry ? new Color(1f, 0.36f, 0.3f) : v.MyTurn ? new Color(0.24f, 0.9f, 0.36f) : new Color(0.55f, 0.75f, 1f, 0.9f);
         turnPill.gameObject.SetActive(!string.IsNullOrEmpty(turnText.text));
         int secs = timed ? Mathf.Max(0, Mathf.CeilToInt(ms / 1000f)) : -1;
         timerSecs.text = secs >= 0 ? secs.ToString() : "";
@@ -1450,7 +1450,7 @@ public class GameUi : MonoBehaviour
         if (v.MyTurn && secs >= 1 && secs <= 5 && secs != lastBeep) { if (secs == 5) { Sfx.Alert(); Sfx.Buzz(); } else Sfx.Tick(); }
         lastBeep = v.MyTurn ? secs : -1;
         timerSecs.color = hurry ? new Color(1f, 0.55f, 0.45f) : Color.white;
-        turnChipBg.color = v.MyTurn ? new Color(0.2f, 0.05f, 0.08f, 0.97f) : new Color(0.13f, 0.03f, 0.05f, 0.9f);
+        turnChipBg.color = v.MyTurn ? new Color(0.05f, 0.1f, 0.2f, 0.97f) : new Color(0.03f, 0.06f, 0.13f, 0.9f);
         if (hurry && v.MyTurn) turnChip.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(Time.time * 12));
         else turnChip.localScale = Vector3.one;
         // chess: your own clock, ticking
