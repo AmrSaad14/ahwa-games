@@ -721,12 +721,98 @@ public class GameUi : MonoBehaviour
         }
     }
 
-    /// Two sides, or a bar of everyone's points.
-    void ShowScores(bool two)
+    /// Two sides get the VS bar; three or four players each on their own get a slot each with VS between them;
+    /// held upright, one bar of everyone's points.
+    void ShowScores(bool two, bool many)
     {
-        two &= !upright;
+        two &= !upright; many &= !upright;
         if (vsBar.gameObject.activeSelf != two) vsBar.gameObject.SetActive(two);
-        if (scoreBar.activeSelf == two) scoreBar.SetActive(!two);
+        if (ffaBar.gameObject.activeSelf != many) ffaBar.gameObject.SetActive(many);
+        bool text = !two && !many;
+        if (scoreBar.activeSelf != text) scoreBar.SetActive(text);
+    }
+
+    // three or four players: [photo name score] VS [photo name score] VS …
+    const float FfaW = 476, SlotH = 40;
+    RectTransform ffaBar; RawImage ffaCrown;
+    readonly Image[] ffaSlot = new Image[4]; readonly Text[] ffaName = new Text[4], ffaScore = new Text[4];
+    readonly RawImage[] ffaFace = new RawImage[4]; readonly RectTransform[] ffaAvatar = new RectTransform[4];
+    readonly Text[] ffaVs = new Text[3]; readonly string[] ffaFaceKey = new string[4];
+
+    void BuildFfa()
+    {
+        ffaBar = Ui.Rect("Players", hud).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(FfaW, 56), new Vector2(0, -6));
+        for (int i = 0; i < 4; i++)
+        {
+            ffaSlot[i] = Ui.NavyPanel(ffaBar, "Player");
+            ffaName[i] = Ui.Label(ffaSlot[i].transform, "", 11, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            ffaName[i].resizeTextForBestFit = true; ffaName[i].resizeTextMinSize = 7; ffaName[i].resizeTextMaxSize = 11;
+            ffaScore[i] = Ui.Label(ffaSlot[i].transform, "0", 18, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.LatinBold);
+            ffaScore[i].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+            ffaFace[i] = Ui.Avatar(ffaBar, "Avatar", 40, out ffaAvatar[i], out _);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            var vs = Ui.Label(ffaBar, "VS", 17, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, Ui.LatinBold);
+            vs.fontStyle = FontStyle.BoldAndItalic;
+            vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.42f, 0.2f, 0f, 1f);
+            vs.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.7f);
+            ffaVs[i] = vs;
+        }
+        ffaCrown = Ui.Picture(ffaBar, "Crown", Menus.Icon("t_crown")); ffaCrown.color = new Color(1f, 0.82f, 0.28f);
+        ffaBar.gameObject.SetActive(false);
+    }
+
+    /// Each player in a slot, you first (where you start reading), the others in turn order after you; a crown on
+    /// whoever leads.
+    void ShowFfa(TableView v)
+    {
+        int n = Mathf.Min(4, v.seats.Count), me = v.you >= 0 ? v.you : 0;
+        bool en = Loc.En;
+        const float vsW = 30;
+        float slotW = (FfaW - (n - 1) * vsW) / n;
+        int best = -1, bestScore = int.MinValue; bool tie = false;
+        for (int k = 0; k < 4; k++)
+        {
+            bool on = k < n;
+            ffaSlot[k].gameObject.SetActive(on); ffaAvatar[k].gameObject.SetActive(on);
+            if (k < 3) ffaVs[k].gameObject.SetActive(k < n - 1);
+            if (!on) continue;
+            int seat = (me + k) % v.seats.Count;
+            int score = v.scores.Count > seat ? v.scores[seat] : 0;
+            if (score > bestScore) { bestScore = score; best = k; tie = false; } else if (score == bestScore) tie = true;
+            // the slot's place, counted from where you start reading
+            float left = -FfaW / 2 + k * (slotW + vsW);
+            float cx = en ? left + slotW / 2 : -(left + slotW / 2);
+            ffaSlot[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(slotW, SlotH), new Vector2(cx, 0));
+            ffaSlot[k].color = seat == v.you ? new Color32(0x2a, 0x56, 0xc0, 0xff) : Ui.Navy;   // you: a brighter blue
+            // the photo at the slot's start, the name over the score beside it
+            float ax = cx + (en ? -slotW / 2 + 14 : slotW / 2 - 14);
+            ffaAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(ax, 0));
+            var nr = ffaName[k].rectTransform; nr.anchorMin = new Vector2(0, 0.5f); nr.anchorMax = Vector2.one;
+            nr.offsetMin = new Vector2(en ? 36 : 4, -1); nr.offsetMax = new Vector2(en ? -4 : -36, -2);
+            var sr = ffaScore[k].rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(1, 0.56f);
+            sr.offsetMin = new Vector2(en ? 36 : 4, 1); sr.offsetMax = new Vector2(en ? -4 : -36, 0);
+            ffaName[k].Set(NameOf(v, seat));
+            ffaScore[k].text = score.ToString();
+            var st = v.seats[seat];
+            string key = st == null ? "-" : st.ch + "|" + st.photo;
+            if (key != ffaFaceKey[k])
+            {
+                ffaFaceKey[k] = key;
+                ffaFace[k].texture = st == null ? Menus.Icon("user") : Menus.Face(st.ch); ffaFace[k].uvRect = new Rect(0, 0, 1, 1);
+                if (st != null) Photo.Into(ffaFace[k], st.photo);
+            }
+            if (k < n - 1)
+            {
+                float vx = left + slotW + vsW / 2;
+                ffaVs[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(vsW + 8, 30), new Vector2(en ? vx : -vx, 0));
+            }
+        }
+        // a crown on the one in the lead (none while it's level)
+        bool crown = best >= 0 && !tie && bestScore > 0;
+        ffaCrown.gameObject.SetActive(crown);
+        if (crown) ffaCrown.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20, 20), ffaAvatar[best].anchoredPosition + new Vector2(0, 22));
     }
 
     void BuildSeatCard(int p)
@@ -808,6 +894,7 @@ public class GameUi : MonoBehaviour
         scoreBar = sb.gameObject;
         // two sides (one against one, or two teams): a fight card's bar instead
         BuildVs();
+        BuildFfa();
         // the round and the stake: a pill top right
         var rpill = Ui.NavyPanel(hud, "RoundPill");
         roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(170, 36), new Vector2(-12, -10));
@@ -1359,8 +1446,8 @@ public class GameUi : MonoBehaviour
     void TwoSides(TableView v, bool teams)
     {
         bool two = teams || v.seats.Count == 2;
-        ShowScores(two);
-        if (!two) return;
+        ShowScores(two, !two && v.seats.Count > 2);
+        if (!two) { if (!upright && v.seats.Count > 2) ShowFfa(v); return; }
         int me = v.you >= 0 ? v.you : 0;
         if (teams)
         {
