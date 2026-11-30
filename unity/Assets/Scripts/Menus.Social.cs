@@ -87,7 +87,7 @@ public partial class Menus
         if (c0 != null) { name = c0.Str("name"); ch = (int)c0.Num("ch"); }
         // the portrait and who they are, at the reading side
         var side = Ui.Rect("Who", body).Place(new Vector2(Loc.En ? 0 : 1, 1), new Vector2(Loc.En ? 0 : 1, 1), new Vector2(170, 280), Vector2.zero);
-        var frame = Ui.Box(side, "Frame", new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.85f)).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 154), new Vector2(0, -2));
+        var frame = Ui.Box(side, "Frame", Ui.GoldEdge).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(124, 154), new Vector2(0, -2));
         var face = Ui.Picture(frame, "Face", Face(ch)); face.rectTransform.Fill(3);
         Photo.Into(face, c0?.Str("photo"));
         // your own card: a picture from your phone (or back to your character)
@@ -143,7 +143,8 @@ public partial class Menus
         for (int i = 0; i < tiles.Length; i++)
         {
             int col = i % 4, row = i / 4, k = Loc.En ? col : 3 - col;
-            var t = Ui.Box(stats, "Stat", Card).rectTransform;
+            var tImg = Ui.Box(stats, "Stat", Ui.Navy); Ui.NavyDress(tImg);   // a blue tile with a gold edge
+            var t = tImg.rectTransform;
             t.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(TW, TH), new Vector2((k - 1.5f) * (TW + GX), -row * (TH + GY)));
             Ui.Label(t, tiles[i].value, 19, tiles[i].color, TextAnchor.MiddleCenter, Ui.Bold).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(TW, 30), new Vector2(0, -6));
             Ui.Label(t, tiles[i].label, 11, new Color(1, 1, 1, 0.65f), TextAnchor.MiddleCenter, Ui.Bold).rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(TW, 20), new Vector2(0, 5));
@@ -176,7 +177,7 @@ public partial class Menus
         {
             int got = 0; foreach (var o in ach) if (o is Dictionary<string, object> d && d.Bool("done")) got++;
             var cardNow = c0;
-            buttons.Add((Loc.T("الإنجازات") + " " + got + "/" + ach.Count, new Color32(0x6b, 0x3a, 0x22, 0xff), Ui.GoldLight, () => OpenAchievements(cardNow)));
+            buttons.Add((Loc.T("الإنجازات") + " " + got + "/" + ach.Count, Ui.Navy, Ui.GoldLight, () => OpenAchievements(cardNow)));
         }
         if (c0.Bool("me"))
         {
@@ -202,7 +203,10 @@ public partial class Menus
         {
             var b = buttons[i];
             int k = Loc.En ? i : buttons.Count - 1 - i;
-            var btn = Ui.Button(bar, b.label, b.bg, b.fg, 14, () => { Sfx.Tap(); b.act(); });
+            // the quiet ones (see-through) become blue buttons with gold edges; the coloured ones keep their colour, with the edge
+            var bg = b.bg.a < 0.5f ? Ui.Navy : b.bg;
+            var btn = Ui.Button(bar, b.label, bg, b.fg, 14, () => { Sfx.Tap(); b.act(); });
+            if (bg != Ui.Gold) Ui.NavyDress(btn.GetComponent<Image>());
             ((RectTransform)btn.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(bw, 36), new Vector2((k - (buttons.Count - 1) / 2f) * (bw + 8), 0));
         }
     }
