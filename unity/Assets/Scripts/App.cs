@@ -272,11 +272,14 @@ public class App : MonoBehaviour
     {
         net?.Pump();
         PumpOffline();
-        if (playNow != null && view == null)
+        if (playNow != null)
         {
             // the big button steps aside while a game's choices are open (they have their own "quick play")
             bool showPlay = game == null || !game.PickerOpen;
             if (playNow.gameObject.activeSelf != showPlay) { playNow.gameObject.SetActive(showPlay); if (playGlow != null) playGlow.gameObject.SetActive(showPlay); }
+        }
+        if (playNow != null && view == null)
+        {
             float beat = Mathf.Sin(Time.time * 3.2f);
             playNow.localScale = Vector3.one * (1 + 0.035f * beat);
             if (playGlow != null) { playGlow.color = new Color(1f, 0.75f, 0.3f, 0.32f + 0.2f * beat); playGlow.rectTransform.localScale = Vector3.one * (1 + 0.07f * beat); }

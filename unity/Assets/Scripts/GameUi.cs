@@ -708,7 +708,7 @@ public class GameUi : MonoBehaviour
             vsSidePic[k] = side;
             var sh = side.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.55f); sh.effectDistance = new Vector2(0, -3);
             vsName[k] = Ui.Label(vsBar, "", 16, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-            vsName[k].resizeTextForBestFit = true; vsName[k].resizeTextMinSize = 9; vsName[k].resizeTextMaxSize = 16;
+            FitText.OneLine(vsName[k]);   // a long name gets smaller, never runs under the photo
             vsName[k].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
             var box = Ui.Picture(vsBar, "Score", null);
             vsBoxPic[k] = box;
@@ -825,7 +825,7 @@ public class GameUi : MonoBehaviour
         {
             ffaSlot[i] = Ui.NavyPanel(ffaBar, "Player");
             ffaName[i] = Ui.Label(ffaSlot[i].transform, "", 13, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
-            ffaName[i].resizeTextForBestFit = true; ffaName[i].resizeTextMinSize = 8; ffaName[i].resizeTextMaxSize = 13;
+            FitText.OneLine(ffaName[i]);
             ffaScore[i] = Ui.Label(ffaSlot[i].transform, "0", 20, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.LatinBold);
             ffaScore[i].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
             ffaFace[i] = Ui.Avatar(ffaBar, "Avatar", 42, out ffaAvatar[i], out _);
@@ -985,7 +985,7 @@ public class GameUi : MonoBehaviour
 
         // whose turn and the time left: a round timer on the left edge, clear of the board and the tiles, a ring
         // that runs down around the seconds, and a gold label under it saying whose turn it is
-        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(26, 40));
+        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(56, 40));
         var halo = Ui.Picture(turnChip, "Halo", Ui.Glow()); halo.color = new Color(0, 0, 0, 0.55f); halo.rectTransform.Fill(-14);
         // your turn starting: a gold glow that flares behind the timer
         turnGlow = Ui.Picture(turnChip, "Glow", Ui.Glow()); turnGlow.color = new Color(1f, 0.8f, 0.3f, 0f); turnGlow.rectTransform.Fill(-30);
@@ -1010,7 +1010,7 @@ public class GameUi : MonoBehaviour
         timerSecs.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.7f);
         var pill = Ui.Box(turnChip, "Pill", Ui.Gold); pill.sprite = Ui.Bevel; pill.raycastTarget = false;
         var psh = pill.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0, 0, 0, 0.5f); psh.effectDistance = new Vector2(0, -3);
-        turnPill = pill.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(158, 32), new Vector2(0, -8));
+        turnPill = pill.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(140, 32), new Vector2(0, -8));
         Ui.Shine(pill.transform, 0.22f); Ui.Ring(pill.transform, new Color(1, 0.96f, 0.8f, 0.7f));
         turnText = Ui.Label(pill.transform, "", 15, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
         turnText.rectTransform.Fill(6);
@@ -1534,6 +1534,8 @@ public class GameUi : MonoBehaviour
     /// The bar of two sides, when there are two: you (or your team) against the other player (or team).
     void TwoSides(TableView v, bool teams)
     {
+        // the room still filling up: no score bar over empty seats
+        if (v.phase == "lobby") { ShowScores(false, false); if (scoreBar.activeSelf) scoreBar.SetActive(false); return; }
         bool two = teams || v.seats.Count == 2;
         ShowScores(two, !two && v.seats.Count > 2);
         if (!two) { if (!upright && v.seats.Count > 2) ShowFfa(v); return; }
