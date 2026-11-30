@@ -184,7 +184,7 @@ public partial class Menus
             var mine = c0;
             buttons.Add(("شارك كارتك", Ui.Lobby, Ui.GoldLight, () => StatusCard.Share(mine)));
             if (app.SignedIn) buttons.Add(("تسجيل الخروج", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => AskLogout()));
-            buttons.Add(("امسح حسابي", new Color32(0x8a, 0x22, 0x1c, 0xff), Color.white, () => AskDelete()));
+            buttons.Add(("امسح حسابي", new Color32(0xe0, 0x2a, 0x2a, 0xff), Color.white, () => AskDelete()));   // bright red: it can't be undone
         }
         else
         {

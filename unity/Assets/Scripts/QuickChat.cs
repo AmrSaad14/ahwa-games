@@ -60,6 +60,12 @@ public class QuickChat : MonoBehaviour
         var sb = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, ToggleStickers);
         ((RectTransform)sb.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -252));
         var si = Ui.Picture(sb.transform, "Sticker", Sticker("s_halawa")); si.rectTransform.Fill(3);
+        // its name under the picture (the picture alone isn't clear to new players)
+        si.rectTransform.offsetMin = new Vector2(6, 13); si.rectTransform.offsetMax = new Vector2(-6, -3);
+        var sl = Ui.Label(sb.transform, "ملصقات", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        sl.rectTransform.anchorMin = Vector2.zero; sl.rectTransform.anchorMax = new Vector2(1, 0);
+        sl.rectTransform.offsetMin = new Vector2(1, 1); sl.rectTransform.offsetMax = new Vector2(-1, 14);
+        FitText.OneLine(sl);
         stickers = Ui.Box(hud, "Stickers", new Color(0.07f, 0.14f, 0.3f, 0.96f)).rectTransform;
         stickers.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 160), new Vector2(-64, -96));
         stickers.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);

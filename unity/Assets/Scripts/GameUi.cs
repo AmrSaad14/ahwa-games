@@ -33,6 +33,7 @@ public class GameUi : MonoBehaviour
     // at the table
     RectTransform hud, handBar, endButtons, resultPanel, matchPanel;
     Text scoreText, roundText, turnText, resultTitle, resultSub, matchTitle, matchSub, payoutText;
+    RawImage turnGlow; bool wasMyTurn; float turnPulseAt = -99;
     Image timerFill, turnChipBg; Text timerSecs; RectTransform turnChip, turnPill, roundPill; GameObject scoreBar;
     static Sprite ring, disc;
     /// A filled circle (the timer's dark face).
@@ -170,8 +171,82 @@ public class GameUi : MonoBehaviour
         canvas.gameObject.AddComponent<TallCanvas>();   // ludo is played upright
         root = Ui.Rect("Root", canvas.transform).Safe();
         stakeIndex = Mathf.Clamp(PlayerPrefs.GetInt("ahwa.stake", 0), 0, Stakes.Length - 1);
-        BuildPicker(); BuildQueue(); BuildHud(); BuildLobby();
+        BuildPicker(); BuildQueue(); BuildHud(); BuildLobby(); BuildIntro();
         picker.gameObject.SetActive(false); queuePanel.gameObject.SetActive(false); hud.gameObject.SetActive(false); lobby.gameObject.SetActive(false);
+    }
+
+    /* ---------- the players found: everyone's photo with VS between, for two seconds as the game starts ---------- */
+
+    RectTransform intro; CanvasGroup introGroup; Text introTitle; string introFor;
+    readonly RectTransform[] introAvatar = new RectTransform[4]; readonly RawImage[] introFace = new RawImage[4];
+    readonly Text[] introName = new Text[4], introVs = new Text[3];
+
+    void BuildIntro()
+    {
+        intro = Ui.Rect("Intro", root).Fill();
+        introGroup = intro.gameObject.AddComponent<CanvasGroup>(); introGroup.blocksRaycasts = false; introGroup.interactable = false;
+        var dim = Ui.Box(intro, "Dim", new Color(0, 0, 0, 0.62f), false); dim.rectTransform.Fill(-40); dim.raycastTarget = false;
+        introTitle = Ui.Label(intro, "يلا نلعب!", 30, Ui.Gold, TextAnchor.MiddleCenter, Ui.Display);
+        introTitle.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(500, 50), new Vector2(0, 108));
+        introTitle.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+        for (int i = 0; i < 4; i++)
+        {
+            introFace[i] = Ui.Avatar(intro, "Player", 84, out introAvatar[i], out var ring);
+            ring.rectTransform.Fill(-4);
+            introName[i] = Ui.Label(intro, "", 16, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            introName[i].gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+            introName[i].resizeTextForBestFit = true; introName[i].resizeTextMinSize = 10; introName[i].resizeTextMaxSize = 16;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            var vs = Ui.Label(intro, "VS", 36, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, Ui.LatinBold);
+            vs.fontStyle = FontStyle.BoldAndItalic;
+            vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.42f, 0.2f, 0f, 1f);
+            vs.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+            introVs[i] = vs;
+        }
+        intro.gameObject.SetActive(false);
+    }
+
+    /// An online game (not practice, not watching) has just started: show who you're playing.
+    void MaybeIntro(TableView v)
+    {
+        if (v.phase != "play" || v.id == introFor) return;
+        introFor = v.id;
+        if (app.Practicing || app.Watching || v.you < 0 || v.seats.Count < 2 || v.round > 1) return;
+        for (int s = 0; s < v.seats.Count; s++) if (v.seats[s] == null) return;
+        int n = Mathf.Min(4, v.seats.Count);
+        bool en = Loc.En;
+        float gap = n == 2 ? 230 : n == 3 ? 180 : 150;
+        for (int k = 0; k < 4; k++)
+        {
+            bool on = k < n;
+            introAvatar[k].gameObject.SetActive(on); introName[k].gameObject.SetActive(on);
+            if (k < 3) introVs[k].gameObject.SetActive(k < n - 1);
+            if (!on) continue;
+            int seat = (v.you + k) % v.seats.Count;   // you first (where you start reading), then in turn order
+            var st = v.seats[seat];
+            float x = (k - (n - 1) / 2f) * gap * (en ? 1 : -1);
+            introAvatar[k].Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(84, 84), new Vector2(x, 14));
+            introName[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(gap - 20, 26), new Vector2(x, -46));
+            introName[k].Set(NameOf(v, seat));
+            introFace[k].texture = Menus.Face(st.ch); introFace[k].uvRect = new Rect(0, 0, 1, 1);
+            Photo.Into(introFace[k], st.photo);
+            if (k < n - 1) introVs[k].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(80, 50), new Vector2((k + 0.5f - (n - 1) / 2f) * gap * (en ? 1 : -1), 14));
+        }
+        introTitle.Set(Loc.T("يلا نلعب!") + "  ·  " + Loc.T(App.GameName(v.game)));
+        StopCoroutine(nameof(PlayIntro)); StartCoroutine(nameof(PlayIntro));
+    }
+
+    System.Collections.IEnumerator PlayIntro()
+    {
+        intro.gameObject.SetActive(true); intro.SetAsLastSibling();
+        Sfx.Chime();
+        for (float t = 0; t < 0.25f; t += Time.unscaledDeltaTime) { introGroup.alpha = t / 0.25f; intro.localScale = Vector3.one * (0.92f + 0.08f * t / 0.25f); yield return null; }
+        introGroup.alpha = 1; intro.localScale = Vector3.one;
+        yield return new WaitForSecondsRealtime(1.8f);
+        for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime) { introGroup.alpha = 1 - t / 0.4f; yield return null; }
+        intro.gameObject.SetActive(false);
     }
 
     /* ---------- choosing the game ---------- */
@@ -404,6 +479,7 @@ public class GameUi : MonoBehaviour
     void BuildLobby()
     {
         var card = Ui.Card(root, "Lobby");
+        card.color = new Color32(0x22, 0x46, 0x92, 0xfa);   // it opens at the table: the table's blue
         lobby = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(440, 340), new Vector2(0, -10));
         Heading(lobby, "friends", "غرفة صحابك", 21, out _, out _);
         Ui.Divider(lobby, 360, -49);
@@ -420,7 +496,7 @@ public class GameUi : MonoBehaviour
         Ui.Shine(share.transform, 0.1f);
         Ui.WithIcon(share, "share", Color.white, 20);
         // house rule for dominoes: with drawing (the usual) or the block game (من غير سحب); the host picks
-        var rules = Ui.Button(lobby, "", Menus.GlassColor, Ui.GoldLight, 12, () =>
+        var rules = Ui.Button(lobby, "", Ui.Navy, Ui.GoldLight, 12, () =>
         {
             var v = app.view; if (v == null || v.game != "domino" || v.Me == null || !v.Me.host) return;
             Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "setup", ["block"] = !v.block });
@@ -435,7 +511,7 @@ public class GameUi : MonoBehaviour
         ((RectTransform)st.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(220, 44), new Vector2(65, 12));
         Ui.Shine(st.transform, 0.2f); Ui.Ring(st.transform, new Color(1, 0.97f, 0.85f, 0.6f));
         startButton = st.gameObject;
-        var lv = Ui.Button(lobby, "خروج", Menus.GlassColor, Ui.GoldLight, 15, () => { Sfx.Tap(); app.Leave(); });
+        var lv = Ui.Button(lobby, "خروج", Ui.Navy, Ui.GoldLight, 15, () => { Sfx.Tap(); app.Leave(); });
         lobbyLeave = ((RectTransform)lv.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 44), new Vector2(-115, 12));
         Ui.Glass(lv.transform, 0.45f);
         LayoutLobbyTop();
@@ -508,7 +584,7 @@ public class GameUi : MonoBehaviour
             if (Loc.En) lt.rectTransform.offsetMin = new Vector2(42, lt.rectTransform.offsetMin.y); else lt.rectTransform.offsetMax = new Vector2(-42, lt.rectTransform.offsetMax.y);
             if (s == null && host)
             {
-                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Lobby, Color.white, 12, () => { Sfx.Tap(); app.AddBot(seat); });
+                var b = Ui.Button(row.transform, "+ كمبيوتر", Ui.Navy, Color.white, 12, () => { Sfx.Tap(); app.AddBot(seat); });
                 Ui.NavyDress(b.GetComponent<Image>());
                 ((RectTransform)b.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(100, 26), new Vector2(Loc.En ? -4 : 4, 0));
                 Ui.WithIcon(b, "cpu", Ui.Gold, 15);
@@ -910,6 +986,8 @@ public class GameUi : MonoBehaviour
         // that runs down around the seconds, and a gold label under it saying whose turn it is
         turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(26, 40));
         var halo = Ui.Picture(turnChip, "Halo", Ui.Glow()); halo.color = new Color(0, 0, 0, 0.55f); halo.rectTransform.Fill(-14);
+        // your turn starting: a gold glow that flares behind the timer
+        turnGlow = Ui.Picture(turnChip, "Glow", Ui.Glow()); turnGlow.color = new Color(1f, 0.8f, 0.3f, 0f); turnGlow.rectTransform.Fill(-30);
         var discGo = new GameObject("Disc", typeof(RectTransform), typeof(Image));
         discGo.transform.SetParent(turnChip, false);
         turnChipBg = discGo.GetComponent<Image>(); turnChipBg.sprite = Disc; turnChipBg.raycastTarget = false;
@@ -1127,6 +1205,12 @@ public class GameUi : MonoBehaviour
         else { h.anchoredPosition = new Vector2(Loc.En ? -90 : 90, 18); h.sizeDelta = new Vector2(150, 44); a.anchoredPosition = new Vector2(Loc.En ? 90 : -90, 18); a.sizeDelta = new Vector2(170, 44); }
         ((RectTransform)rematchButton.transform).anchoredPosition = new Vector2(0, 18);
         rematchButton.SetActive(canRematch && !rematchGone);
+        // the same people again is the big gold one when it's possible; new people then the quieter blue
+        bool re = canRematch && !rematchGone;
+        againButton.GetComponent<Image>().color = re ? Ui.Navy : Ui.Gold;
+        againText.color = re ? Ui.GoldLight : Ui.Ink;
+        rematchButton.GetComponent<Image>().color = Ui.Gold; rematchText.color = Ui.Ink;
+        ((RectTransform)rematchButton.transform).sizeDelta = new Vector2(150, 48);
         ShowRematch();
         if (celebrated != v.id + ":match")
         {
@@ -1143,7 +1227,7 @@ public class GameUi : MonoBehaviour
     {
         if (rematchText == null) return;
         string n = rematchNeed > 0 ? "  " + rematchVotes + "/" + rematchNeed : "";
-        rematchText.Set(rematchMine ? Loc.T("مستنيهم") + n : Loc.T("ماتش تاني معاهم") + n);
+        rematchText.Set(rematchMine ? Loc.T("مستنيهم") + n : Loc.T("ماتش تاني") + n);
     }
 
     /// The server: who asked for a rematch so far (and whether someone left).
@@ -1329,6 +1413,7 @@ public class GameUi : MonoBehaviour
     public void Render(TableView v, int sel, List<char> choose)
     {
         ShowWatching(v);
+        MaybeIntro(v);
         // voice chat is for people: not in a practice game against the computer
         bool mic = !app.PracticeGame;
         if (micButton != null && micButton.gameObject.activeSelf != mic) micButton.gameObject.SetActive(mic);
@@ -1511,6 +1596,8 @@ public class GameUi : MonoBehaviour
                 var drag = bg.gameObject.AddComponent<UiDrag>();
                 drag.home = handBar;
                 drag.onDrop = p => app.DropTile(id, p);
+                drag.onBegin = () => app.dominoTable.Hint(id);
+                drag.onEnd = () => app.dominoTable.ClearHint();
             }
         }
     }
@@ -1541,8 +1628,15 @@ public class GameUi : MonoBehaviour
         lastBeep = v.MyTurn ? secs : -1;
         timerSecs.color = hurry ? new Color(1f, 0.55f, 0.45f) : Color.white;
         turnChipBg.color = v.MyTurn ? new Color(0.05f, 0.1f, 0.2f, 0.97f) : new Color(0.03f, 0.06f, 0.13f, 0.9f);
+        // your turn just started: a chime, a short buzz, and the timer pulses gold three times
+        bool mine = v.MyTurn && v.phase == "play" && !app.Watching;
+        if (mine && !wasMyTurn) { turnPulseAt = Time.time; Sfx.Chime(); Sfx.Buzz(); }
+        wasMyTurn = mine;
+        float pk = Time.time - turnPulseAt;
+        float pulse = pk >= 0 && pk < 1.5f ? Mathf.Abs(Mathf.Sin(pk / 1.5f * Mathf.PI * 3)) * (1 - pk / 1.5f) : 0;
+        if (turnGlow != null) turnGlow.color = new Color(1f, 0.8f, 0.3f, pulse * 0.85f);
         if (hurry && v.MyTurn) turnChip.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(Time.time * 12));
-        else turnChip.localScale = Vector3.one;
+        else turnChip.localScale = Vector3.one * (1 + 0.12f * pulse);
         // chess: your own clock, ticking
         if (v.Board && v.clocks != null && v.you >= 0) roundText.Set(Loc.T("وقتك") + "  " + Clock(v, v.you));
         // names over the players

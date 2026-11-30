@@ -350,7 +350,7 @@ public partial class Menus : MonoBehaviour
                 if (refreshDaily != null && refreshOpen == refreshDaily) refreshOpen(); else if (!IsOpen && app.view == null) OpenDaily();
                 break;
             case "xp":
-                if (m.Bool("levelUp")) { FacebookEvents.Level((int)m.Num("level")); app.Toast(Loc.T("مستوى جديد!") + "  " + Loc.T("مستوى") + " " + (int)m.Num("level")); Sfx.Coins(); }
+                if (m.Bool("levelUp")) { FacebookEvents.Level((int)m.Num("level")); Growth.LevelUp((int)m.Num("level")); app.Toast(Loc.T("مستوى جديد!") + "  " + Loc.T("مستوى") + " " + (int)m.Num("level")); Sfx.Coins(); }
                 else app.Toast("+" + (int)m.Num("gained") + " XP");
                 break;
             case "monthlyPrize":
@@ -724,7 +724,7 @@ public partial class Menus : MonoBehaviour
             }
             var del = Row(list, 44, Card);
             At(Ui.Label(del, "امسح حسابي", 16, new Color(1f, 0.6f, 0.55f), StartAlign, Ui.Bold).rectTransform, 14, 200, 40);
-            var dl = Ui.Button(del, "امسح", new Color32(0x8a, 0x22, 0x1c, 0xff), Color.white, 14, () => { Sfx.Tap(); AskDelete(); });
+            var dl = Ui.Button(del, "امسح", new Color32(0xe0, 0x2a, 0x2a, 0xff), Color.white, 14, () => { Sfx.Tap(); AskDelete(); });
             At((RectTransform)dl.transform, 334, 150, 32);
             var ver = Row(list, 22);
             Ui.Label(ver, "Board Battles  ·  " + Application.version, 11, new Color(1, 1, 1, 0.4f)).rectTransform.Fill();

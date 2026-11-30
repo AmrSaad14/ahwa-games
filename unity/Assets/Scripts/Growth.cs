@@ -11,13 +11,26 @@ public static class Growth
 {
     /* ---------- the review card ---------- */
 
-    /// A win just happened: on the third one ever, ask for a review (once).
+    /// A win just happened: from the third one, ask for a review (Google decides whether the card shows).
     public static void Won()
     {
         int n = PlayerPrefs.GetInt("wins.count", 0) + 1;
         PlayerPrefs.SetInt("wins.count", n); PlayerPrefs.Save();
-        if (n < 3 || PlayerPrefs.GetInt("review.asked", 0) == 1 || App.Recording) return;
-        PlayerPrefs.SetInt("review.asked", 1); PlayerPrefs.Save();
+        if (n >= 3) MaybeAsk();
+    }
+
+    /// A new level (from the third): a happy moment, so a good one to ask in too.
+    public static void LevelUp(int level) { if (level >= 3) MaybeAsk(); }
+
+    /// At most once in 60 days, never during a recording (Google also limits how often the card appears).
+    static void MaybeAsk()
+    {
+        if (App.Recording) return;
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long last = long.TryParse(PlayerPrefs.GetString("review.at", "0"), out var l) ? l : 0;
+        if (last == 0 && PlayerPrefs.GetInt("review.asked", 0) == 1) last = now - 50 * 86400;   // (asked once already, by the older version)
+        if (now - last < 60 * 86400) return;
+        PlayerPrefs.SetString("review.at", now.ToString()); PlayerPrefs.SetInt("review.asked", 1); PlayerPrefs.Save();
         App.I.StartCoroutine(AskSoon());
     }
 

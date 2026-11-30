@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public Action<Vector2> onDrop;
+    public Action onBegin, onEnd;   // (the table shows where the tile can go while you drag it)
     public RectTransform home;
     RectTransform rt;
     Vector3 startPos, grab;
@@ -21,6 +22,7 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
         rt.SetAsLastSibling();
         rt.localScale = Vector3.one * 1.18f;
         Sfx.Tap();
+        onBegin?.Invoke();
     }
 
     public void OnDrag(PointerEventData e) { if (rt != null) rt.position = (Vector3)e.position + grab * 0.4f; }
@@ -29,6 +31,7 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
     {
         if (rt == null) return;
         rt.position = startPos; rt.localScale = Vector3.one; rt.SetSiblingIndex(startIndex);
+        onEnd?.Invoke();
         if (home != null && RectTransformUtility.RectangleContainsScreenPoint(home, e.position, null)) return;   // put back
         onDrop?.Invoke(e.position);
     }

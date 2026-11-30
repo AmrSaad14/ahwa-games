@@ -307,7 +307,7 @@ public static class Loc
         ["أي"] = "Any",
         ["كونكان زوجي"] = "Konkan (teams)",
         ["شريكك خلّص! كسبتوا الدور"] = "your partner went out! Your side wins the deal",
-        ["فريق ١"] = "Team 1",
+        ["فريق ١"] = "Team 1", ["ملصقات"] = "Stickers", ["يلا نلعب!"] = "Let's play!", ["ماتش تاني"] = "Rematch",
         ["فريق ٢"] = "Team 2",
         ["شريكك"] = "your partner",
         ["اقعد هنا"] = "Sit here",

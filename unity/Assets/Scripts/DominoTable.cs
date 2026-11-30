@@ -405,8 +405,33 @@ public class DominoTable : MonoBehaviour
         return go;
     }
 
+    /// While you drag a tile from your hand: the spots where it fits glow on the table (gone when you let go).
+    Transform hintG;
+    public void Hint(int id)
+    {
+        if (hintG == null) hintG = new GameObject("Hints").transform;
+        Clear(hintG);
+        var v = view;
+        if (v == null || id < 0 || !v.MyTurn) return;
+        if (v.open >= 0 && v.line.Empty && id != v.open) return;
+        foreach (var e in Domino.EndsFor(v.line, id))
+        {
+            var g = Domino.Preview(v.line, id, e, XMax);
+            var m = new GameObject("Hint " + e);
+            m.transform.SetParent(hintG, false);
+            m.AddComponent<MeshFilter>().sharedMesh = TileArt.Body;
+            m.AddComponent<MeshRenderer>().sharedMaterial = TileArt.GhostMat;
+            m.transform.localScale = Vector3.one * TS * 1.06f;
+            m.transform.SetPositionAndRotation(At(g.x, g.y, 0.02f), Along(g.ang));
+        }
+    }
+    public void ClearHint() { if (hintG != null) Clear(hintG); }
+
     void Update()
     {
+        // the spots where your tile can go pulse gold
+        if ((ghostG != null && ghostG.childCount > 0) || (hintG != null && hintG.childCount > 0))
+            TileArt.GhostMat.color = new Color(1f, 0.82f, 0.32f, 0.42f + Mathf.Sin(Time.time * 6f) * 0.22f);
         if (ring.activeSelf) { var c = ring.GetComponent<MeshRenderer>().sharedMaterial; c.color = new Color(1f, 0.81f, 0.43f, 0.45f + Mathf.Sin(Time.time * 3f) * 0.25f); }
     }
 }
