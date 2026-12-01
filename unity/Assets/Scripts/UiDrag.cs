@@ -12,6 +12,7 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
     RectTransform rt;
     Vector3 startPos, grab;
     int startIndex;
+    bool dragging;
 
     void Awake() { rt = (RectTransform)transform; }
 
@@ -22,8 +23,12 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
         rt.SetAsLastSibling();
         rt.localScale = Vector3.one * 1.18f;
         Sfx.Tap();
+        dragging = true;
         onBegin?.Invoke();
     }
+
+    // the hand was redrawn (or hidden) mid-drag: the drag ends here, so whatever it showed on the table goes too
+    void OnDisable() { if (dragging) { dragging = false; onEnd?.Invoke(); } }
 
     public void OnDrag(PointerEventData e) { if (rt != null) rt.position = (Vector3)e.position + grab * 0.4f; }
 
@@ -31,6 +36,7 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
     {
         if (rt == null) return;
         rt.position = startPos; rt.localScale = Vector3.one; rt.SetSiblingIndex(startIndex);
+        dragging = false;
         onEnd?.Invoke();
         if (home != null && RectTransformUtility.RectangleContainsScreenPoint(home, e.position, null)) return;   // put back
         onDrop?.Invoke(e.position);

@@ -258,6 +258,9 @@ public class DominoTable : MonoBehaviour
     {
         var v = view;
         Clear(lineG); Clear(propsG); Clear(ghostG);
+        // the glow for a dragged tile follows the table as it is now (a new tile, no longer your turn: gone)
+        if (hintId >= 0 && (v == null || !v.MyTurn || !v.hand.Contains(hintId))) ClearHint();
+        else if (hintId >= 0) Hint(hintId);
         ring.SetActive(false);
         if (v == null || v.phase == "lobby") return;
         if (v.Board) { TurnAndCheers(v); return; }   // chess, tawla, ludo: their board is drawn by BoardGame
@@ -411,6 +414,7 @@ public class DominoTable : MonoBehaviour
     {
         if (hintG == null) hintG = new GameObject("Hints").transform;
         Clear(hintG);
+        hintId = id;
         var v = view;
         if (v == null || id < 0 || !v.MyTurn) return;
         if (v.open >= 0 && v.line.Empty && id != v.open) return;
@@ -425,7 +429,8 @@ public class DominoTable : MonoBehaviour
             m.transform.SetPositionAndRotation(At(g.x, g.y, 0.02f), Along(g.ang));
         }
     }
-    public void ClearHint() { if (hintG != null) Clear(hintG); }
+    int hintId = -1;
+    public void ClearHint() { hintId = -1; if (hintG != null) Clear(hintG); }
 
     void Update()
     {
