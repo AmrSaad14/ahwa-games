@@ -1014,6 +1014,7 @@ public class GameUi : MonoBehaviour
         Ui.Shine(pill.transform, 0.22f); Ui.Ring(pill.transform, new Color(1, 0.96f, 0.8f, 0.7f));
         turnText = Ui.Label(pill.transform, "", 15, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
         turnText.rectTransform.Fill(6);
+        FitText.OneLine(turnText);   // "Hajj Mahmoud's turn": smaller letters, one line
         turnText.horizontalOverflow = HorizontalWrapMode.Wrap; turnText.resizeTextMaxSize = 15; turnText.resizeTextMinSize = 9; turnText.resizeTextForBestFit = true;
         handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(760, 86), new Vector2(0, 6));
 

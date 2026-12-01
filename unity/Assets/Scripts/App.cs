@@ -701,6 +701,8 @@ public class App : MonoBehaviour
         PaintGames(g);
         RefreshPlayNow();
         game.ShowPicker(g, Loc.T(GameNames[g]));
+        // the big button steps aside at once (not a frame later, in Update)
+        if (playNow != null) { playNow.gameObject.SetActive(false); if (playGlow != null) playGlow.gameObject.SetActive(false); }
     }
 
     /// The game cards at the bottom: the chosen one lit gold.
