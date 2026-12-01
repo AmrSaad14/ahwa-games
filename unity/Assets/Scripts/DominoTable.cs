@@ -259,7 +259,7 @@ public class DominoTable : MonoBehaviour
         var v = view;
         Clear(lineG); Clear(propsG); Clear(ghostG);
         // the glow for a dragged tile follows the table as it is now (a new tile, no longer your turn: gone)
-        if (hintId >= 0 && (v == null || !v.MyTurn || !v.hand.Contains(hintId))) ClearHint();
+        if (UiDrag.Active == null || v == null || !v.MyTurn || !v.hand.Contains(hintId)) ClearHint();
         else if (hintId >= 0) Hint(hintId);
         ring.SetActive(false);
         if (v == null || v.phase == "lobby") return;
@@ -435,6 +435,8 @@ public class DominoTable : MonoBehaviour
     void Update()
     {
         // the spots where your tile can go pulse gold
+        // a glow with no finger dragging its tile (a drag that ended unseen): gone
+        if (hintG != null && hintG.childCount > 0 && UiDrag.Active == null) ClearHint();
         if ((ghostG != null && ghostG.childCount > 0) || (hintG != null && hintG.childCount > 0))
             TileArt.GhostMat.color = new Color(1f, 0.82f, 0.32f, 0.42f + Mathf.Sin(Time.time * 6f) * 0.22f);
         if (ring.activeSelf) { var c = ring.GetComponent<MeshRenderer>().sharedMaterial; c.color = new Color(1f, 0.81f, 0.43f, 0.45f + Mathf.Sin(Time.time * 3f) * 0.25f); }
