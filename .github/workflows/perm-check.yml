@@ -1,0 +1,23 @@
+# One-off: what the workflow token may do with releases now that the repository is private.
+name: Permission check
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set +e
+          echo "token permissions:"; curl -sI -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GH_REPO | grep -i "x-oauth\|x-accepted\|x-github-sso" 
+          echo hi > probe.txt
+          gh release create perm-probe probe.txt --title probe --prerelease --notes probe --target "$GITHUB_SHA"; echo "create: $?"
+          gh release delete perm-probe --yes --cleanup-tag; echo "delete: $?"
+          gh release upload unity-aab probe.txt --clobber; echo "upload to existing: $?"
+          gh release delete-asset unity-aab probe.txt --yes; echo "delete asset: $?"
+          gh api repos/$GH_REPO/git/refs -f ref=refs/tags/perm-probe2 -f sha=$GITHUB_SHA; echo "tag: $?"
+          gh api -X DELETE repos/$GH_REPO/git/refs/tags/perm-probe2; echo "tag delete: $?"
