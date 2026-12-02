@@ -10,7 +10,7 @@ import { CHEST } from '../shared/missions';
 import { LP } from '../shared/leagues';
 import { SP } from '../shared/season';
 import { GAMES, type GameId } from '../shared/engine';
-import { SEASON_PASS, TIERS, SEASON_TIERS, type Reward } from '../shared/season';
+import { SEASON_PASS, TIERS, SEASON_TIERS, SEASON_LAYOUT, isBoost, type Reward } from '../shared/season';
 import { skinById } from '../shared/skins';
 import { TOURNEY } from './tourney';
 import { EVENTS, cleanEvent, type EventDef } from '../shared/events';
@@ -26,7 +26,7 @@ export interface GameSettings {
     prefixes: string[];       // accepted mobile prefixes (Vodafone: 010)
   };
   tourney: { enabled: boolean; weekday: number; hour: number; game: TourneyGame; prizes: number[]; played: number };
-  season: { enabled: boolean; passCoins: number; passEgp: number; tiers: { free: Reward; prem: Reward }[] };
+  season: { enabled: boolean; passCoins: number; passEgp: number; layout?: number; tiers: { free: Reward; prem: Reward }[] };   // passCoins: no longer used (premium is Google Play only)
   economy: {
     startCoins: number; adReward: number; adsPerDay: number; skinAdsPerDay: number; streak: number[]; weeklyPrizes: number[]; tutorialCoins: number; comebackCoins: number; comebackDays: number;
     /** the coins each player puts on the table (the choices in the game) and the share the game keeps (%) */
@@ -63,7 +63,7 @@ function defaults(): GameSettings {
   return {
     prizes: { enabled: false, egp: 500, claimDays: 30, prefixes: ['010'] },   // off for now: switch on in the dashboard
     tourney: { enabled: true, weekday: TOURNEY.weekday, hour: TOURNEY.hour, game: 'rotate', prizes: [...TOURNEY.prizes], played: TOURNEY.played },
-    season: { enabled: true, passCoins: SEASON_PASS.coins, passEgp: SEASON_PASS.egp, tiers: TIERS.map(t => ({ free: { ...t.free }, prem: { ...t.prem } })) },
+    season: { enabled: true, passCoins: 0, passEgp: SEASON_PASS.egp, layout: SEASON_LAYOUT, tiers: TIERS.map(t => ({ free: { ...t.free }, prem: { ...t.prem } })) },
     economy: { startCoins: ECONOMY.startCoins, adReward: ECONOMY.adReward, adsPerDay: ECONOMY.adsPerDay, skinAdsPerDay: ECONOMY.skinAdsPerDay, tutorialCoins: ECONOMY.tutorialCoins, comebackCoins: ECONOMY.comebackCoins, comebackDays: ECONOMY.comebackDays, streak: [...STREAK], weeklyPrizes: [...WEEKLY_PRIZES],
       stakes: [...STAKES], houseFeePct: Math.round(ECONOMY.houseFee * 100), monthlyPrizes: [...MONTHLY_EARNER_PRIZES], referralBonus: ECONOMY.referralBonus, doubleMax: ECONOMY.doubleMax,
       govPrize: GOV_WEEK.prize, govTop: GOV_WEEK.top, govMinGames: GOV_WEEK.minGames, chestCoins: [...CHEST.coins], wheelCoins: WHEEL.segments.map(x => x.coins), wheelMaxSpins: WHEEL.maxSpins },
@@ -97,6 +97,7 @@ const stakes = (v: unknown, d: number[]) => {
 function reward(v: unknown, d: Reward): Reward {
   const r = v as { coins?: unknown; skin?: unknown };
   if (r && typeof r.skin === 'string' && skinById(r.skin)) return { skin: r.skin };
+  const b = (v as { boost?: unknown })?.boost; if (isBoost(b)) return { boost: b };
   if (r && r.coins !== undefined) return { coins: int(r.coins, 0, 100_000_000, 'coins' in d ? d.coins : 0) };
   return d;
 }
@@ -107,7 +108,8 @@ export function sanitize(input: unknown, cur: GameSettings): GameSettings {
   const c = i.prizes ?? {}, t = i.tourney ?? {}, s = i.season ?? {}, e = i.economy ?? {}, p = i.play ?? {}, m = i.maintenance ?? {}, n = i.notice ?? {}, ti = i.titles ?? {};
   const curTi = cur.titles ?? SHIPPED_TITLES;
   const games: TourneyGame[] = ['rotate', 'domino', 'tawla', 'chess', 'ludo'];
-  const tiers = Array.isArray(s.tiers) ? s.tiers : cur.season.tiers;
+  // tiers saved from an older layout of the track give way to the shipped ones
+  const tiers = Array.isArray(s.tiers) && s.layout === SEASON_LAYOUT ? s.tiers : SHIPPED.season.tiers;
   return {
     prizes: {
       enabled: bool(c.enabled, cur.prizes.enabled),
@@ -125,12 +127,16 @@ export function sanitize(input: unknown, cur: GameSettings): GameSettings {
     },
     season: {
       enabled: bool(s.enabled, cur.season.enabled ?? true),
-      passCoins: int(s.passCoins, 0, 100_000_000, cur.season.passCoins),
+      passCoins: 0,
       passEgp: int(s.passEgp, 1, 100_000, cur.season.passEgp),
+      layout: SEASON_LAYOUT,
       tiers: Array.from({ length: SEASON_TIERS }, (_, k) => {
-        const was = cur.season.tiers[k] ?? SHIPPED.season.tiers[k], x = tiers[k] as { free?: unknown; prem?: unknown } | undefined;
+        const ship = SHIPPED.season.tiers[k];
+        const was = (cur.season.layout === SEASON_LAYOUT ? cur.season.tiers[k] : undefined) ?? ship, x = tiers[k] as { free?: unknown; prem?: unknown } | undefined;
         const prem = reward(x?.prem, was.prem);
-        return { free: reward(x?.free, was.free), prem: 'skin' in prem ? prem : was.prem };   // premium: skins only
+        // premium: season-only skins (never sold in the shop) or a boost; never coins
+        const passOnly = (r: Reward) => 'boost' in r || 'skin' in r && !!skinById(r.skin)?.pass;
+        return { free: reward(x?.free, was.free), prem: passOnly(prem) ? prem : passOnly(was.prem) ? was.prem : ship.prem };
       }),
     },
     economy: {
@@ -175,7 +181,7 @@ export function sanitize(input: unknown, cur: GameSettings): GameSettings {
 /** Puts settings into the running game: the shared tables the rest of the server reads. */
 function apply(s: GameSettings) {
   Object.assign(TOURNEY, { weekday: s.tourney.weekday, hour: s.tourney.hour, prizes: [...s.tourney.prizes], played: s.tourney.played, enabled: s.tourney.enabled, game: s.tourney.game });
-  SEASON_PASS.coins = s.season.passCoins; SEASON_PASS.egp = s.season.passEgp; SEASON_PASS.enabled = s.season.enabled;
+  SEASON_PASS.coins = 0; SEASON_PASS.egp = s.season.passEgp; SEASON_PASS.enabled = s.season.enabled;
   s.season.tiers.forEach((t, k) => { if (TIERS[k]) { TIERS[k].free = { ...t.free }; TIERS[k].prem = { ...t.prem }; } });
   ECONOMY.startCoins = s.economy.startCoins; ECONOMY.adReward = s.economy.adReward; ECONOMY.adsPerDay = s.economy.adsPerDay; ECONOMY.skinAdsPerDay = s.economy.skinAdsPerDay;
   ECONOMY.tutorialCoins = s.economy.tutorialCoins; ECONOMY.comebackCoins = s.economy.comebackCoins; ECONOMY.comebackDays = s.economy.comebackDays;

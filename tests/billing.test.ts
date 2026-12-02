@@ -31,6 +31,7 @@ test('billing: a paid season pass is accepted and consumed; pending and other-ac
   const g = fakeGoogle({
     '/products/season_pass/tokens/good': { purchaseState: 0, consumptionState: 0, orderId: 'GPA.1', obfuscatedExternalAccountId: crypto.createHash('md5').update('u1').digest('hex') },
     '/products/season_pass/tokens/pending': { purchaseState: 2 },
+    '/products/boost_win2x_10/tokens/boost': { purchaseState: 0, consumptionState: 0, orderId: 'GPA.3', obfuscatedExternalAccountId: crypto.createHash('md5').update('u1').digest('hex') },
     '/products/season_pass/tokens/theirs': { purchaseState: 0, obfuscatedExternalAccountId: 'someone-else' },
     ':consume': {},
   });
@@ -42,6 +43,7 @@ test('billing: a paid season pass is accepted and consumed; pending and other-ac
     assert.deepEqual(await b.verify('u1', 'season_pass', 'theirs'), { ok: false, code: 'wrong_account' });
     assert.deepEqual(await b.verify('u1', 'season_pass', 'unknown'), { ok: false, code: 'bad_purchase' });
     assert.deepEqual(await b.verify('u1', 'coins_100k', 'good'), { ok: false, code: 'bad_product' }, 'coins are not sold');
+    assert.deepEqual(await b.verify('u1', 'boost_win2x_10', 'boost'), { ok: true, coins: 0, until: 0, orderId: 'GPA.3' }, 'the double-win boosts are sold');
     assert.equal(g.calls.filter(c => c.includes('oauth2') || c.startsWith('POST /token')).length, 1, 'one access token, reused');
   } finally { g.restore(); }
 });

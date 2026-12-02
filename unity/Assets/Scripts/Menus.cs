@@ -1088,7 +1088,7 @@ public partial class Menus : MonoBehaviour
         refreshOpen = () =>
         {
             foreach (Transform c in body) Destroy(c.gameObject);
-            var area = Tabs(body, new[] { "كوينز ببلاش", "ترابيزات", "قطع", "زهر", "طربوش", "مشروب", "احتفال", "الموسم المميز" }, shopTab, i => { shopTab = i; refreshOpen(); });
+            var area = Tabs(body, new[] { "كوينز ببلاش", "ترابيزات", "قطع", "زهر", "طربوش", "مشروب", "احتفال", "عروض", "المخزن" }, shopTab, i => { shopTab = i; refreshOpen(); });
             // your coins, bottom corner; your collection, the other corner
             var have = Ui.Label(area, Loc.T("رصيدك") + ": " + ((long)(user?.Num("coins") ?? 0)).ToString("N0"), 13, Ui.GoldLight, StartAlign, Ui.Bold);
             have.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(640, 20), new Vector2(0, -6));
@@ -1116,26 +1116,78 @@ public partial class Menus : MonoBehaviour
                 var note = Ui.Label(area, Loc.T(Note(cat)), 11, new Color(1, 1, 1, 0.55f));
                 note.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(460, 16), new Vector2(0, 14));
             }
-            else
-            {
-                // the no-ads plan: 199 EGP a month on Google Play (a subscription, cancelled any time in Google Play)
-                var c = ShopCard(row, 0, 1);
-                c.sizeDelta = new Vector2(340, c.sizeDelta.y);
-                var vi = Ui.Picture(c, "Icon", Icon("t_crown")); vi.color = Ui.Gold; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(0, -10));
-                Ui.Label(c, "بدون إعلانات", 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold).rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(320, 28), new Vector2(0, -58));
-                var nd = Ui.Label(c, "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من جوجل بلاي", 12, Color.white, TextAnchor.MiddleCenter);
-                nd.horizontalOverflow = HorizontalWrapMode.Wrap;
-                nd.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(310, 40), new Vector2(0, -88));
-                double until = user != null ? user.Num("adFreeUntil") : 0;
-                if (until > App.LocalMs())
-                {
-                    var d = System.DateTimeOffset.FromUnixTimeMilliseconds((long)until).ToLocalTime();
-                    BuyButton(c, Loc.T("مفعّل لحد") + " " + d.Day + "/" + d.Month, new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
-                }
-                else BuyButton(c, "199 " + Loc.T("ج.م") + " / " + Loc.T("شهر"), Ui.Gold, Ui.Ink, () => Billing.Buy(Billing.NoAds));
-            }
+            else if (shopTab == 7) DrawOffers(row);
+            else DrawInventory(row);
         };
         refreshOpen();
+    }
+
+    /// A card of a set width in a row of `n` (the offers and the inventory: wider than the skin cards).
+    static RectTransform WideCard(RectTransform row, int i, int n, float w)
+    {
+        const float Gap = 12;
+        int k = Loc.En ? i : n - 1 - i;
+        var c = Ui.Box(row, "Card", Card).rectTransform;
+        c.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(w, 196), new Vector2((k - (n - 1) / 2f) * (w + Gap), 4));
+        return c;
+    }
+    static Text CardText(RectTransform c, string text, int size, Color color, float y, float h, bool bold = false)
+    {
+        var l = Ui.Label(c, text, size, color, TextAnchor.MiddleCenter, bold ? Ui.Bold : null);
+        l.horizontalOverflow = HorizontalWrapMode.Wrap;
+        l.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(c.sizeDelta.x - 16, h), new Vector2(0, y));
+        return l;
+    }
+
+    /// Offers on Google Play: the double-win boosts (49 EGP for 5 matches, 89 EGP for 10) and the no-ads plan.
+    void DrawOffers(RectTransform row)
+    {
+        var packs = new[] { ("boost_win2x_5", 5, 49), ("boost_win2x_10", 10, 89) };
+        for (int i = 0; i < packs.Length; i++)
+        {
+            var (id, matches, egp) = packs[i];
+            var c = WideCard(row, i, 3, 204);
+            BoostIcon(c, 50, new Vector2(0, -10));
+            CardText(c, Loc.T("ضاعف كوينز المكسب"), 16, Ui.Gold, -64, 24, true);
+            CardText(c, Loc.En ? "for " + matches + " matches" : "لمدة " + (matches == 5 ? "٥" : "١٠") + " ماتشات", 13, Color.white, -88, 20);
+            CardText(c, Loc.T("كل ماتش تكسبه عليه كوينز بيتضاعف"), 11, new Color(1, 1, 1, 0.6f), -110, 30);
+            BuyButton(c, egp + " " + Loc.T("ج.م"), Ui.Gold, Ui.Ink, () => Billing.Buy(id));
+        }
+        {
+            // the no-ads plan: 199 EGP a month on Google Play (a subscription, cancelled any time in Google Play)
+            var c = WideCard(row, 2, 3, 204);
+            var vi = Ui.Picture(c, "Icon", Icon("t_crown")); vi.color = Ui.Gold; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(0, -12));
+            CardText(c, "بدون إعلانات", 16, Ui.Gold, -64, 24, true);
+            CardText(c, "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من جوجل بلاي", 11, Color.white, -88, 52);
+            double until = user != null ? user.Num("adFreeUntil") : 0;
+            if (until > App.LocalMs())
+            {
+                var d = System.DateTimeOffset.FromUnixTimeMilliseconds((long)until).ToLocalTime();
+                BuyButton(c, Loc.T("مفعّل لحد") + " " + d.Day + "/" + d.Month, new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
+            }
+            else BuyButton(c, "199 " + Loc.T("ج.م") + " / " + Loc.T("شهر"), Ui.Gold, Ui.Ink, () => Billing.Buy(Billing.NoAds));
+        }
+    }
+
+    /// The inventory: boosts you keep until you switch them on, and the way to your skins.
+    void DrawInventory(RectTransform row)
+    {
+        var b = user?.Obj("boosts")?.Obj("win2x");
+        int owned = b != null ? (int)b.Num("owned") : 0, left = b != null ? (int)b.Num("left") : 0;
+        var c = WideCard(row, 0, 2, 300);
+        BoostIcon(c, 50, new Vector2(0, -10));
+        CardText(c, Loc.T("ضاعف كوينز المكسب"), 16, Ui.Gold, -64, 24, true);
+        CardText(c, Loc.T("عندك") + ": " + owned + "  ·  " + Loc.T("كل واحد ٥ ماتشات"), 13, Color.white, -88, 20);
+        CardText(c, left > 0 ? Loc.T("شغّال دلوقتي، فاضل") + " " + left + " " + Loc.T("ماتشات") : Loc.T("بيضاعف الكوينز اللي تكسبها في الماتشات اللي عليها رهان"), 11, left > 0 ? new Color(0.55f, 0.9f, 0.6f) : new Color(1, 1, 1, 0.6f), -110, 30);
+        if (owned > 0) BuyButton(c, Loc.T("شغّله"), Ui.Gold, Ui.Ink, () => app.Send(new Dictionary<string, object> { ["t"] = "useBoost", ["kind"] = "win2x" }));
+        else BuyButton(c, Loc.T("هات من العروض"), new Color(1, 1, 1, 0.1f), Ui.Gold, () => { shopTab = 7; refreshOpen(); });
+        // your skins live in your collection
+        var k = WideCard(row, 1, 2, 300);
+        var ci = Ui.Picture(k, "Icon", Icon("chest")); ci.color = Ui.Gold; ci.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(48, 48), new Vector2(0, -10));
+        CardText(k, Loc.T("مجموعتي"), 16, Ui.Gold, -64, 24, true);
+        int mine = 0, total = 0; foreach (var d in Skins.All) { total++; if (Skins.Owns(d.id)) mine++; }
+        CardText(k, Loc.T("كل مجموعتك") + " " + mine + " / " + total, 13, Color.white, -88, 20);
+        BuyButton(k, Loc.T("افتح مجموعتي"), new Color(1, 1, 1, 0.1f), Ui.Gold, () => { Close(); OpenCollection(0); });
     }
 
     /// Your collection: every skin you have (the classic ones too), kind by kind, to wear with a tap.

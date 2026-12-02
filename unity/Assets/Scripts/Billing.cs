@@ -1,8 +1,9 @@
-// Buying with real money through Google Play: coin packs, the season pass (299 EGP) and the ad-free month.
+// Buying with real money through Google Play: the season pass (299 EGP), the double-win boosts (49 and 89 EGP)
+// and the ad-free month.
 // Google Play takes the payment (Plugins/Android/BBBilling.java); the app sends the purchase token to the
 // server, which checks it with Google and credits it exactly once ("bought"); then the purchase is finished on
 // the phone (consumed, or acknowledged for the subscription). Products are set up in the Play Console with
-// these ids: season_pass (one-time), no_ads_monthly (subscription). Coins are not sold.
+// these ids: season_pass, boost_win2x_5, boost_win2x_10 (one-time, consumable), no_ads_monthly (subscription). Coins are not sold.
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
@@ -75,6 +76,7 @@ public static class Billing
 #endif
         var app = App.I; if (app == null) return;
         if (product == "season_pass") app.Toast(Loc.T("المميز اتفتح! الموسم كله بقى ليك"));
+        else if (product.StartsWith("boost_")) { Sfx.Coins(); app.Toast(Loc.T("المضاعف اتحط في المخزن. شغّله من المتجر وقت ما تحب"), 4f); }
         else if (product == NoAds) { FacebookEvents.Subscribe(product); app.Toast(Loc.T("مفيش إعلانات خلاص، استمتع")); }
         else if (m.Num("coins") > 0) { app.Toast("+" + Loc.Short((long)m.Num("coins"))); Sfx.Coins(); }
     }

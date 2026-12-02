@@ -13,7 +13,7 @@ import { ECONOMY, WEEKLY_PRIZES, WHEEL, wheelCost, cairoDay, levelOf, nextCairoD
 import { Equipped, adsForSkin, isFree, skinById } from '../shared/skins';
 import { activeEvent } from '../shared/events';
 import { CHEST, MISSION_SP, counts, missionById, missionsFor, type MissionEvent } from '../shared/missions';
-import { SEASON_PASS, SEASON_TIERS, SP, TIERS, seasonEndsAt, seasonOf, tierOf } from '../shared/season';
+import { BOOSTS, type BoostKind, SEASON_PASS, SEASON_TIERS, SP, SP_PER_TIER, TIERS, passEndsAt, passSeasonOf, seasonOf, tierOf } from '../shared/season';
 import type { GameId as Game } from '../shared/engine';
 import { maskPhone } from './login';
 import { publicId } from '../shared/table';
@@ -170,6 +170,8 @@ export class Store {
     this.db.exec(`CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, status TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (a, b));
       CREATE INDEX IF NOT EXISTS friends_b ON friends(b)`);
     this.db.exec('CREATE TABLE IF NOT EXISTS user_skins (user_id TEXT NOT NULL, skin TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, skin))');
+    // boosts in the inventory: how many are kept, and how many matches the one switched on still covers
+    this.db.exec('CREATE TABLE IF NOT EXISTS boosts (user_id TEXT NOT NULL, kind TEXT NOT NULL, owned INTEGER NOT NULL DEFAULT 0, left INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, kind))');
     // every store purchase, so the same purchase can never be credited twice
     this.db.exec(`CREATE TABLE IF NOT EXISTS purchases (
       token TEXT PRIMARY KEY, user_id TEXT NOT NULL, product TEXT NOT NULL, order_id TEXT, ts INTEGER NOT NULL, coins INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0)`);
@@ -715,7 +717,7 @@ export class Store {
     return { ...toPublic(u), adFreeUntil, titles: this.titlesOf(u.id, now), title: this.wornTitle(u.id, now), chest: this.chestState(u.id, now), tutorial: !!u.tutorial, prayerPush: u.prayer_push !== 0, gov: u.gov || null, govNext: u.gov ? (u.gov_at ?? 0) + GOV_LOCK_DAYS * 86_400_000 : 0, country: u.country || null, ludoColor: u.ludo_color ?? -1, leagues: this.leaguesOf(u.id, now), wheel: this.wheelState(u, now), xp: u.xp ?? 0, level: levelOf(u.xp ?? 0), streak: u.streak ?? 0, daily: this.dailyState(u), code: this.friendCode(u.id), ratings: this.ratingsOf(u.id),
       adsLeft: Math.max(0, ECONOMY.adsPerDay - this.adsToday(u.id)), skins: this.skinsOf(u.id),
       skinAds: this.skinAdsOf(u.id), skinAdsLeft: Math.max(0, ECONOMY.skinAdsPerDay - this.skinAdsToday(u.id)),
-      missions: this.missions(u.id), missionsAt: nextCairoDay(now), season,
+      missions: this.missions(u.id), missionsAt: nextCairoDay(now), season, boosts: this.boostsOf(u.id),
       canRefer: !u.ref_by && now - u.created < REFER_DAYS * 86_400_000, referred: !!u.ref_by, muted: (u.muted_until ?? 0) > now ? u.muted_until : 0 };
   }
 
@@ -785,38 +787,52 @@ export class Store {
     return this.db.prepare('SELECT sp, premium, free, prem FROM season WHERE user_id = ? AND season = ?').get(uid, season) as { sp: number; premium: number; free: string; prem: string } | undefined;
   }
   seasonState(uid: string, now = Date.now()) {
-    const id = seasonOf(now), r = this.seasonRow(uid, id);
+    const id = passSeasonOf(now), r = this.seasonRow(uid, id);
     const list = (j: string | undefined) => { try { return (JSON.parse(j || '[]') as number[]).filter(n => Number.isInteger(n)); } catch { return []; } };
     const sp = r?.sp ?? 0;
-    return { id, endsAt: seasonEndsAt(now), sp, tier: tierOf(sp), premium: !!r?.premium, free: list(r?.free), prem: list(r?.prem), price: SEASON_PASS.coins, egp: SEASON_PASS.egp, tiers: TIERS };
+    return { id, endsAt: passEndsAt(now), sp, tier: tierOf(sp), premium: !!r?.premium, free: list(r?.free), prem: list(r?.prem), price: SEASON_PASS.coins, egp: SEASON_PASS.egp, spPerTier: SP_PER_TIER, tiers: TIERS };
   }
   /** Season points; returns the tier before and after. */
   addSeasonSp(uid: string, n: number, now = Date.now()): { from: number; to: number } {
-    const id = seasonOf(now), before = this.seasonRow(uid, id)?.sp ?? 0;
+    const id = passSeasonOf(now), before = this.seasonRow(uid, id)?.sp ?? 0;
     const ev = activeEvent(now); if (ev && ev.spMult > 1) n = Math.round(n * ev.spMult);   // an event: more season points
     if (!SEASON_PASS.enabled) return { from: tierOf(before), to: tierOf(before) };   // the season is switched off
     this.db.prepare('INSERT INTO season (user_id, season, sp) VALUES (?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET sp = sp + excluded.sp').run(uid, id, n);
     return { from: tierOf(before), to: tierOf(before + n) };
   }
-  /** Open the premium track for this season (paid with coins, or a store purchase when `paid`). */
+  /** Open the premium track for this season: a Google Play purchase only (`paid`); coins can't open it any more. */
   seasonPremium(uid: string, paid: boolean, now = Date.now()): string | null {
-    const id = seasonOf(now);
-    if (!paid && !SEASON_PASS.enabled) return 'season_off';
+    if (!paid) return 'premium_store_only';
+    const id = passSeasonOf(now);
     if (this.seasonRow(uid, id)?.premium) return 'already_premium';
-    this.db.exec('BEGIN');
-    try {
-      if (!paid) {
-        const r = this.db.prepare('UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?').run(SEASON_PASS.coins, uid, SEASON_PASS.coins);
-        if (!Number(r.changes)) { this.db.exec('ROLLBACK'); return 'not_enough_coins'; }
-      }
-      this.db.prepare('INSERT INTO season (user_id, season, premium) VALUES (?, ?, 1) ON CONFLICT(user_id, season) DO UPDATE SET premium = 1').run(uid, id);
-      this.db.exec('COMMIT');
-    } catch (e) { this.db.exec('ROLLBACK'); throw e; }
-    if (!paid) this.logCoins(uid, 'season', -SEASON_PASS.coins);
+    this.db.prepare('INSERT INTO season (user_id, season, premium) VALUES (?, ?, 1) ON CONFLICT(user_id, season) DO UPDATE SET premium = 1').run(uid, id);
     return null;
   }
+  /* ---------- boosts (the inventory) ---------- */
+
+  /** Every boost kind: how many are kept, and how many matches the active one still covers. */
+  boostsOf(uid: string): Record<BoostKind, { owned: number; left: number }> {
+    const out = {} as Record<BoostKind, { owned: number; left: number }>;
+    for (const k of Object.keys(BOOSTS) as BoostKind[]) out[k] = { owned: 0, left: 0 };
+    for (const r of this.db.prepare('SELECT kind, owned, left FROM boosts WHERE user_id = ?').all(uid) as { kind: string; owned: number; left: number }[])
+      if (r.kind in out) out[r.kind as BoostKind] = { owned: r.owned, left: r.left };
+    return out;
+  }
+  addBoost(uid: string, kind: BoostKind, n = 1) {
+    this.db.prepare('INSERT INTO boosts (user_id, kind, owned) VALUES (?, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET owned = owned + excluded.owned').run(uid, kind, n);
+  }
+  /** Switch a kept boost on: it covers the next matches (added to any still running). */
+  useBoost(uid: string, kind: BoostKind): string | null {
+    const r = this.db.prepare('UPDATE boosts SET owned = owned - 1, left = left + ? WHERE user_id = ? AND kind = ? AND owned > 0').run(BOOSTS[kind].matches, uid, kind);
+    return Number(r.changes) ? null : 'no_boost';
+  }
+  /** A match for coins finished: uses up one match of the active boost; true when one was on for it. */
+  boostMatch(uid: string, kind: BoostKind): boolean {
+    return !!Number(this.db.prepare('UPDATE boosts SET left = left - 1 WHERE user_id = ? AND kind = ? AND left > 0').run(uid, kind).changes);
+  }
+
   /** Collect a tier's reward on one track. */
-  seasonClaim(uid: string, tier: number, track: 'free' | 'prem', now = Date.now()): { coins?: number; skin?: string } | string {
+  seasonClaim(uid: string, tier: number, track: 'free' | 'prem', now = Date.now()): { coins?: number; skin?: string; boost?: BoostKind } | string {
     if (!SEASON_PASS.enabled) return 'season_off';
     const st = this.seasonState(uid, now);
     if (!Number.isInteger(tier) || tier < 1 || tier > SEASON_TIERS) return 'bad_tier';
@@ -830,10 +846,12 @@ export class Store {
       this.db.prepare(`INSERT INTO season (user_id, season, ${track}) VALUES (?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET ${track} = excluded.${track}`)
         .run(uid, st.id, JSON.stringify([...got, tier]));
       if ('coins' in reward) this.addCoins(uid, reward.coins);
+      else if ('boost' in reward) this.addBoost(uid, reward.boost);
       else this.db.prepare('INSERT OR IGNORE INTO user_skins (user_id, skin, ts) VALUES (?, ?, ?)').run(uid, reward.skin, now);
       this.db.exec('COMMIT');
     } catch (e) { this.db.exec('ROLLBACK'); throw e; }
     if ('coins' in reward) { this.logCoins(uid, 'season', reward.coins); return { coins: reward.coins }; }
+    if ('boost' in reward) return { boost: reward.boost };
     return { skin: reward.skin };
   }
 
@@ -1106,7 +1124,7 @@ export class Store {
   /** The numbers on the dashboard's front page. */
   adminOverview(now = Date.now()) {
     const day = nextCairoDay(now) - 86_400_000, week = now - 7 * 86_400_000;
-    const season = seasonOf(now);
+    const season = passSeasonOf(now);
     return {
       players: this.n('SELECT COUNT(*) AS n FROM users'),
       signedIn: this.n('SELECT COUNT(*) AS n FROM users WHERE google_sub IS NOT NULL OR apple_sub IS NOT NULL OR fb_sub IS NOT NULL OR phone IS NOT NULL OR email IS NOT NULL'),
@@ -1167,7 +1185,7 @@ export class Store {
       prizes: this.db.prepare('SELECT * FROM prizes WHERE user_id = ? ORDER BY id DESC LIMIT 50').all(id),
       reportsAbout: this.db.prepare('SELECT r.*, u.name AS from_name FROM reports r LEFT JOIN users u ON u.id = r.from_id WHERE about_id = ? ORDER BY ts DESC LIMIT 50').all(id),
       reportsBy: this.n('SELECT COUNT(*) AS n FROM reports WHERE from_id = ?', id),
-      season: this.seasonState(id), friends: this.friendCount(id), referredBy: u.ref_by ?? null,
+      season: this.seasonState(id), boosts: this.boostsOf(id), friends: this.friendCount(id), referredBy: u.ref_by ?? null,
       titles: this.titlesOf(id), title: this.wornTitle(id),
     };
   }
@@ -1189,11 +1207,11 @@ export class Store {
   adminRename(id: string, name: string) { this.db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name.slice(0, 24), id); }
   adminUnmute(id: string) { this.db.prepare('UPDATE users SET muted_until = 0 WHERE id = ?').run(id); }
   adminSeasonPremium(id: string, on: boolean, now = Date.now()) {
-    const sid = seasonOf(now);
+    const sid = passSeasonOf(now);
     this.db.prepare('INSERT INTO season (user_id, season, premium) VALUES (?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET premium = excluded.premium').run(id, sid, on ? 1 : 0);
   }
   adminSeasonSp(id: string, sp: number, now = Date.now()) {
-    const sid = seasonOf(now);
+    const sid = passSeasonOf(now);
     this.db.prepare('INSERT INTO season (user_id, season, sp) VALUES (?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET sp = excluded.sp').run(id, sid, Math.max(0, Math.round(sp)));
   }
 
@@ -1221,13 +1239,13 @@ export class Store {
   }
   adminIdsSeenSince(since: number): string[] { return (this.db.prepare('SELECT id FROM users WHERE seen >= ? AND banned = 0').all(since) as { id: string }[]).map(r => r.id); }
 
-  /** The season pass this month: how many bought it, and how far players have got. */
+  /** The season pass this season: how many bought it, and how far players have got. */
   adminSeason(now = Date.now()) {
-    const sid = seasonOf(now);
+    const sid = passSeasonOf(now);
     const rows = this.db.prepare('SELECT sp, premium FROM season WHERE season = ?').all(sid) as { sp: number; premium: number }[];
     const tiers = Array.from({ length: SEASON_TIERS + 1 }, () => 0);
     for (const r of rows) tiers[tierOf(r.sp)]++;
-    return { season: sid, endsAt: seasonEndsAt(now), players: rows.length, premium: rows.filter(r => r.premium).length,
+    return { season: sid, endsAt: passEndsAt(now), players: rows.length, premium: rows.filter(r => r.premium).length,
       paidPlay: this.n("SELECT COUNT(*) AS n FROM purchases WHERE product = 'season_pass' AND ts >= ?", now - 40 * 86_400_000), tiers };
   }
 

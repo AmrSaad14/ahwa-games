@@ -17,6 +17,7 @@ public static class Look
         ["hat_fez_red"] = new Color(0.62f, 0.05f, 0.08f), ["hat_fez_black"] = new Color(0.07f, 0.07f, 0.08f),
         ["hat_fez_green"] = new Color(0.08f, 0.36f, 0.18f), ["hat_fez_navy"] = new Color(0.09f, 0.13f, 0.34f),
         ["hat_fez_white"] = new Color(0.93f, 0.91f, 0.86f), ["hat_fez_gold"] = new Color(0.86f, 0.64f, 0.18f),
+        ["hat_fez_ruby"] = new Color(0.62f, 0.03f, 0.16f), ["hat_fez_royal"] = new Color(0.27f, 0.07f, 0.45f),
         ["hat_fez_ramadan"] = new Color(0.33f, 0.12f, 0.5f), ["hat_fez_eid"] = new Color(0.1f, 0.6f, 0.55f),
     };
     public static Color HatColor(string id) => id != null && HatColors.TryGetValue(id, out var c) ? c : new Color(0.62f, 0.05f, 0.08f);
@@ -50,7 +51,7 @@ public static class Look
     {
         if (p == null || string.IsNullOrEmpty(hat) || hat == "hat_classic" || !Man(ch) || p.Head == null) return;
         var color = HatColor(hat);
-        float metal = hat == "hat_fez_gold" ? 0.6f : 0;
+        float metal = hat == "hat_fez_gold" ? 0.6f : hat == "hat_fez_ruby" || hat == "hat_fez_royal" ? 0.25f : 0;
         // their own hat: Am Fathi's tarboosh changes colour; Hajj Mahmoud's emma comes off for the tarboosh
         Renderer own = null;
         foreach (var r in p.GetComponentsInChildren<Renderer>(true))
@@ -92,6 +93,7 @@ public static class Look
         var px = new Color[S * S];
         Color baseC = id == "felt_green" ? new Color(0.07f, 0.3f, 0.16f) : id == "felt_red" ? new Color(0.42f, 0.05f, 0.07f)
             : id == "felt_blue" ? new Color(0.07f, 0.16f, 0.36f) : id == "felt_royal" ? new Color(0.3f, 0.03f, 0.08f)
+            : id == "felt_nile" ? new Color(0.04f, 0.09f, 0.2f) : id == "felt_emerald" ? new Color(0.03f, 0.3f, 0.18f) : id == "felt_sultan" ? new Color(0.2f, 0.05f, 0.28f)
             : id == "felt_ramadan" ? new Color(0.09f, 0.07f, 0.24f) : id == "felt_eid" ? new Color(0.05f, 0.42f, 0.42f) : new Color(0.55f, 0.16f, 0.1f);
         var gold = new Color(0.86f, 0.66f, 0.26f);
         for (int y = 0; y < S; y++)
@@ -146,6 +148,41 @@ public static class Look
                         if (h > 0.93f && (x % 6) < 4 && (y % 6) < 3) c = h > 0.98f ? new Color(0.98f, 0.4f, 0.5f) : h > 0.96f ? new Color(1f, 0.8f, 0.25f) : new Color(0.95f, 0.95f, 0.95f);
                     }
                 }
+                else if (id == "felt_nile")
+                {
+                    // midnight blue with gold Nile waves and a double gold border
+                    if (e >= 8 && e < 12 || e >= 15 && e < 17) c = gold * (0.95f + n);
+                    else if (e > 22)
+                    {
+                        float w = Mathf.Repeat(y + Mathf.Sin(x * 0.15f) * 5f, 28f);
+                        if (Mathf.Abs(w - 14f) < 1.1f) c = Color.Lerp(c, gold, 0.55f);
+                        else if (Mathf.Abs(w - 18f) < 0.7f) c = Color.Lerp(c, new Color(0.2f, 0.62f, 0.66f), 0.35f);
+                    }
+                }
+                else if (id == "felt_emerald")
+                {
+                    // emerald green, a triple gold border, a lattice of gold eight-point stars
+                    if (e >= 6 && e < 9 || e >= 12 && e < 14 || e >= 17 && e < 18) c = gold * (0.95f + n);
+                    else if (e > 24)
+                    {
+                        int cx = Mathf.Abs(x % 40 - 20), cy = Mathf.Abs(y % 40 - 20);
+                        bool star = cx + cy < 10 || Mathf.Max(cx, cy) < 7;
+                        bool core = cx + cy < 4;
+                        if (core) c = Color.Lerp(c, gold, 0.85f); else if (star) c = Color.Lerp(c, gold, 0.42f);
+                    }
+                }
+                else if (id == "felt_sultan")
+                {
+                    // royal purple, a wide gold border with an inner line, interlaced gold rings like an arabesque
+                    if (e >= 6 && e < 14) c = gold * (0.88f + n + (e == 9 || e == 10 ? 0.12f : 0));
+                    else if (e >= 17 && e < 19) c = gold * (0.95f + n);
+                    else if (e > 24)
+                    {
+                        float r1 = Vector2.Distance(new Vector2(x % 32, y % 32), new Vector2(16, 16));
+                        float r2 = Vector2.Distance(new Vector2((x + 16) % 32, (y + 16) % 32), new Vector2(16, 16));
+                        if (Mathf.Abs(r1 - 12f) < 0.9f || Mathf.Abs(r2 - 12f) < 0.9f) c = Color.Lerp(c, gold, 0.6f);
+                    }
+                }
                 else if (id == "felt_marble")
                 {
                     // white Carrara marble with grey veins, a gold edge
@@ -183,7 +220,7 @@ public static class Look
     {
         ["drink_tea"] = new Color(0.55f, 0.16f, 0.03f), ["drink_mint"] = new Color(0.55f, 0.5f, 0.12f), ["drink_coffee"] = new Color(0.16f, 0.08f, 0.04f),
         ["drink_karkade"] = new Color(0.5f, 0.02f, 0.08f), ["drink_sahlab"] = new Color(0.94f, 0.89f, 0.78f), ["drink_qasab"] = new Color(0.68f, 0.7f, 0.28f),
-        ["drink_qamar"] = new Color(0.95f, 0.5f, 0.1f), ["drink_sobia"] = new Color(0.97f, 0.95f, 0.88f),
+        ["drink_qamar"] = new Color(0.95f, 0.5f, 0.1f), ["drink_mango"] = new Color(0.99f, 0.66f, 0.08f), ["drink_sobia"] = new Color(0.97f, 0.95f, 0.88f),
     };
     public static Color DrinkColor(string id) => id != null && DrinkColors.TryGetValue(id, out var c) ? c : DrinkColors["drink_tea"];
 

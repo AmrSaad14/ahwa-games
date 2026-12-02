@@ -174,6 +174,8 @@ export interface PublicUser {
   missions?: MissionRow[];   // today's three missions, and when they change
   missionsAt?: number;
   season?: SeasonState;
+  /** Boosts in the inventory: how many are kept, and how many matches the one switched on still covers. */
+  boosts?: Record<string, { owned: number; left: number }>;
   canRefer?: boolean;        // a new player who can still enter the friend code of who invited them
   referred?: boolean;
   muted?: number;            // chat switched off until (ms), after reports from several players
@@ -224,6 +226,7 @@ export type C2S =
   /** The season pass: open the premium track with coins; collect a tier on a track. */
   | { t: 'seasonBuy' }
   | { t: 'seasonClaim'; tier: number; track: 'free' | 'prem' }
+  | { t: 'useBoost'; kind: string }   // switch on a boost kept in the inventory
   /** The weekly tournament: see it, sign up or drop out, go to your match. */
   | { t: 'tourney' }
   | { t: 'tourneyJoin' }
@@ -334,7 +337,7 @@ export type S2C =
   /** A purchase was checked with the store and credited (or was already credited earlier). */
   | { t: 'bought'; product: string; token: string; coins: number; adFreeUntil: number }
   | { t: 'buyFailed'; product: string; token: string; code: string }
-  | { t: 'payout'; kind: string; delta: number; fee: number; stake: number; double?: number }   // double: what a rewarded ad would pay again (adStart {double})
+  | { t: 'payout'; kind: string; delta: number; fee: number; stake: number; double?: number; boost?: number; boostLeft?: number }   // double: what a rewarded ad would pay again (adStart {double}); boost: extra coins from a double-win boost, boostLeft: its matches left
   | { t: 'table'; view: AnyView }
   | { t: 'left' }
   | { t: 'emote'; seat: number; k: Emote }
@@ -358,7 +361,8 @@ export type S2C =
   | { t: 'missionDone'; id: string }
   | { t: 'missionClaimed'; id: string; coins: number; xp: number }
   | { t: 'seasonTier'; tier: number }
-  | { t: 'seasonClaimed'; tier: number; track: 'free' | 'prem'; coins?: number; skin?: string }
+  | { t: 'seasonClaimed'; tier: number; track: 'free' | 'prem'; coins?: number; skin?: string; boost?: string }
+  | { t: 'boostOn'; kind: string; left: number }
   | { t: 'tourney'; view: TourneyView }
   | { t: 'tourneyMatch'; table: string; round: number }
   | { t: 'referral'; coins: number; name: string; you: 'inviter' | 'invited' }

@@ -485,6 +485,17 @@ public class App : MonoBehaviour
                 break;
             case "payout":
                 game.ShowPayout(m.Str("kind"), m.Num("delta"), m.Num("double"));
+                if (m.Num("boost") > 0)
+                {
+                    // a double-win boost was on: the winnings again
+                    Sfx.Coins(); Sfx.Chime();
+                    int bl = (int)m.Num("boostLeft");
+                    Toast("×2  +" + Loc.Short((long)m.Num("boost")) + " " + Loc.T("كوين") + "  ·  " + (bl > 0 ? (Loc.En ? bl + " matches left" : "فاضل " + bl + " ماتشات") : Loc.T("المضاعف خلص")), 3.5f);
+                }
+                break;
+            case "boostOn":
+                Sfx.Chime();
+                Toast(Loc.T("المضاعف شغّال! الكوينز اللي تكسبها هتتضاعف") + "  ·  " + (int)m.Num("left") + " " + Loc.T("ماتشات"), 3.5f);
                 break;
             case "bought":
                 Billing.OnBought(m);
@@ -1335,6 +1346,8 @@ public class App : MonoBehaviour
             menus.OpenMyCard(); yield return new WaitForSeconds(1.2f); Still("x5-card.png");
             menus.OpenCollection(6); yield return new WaitForSeconds(0.8f); Still("x13-titles.png");
             menus.OpenShop(6); yield return new WaitForSeconds(0.8f); Still("x15-shop-win.png");
+            menus.OpenShop(7); yield return new WaitForSeconds(0.8f); Still("x15b-shop-offers.png");
+            menus.OpenShop(8); yield return new WaitForSeconds(0.8f); Still("x15c-shop-inventory.png");
             game.Celebrate(30, "win_fireworks"); yield return new WaitForSeconds(0.9f); Still("x16-fireworks.png");
             // the shop's 3D previews
             foreach (var id in new[] { "tawla_pharaoh", "pieces_gold", "tiles_ebony", "felt_royal" }) { menus.OpenPreview(id); yield return new WaitForSeconds(1.2f); Still($"x18-preview-{id}.png"); }

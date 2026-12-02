@@ -1307,6 +1307,18 @@ public class GameUi : MonoBehaviour
             case "win_lanterns":
                 for (int i = 0; i < Mathf.Max(8, n / 3); i++) { var b = Add(Menus.Icon("t_lantern"), party[(i * 2 + 3) % party.Length], R(26, 40)); b.p = new Vector2(R(-W / 2, W / 2), -H / 2 - 30); b.v = new Vector2(0, R(90, 150)); b.gravity = 0; b.sway = R(15, 30); b.delay = R(0, 1.4f); b.life = 4.5f; }
                 break;
+            case "win_royal":
+                // a gold crown drops in the middle, then gold stars and coins burst out round it
+                {
+                    float D = H * 0.4f + 80, T = 1.1f; var cr = Add(Menus.Icon("t_crown"), new Color(1f, 0.84f, 0.3f), 120); cr.p = new Vector2(0, H * 0.5f + 80); cr.v = new Vector2(0, -2 * D / T); cr.gravity = -2 * D / (T * T); cr.life = 2.9f;   // slows to a stop just above the middle
+                    for (int i = 0; i < Mathf.Max(18, n); i++)
+                    {
+                        float ang = i * Mathf.PI * 2 / Mathf.Max(18, n);
+                        var b = Add(i % 3 == 0 ? Menus.Icon("coin") : Menus.Icon("t_star"), i % 3 == 0 ? Color.white : Color.Lerp(Ui.Gold, Color.white, R(0, 0.35f)), R(14, 24));
+                        b.p = new Vector2(0, H * 0.08f); b.v = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * R(180, 300); b.gravity = 260; b.spin = i % 3 == 0 ? R(6, 12) : 0; b.delay = 0.9f + R(0, 0.25f); b.life = 3.8f;
+                    }
+                }
+                break;
             case "win_balloons":
                 for (int i = 0; i < Mathf.Max(10, n / 2); i++) { var b = Add(GameUi.Disc.texture, party[i % party.Length], R(26, 38)); b.r.sizeDelta = new Vector2(b.r.sizeDelta.x, b.r.sizeDelta.x * 1.2f); b.p = new Vector2(R(-W / 2, W / 2), -H / 2 - 30); b.v = new Vector2(0, R(110, 170)); b.sway = R(10, 25); b.delay = R(0, 1.2f); b.life = 4.2f; }
                 break;

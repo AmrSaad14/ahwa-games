@@ -19,6 +19,7 @@ public static class TileArt
     public static Color PipInk = new Color(0.06f, 0.04f, 0.03f);
     static Color Divider = new Color(0.62f, 0.5f, 0.28f);
     static bool Veins;
+    static Color VeinInk = new Color(0.6f, 0.62f, 0.68f);   // grey for marble, deep green for malachite
     public static string SkinId { get; private set; } = "tiles_ivory";
 
     /// The tile look bought in the shop (the server's skin ids): face, pips, the line between, marble veins.
@@ -28,6 +29,7 @@ public static class TileArt
         if (id == SkinId) return;
         SkinId = id;
         Look(id, out Ivory, out PipInk, out Divider, out Veins);
+        VeinInk = VeinOf(id);
         faceTex.Clear(); faceMats.Clear();
         if (bodyMat != null) bodyMat.color = Ivory;
         Changed?.Invoke();
@@ -42,18 +44,23 @@ public static class TileArt
             case "tiles_ebony": face = new Color(0.13f, 0.1f, 0.09f); pip = new Color(0.96f, 0.9f, 0.78f); line = new Color(0.85f, 0.68f, 0.3f); break;
             case "tiles_marble": face = new Color(0.93f, 0.93f, 0.95f); pip = new Color(0.12f, 0.13f, 0.2f); line = new Color(0.55f, 0.56f, 0.62f); veins = true; break;
             case "tiles_jade": face = new Color(0.3f, 0.6f, 0.46f); pip = new Color(0.98f, 0.96f, 0.88f); line = new Color(0.85f, 0.75f, 0.45f); break;
+            case "tiles_lapis": face = new Color(0.11f, 0.21f, 0.52f); pip = new Color(0.97f, 0.8f, 0.38f); line = new Color(0.88f, 0.68f, 0.28f); break;
+            case "tiles_malachite": face = new Color(0.13f, 0.5f, 0.33f); pip = new Color(0.99f, 0.95f, 0.84f); line = new Color(0.9f, 0.72f, 0.32f); veins = true; break;
+            case "tiles_diamond": face = new Color(0.97f, 0.98f, 1f); pip = new Color(0.1f, 0.18f, 0.42f); line = new Color(0.72f, 0.76f, 0.86f); break;
             case "tiles_gold": face = new Color(0.93f, 0.74f, 0.33f); pip = new Color(0.28f, 0.13f, 0.04f); line = new Color(0.55f, 0.35f, 0.1f); break;
             default: face = new Color(0.96f, 0.93f, 0.85f); pip = new Color(0.1f, 0.07f, 0.05f); line = new Color(0.62f, 0.5f, 0.28f); break;
         }
     }
 
+    static Color VeinOf(string id) => id == "tiles_malachite" ? new Color(0.03f, 0.25f, 0.15f) : new Color(0.6f, 0.62f, 0.68f);
+
     /// A 6 | 5 tile in another look, for the shop.
     public static Texture2D Preview(string id)
     {
-        var keep = (Ivory, PipInk, Divider, Veins);
-        Look(id, out Ivory, out PipInk, out Divider, out Veins);
+        var keep = (Ivory, PipInk, Divider, Veins, VeinInk);
+        Look(id, out Ivory, out PipInk, out Divider, out Veins); VeinInk = VeinOf(id);
         var t = Paint(6, 5);
-        (Ivory, PipInk, Divider, Veins) = keep;
+        (Ivory, PipInk, Divider, Veins, VeinInk) = keep;
         return t;
     }
 
@@ -165,7 +172,7 @@ public static class TileArt
                 {
                     float n = Mathf.PerlinNoise(x * 0.025f + 3.1f, y * 0.06f) * 6f + x * 0.03f;
                     float v = Mathf.Pow(1 - Mathf.Abs(Mathf.Sin(n)), 10f);
-                    c = Color.Lerp(c, new Color(0.6f, 0.62f, 0.68f), v * 0.55f);
+                    c = Color.Lerp(c, VeinInk, v * 0.55f);
                 }
                 c.a = 1;
                 px[y * TW + x] = c;

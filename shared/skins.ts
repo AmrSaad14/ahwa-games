@@ -20,6 +20,9 @@ export const SKINS: Skin[] = [
   { id: 'tiles_marble', cat: 'tiles', price: 300_000 },
   { id: 'tiles_jade', cat: 'tiles', price: 450_000 },
   { id: 'tiles_gold', cat: 'tiles', price: 900_000 },
+  { id: 'tiles_lapis', cat: 'tiles', price: 0, pass: true },
+  { id: 'tiles_malachite', cat: 'tiles', price: 0, pass: true },
+  { id: 'tiles_diamond', cat: 'tiles', price: 0, pass: true },
   // tawla checkers
   { id: 'checkers_classic', cat: 'checkers', price: 0 },
   { id: 'checkers_marble', cat: 'checkers', price: 150_000 },
@@ -27,6 +30,8 @@ export const SKINS: Skin[] = [
   { id: 'checkers_ruby', cat: 'checkers', price: 300_000 },
   { id: 'checkers_gold', cat: 'checkers', price: 600_000 },
   { id: 'checkers_pharaoh', cat: 'checkers', price: 0, pass: true },
+  { id: 'checkers_sapphire', cat: 'checkers', price: 0, pass: true },
+  { id: 'checkers_rosegold', cat: 'checkers', price: 0, pass: true },
   // chess pieces
   { id: 'pieces_wood', cat: 'pieces', price: 0 },
   { id: 'pieces_porcelain', cat: 'pieces', price: 250_000 },
@@ -34,6 +39,8 @@ export const SKINS: Skin[] = [
   { id: 'pieces_ruby', cat: 'pieces', price: 400_000 },
   { id: 'pieces_gold', cat: 'pieces', price: 800_000 },
   { id: 'pieces_onyx', cat: 'pieces', price: 0, pass: true },
+  { id: 'pieces_lapis', cat: 'pieces', price: 0, pass: true },
+  { id: 'pieces_rosegold', cat: 'pieces', price: 0, pass: true },
   // dice (tawla and ludo)
   { id: 'dice_ivory', cat: 'dice', price: 0 },
   { id: 'dice_ruby', cat: 'dice', price: 100_000 },
@@ -42,6 +49,9 @@ export const SKINS: Skin[] = [
   { id: 'dice_emerald', cat: 'dice', price: 250_000 },
   { id: 'dice_gold', cat: 'dice', price: 600_000 },
   { id: 'dice_pharaoh', cat: 'dice', price: 0, pass: true },
+  { id: 'dice_pearl', cat: 'dice', price: 0, pass: true },
+  { id: 'dice_sapphire', cat: 'dice', price: 0, pass: true },
+  { id: 'dice_rosegold', cat: 'dice', price: 0, pass: true },
   // tawla boards
   { id: 'tawla_walnut', cat: 'tawla', price: 0 },
   { id: 'tawla_olive', cat: 'tawla', price: 200_000 },
@@ -49,6 +59,8 @@ export const SKINS: Skin[] = [
   { id: 'tawla_pearl', cat: 'tawla', price: 400_000 },
   { id: 'tawla_royal', cat: 'tawla', price: 800_000 },
   { id: 'tawla_pharaoh', cat: 'tawla', price: 0, pass: true },
+  { id: 'tawla_nile', cat: 'tawla', price: 0, pass: true },
+  { id: 'tawla_sultan', cat: 'tawla', price: 0, pass: true },
   // chess boards
   { id: 'chess_wood', cat: 'chess', price: 0 },
   { id: 'chess_blue', cat: 'chess', price: 200_000 },
@@ -56,6 +68,8 @@ export const SKINS: Skin[] = [
   { id: 'chess_rosewood', cat: 'chess', price: 350_000 },
   { id: 'chess_marble', cat: 'chess', price: 500_000 },
   { id: 'chess_gold', cat: 'chess', price: 0, pass: true },
+  { id: 'chess_lapis', cat: 'chess', price: 0, pass: true },
+  { id: 'chess_malachite', cat: 'chess', price: 0, pass: true },
   // ludo boards
   { id: 'ludo_classic', cat: 'ludo', price: 0 },
   { id: 'ludo_night', cat: 'ludo', price: 200_000 },
@@ -68,6 +82,8 @@ export const SKINS: Skin[] = [
   { id: 'hat_fez_navy', cat: 'hat', price: 260_000 },
   { id: 'hat_fez_white', cat: 'hat', price: 0, pass: true },
   { id: 'hat_fez_gold', cat: 'hat', price: 0, pass: true },
+  { id: 'hat_fez_ruby', cat: 'hat', price: 0, pass: true },
+  { id: 'hat_fez_royal', cat: 'hat', price: 0, pass: true },
   // the cloth on your game table
   { id: 'felt_wood', cat: 'felt', price: 0 },
   { id: 'felt_green', cat: 'felt', price: 150_000 },
@@ -76,6 +92,9 @@ export const SKINS: Skin[] = [
   { id: 'felt_marble', cat: 'felt', price: 350_000 },
   { id: 'felt_royal', cat: 'felt', price: 0, pass: true },
   { id: 'felt_kilim', cat: 'felt', price: 0, pass: true },
+  { id: 'felt_nile', cat: 'felt', price: 0, pass: true },
+  { id: 'felt_emerald', cat: 'felt', price: 0, pass: true },
+  { id: 'felt_sultan', cat: 'felt', price: 0, pass: true },
   // the drink by your place (shown to everyone at the table)
   { id: 'drink_tea', cat: 'drink', price: 0 },
   { id: 'drink_mint', cat: 'drink', price: 80_000 },
@@ -83,11 +102,13 @@ export const SKINS: Skin[] = [
   { id: 'drink_karkade', cat: 'drink', price: 120_000 },
   { id: 'drink_sahlab', cat: 'drink', price: 0, pass: true },
   { id: 'drink_qasab', cat: 'drink', price: 0, pass: true },
+  { id: 'drink_mango', cat: 'drink', price: 0, pass: true },
   // how you celebrate a win (everyone at the table sees it)
   { id: 'win_coins', cat: 'win', price: 0 },
   { id: 'win_confetti', cat: 'win', price: 150_000 },
   { id: 'win_stars', cat: 'win', price: 250_000 },
   { id: 'win_fireworks', cat: 'win', price: 450_000 },
+  { id: 'win_royal', cat: 'win', price: 0, pass: true },
   // Ramadan: only while a Ramadan event is on
   { id: 'felt_ramadan', cat: 'felt', price: 200_000, event: 'ramadan' },
   { id: 'dice_ramadan', cat: 'dice', price: 120_000, event: 'ramadan' },

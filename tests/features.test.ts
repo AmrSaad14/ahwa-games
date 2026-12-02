@@ -96,12 +96,12 @@ test('missions: three a day, games move them on, the reward is collected once', 
   a.close();
 });
 
-test('season pass: points open tiers, free rewards collected, premium with coins', async () => {
+test('season pass: points open tiers, free rewards collected, premium only on Google Play', async () => {
   const a = await new Client().open();
   assert.equal(a.user().season?.tier, 0);
   a.send({ t: 'seasonClaim', tier: 1, track: 'free' });
   await a.until(() => a.last('err')?.code === 'tier_locked');
-  for (let i = 0; i < 12; i++) a.send({ t: 'practiceDone', game: 'tawla', won: true });   // 12 × 10 SP (+ maybe a mission)
+  for (let i = 0; i < 16; i++) a.send({ t: 'practiceDone', game: 'tawla', won: true });   // 16 × 10 SP (+ maybe a mission): 150 SP a tier
   await a.until(() => (a.user().season?.tier ?? 0) >= 1);
   assert.ok(a.msgs.some(m => m.t === 'seasonTier'));
   const c0 = a.user().coins;
@@ -110,9 +110,9 @@ test('season pass: points open tiers, free rewards collected, premium with coins
   await a.until(() => a.user().coins === c0 + 6_000);
   a.send({ t: 'seasonClaim', tier: 1, track: 'prem' });
   await a.until(() => a.last('err')?.code === 'not_premium');
-  // 750K: not enough coins yet
+  // coins can't open premium any more: only the 299 EGP Google Play purchase
   a.send({ t: 'seasonBuy' });
-  await a.until(() => a.last('err')?.code === 'not_enough_coins');
+  await a.until(() => a.last('err')?.code === 'premium_store_only');
   a.close();
 });
 
@@ -132,13 +132,15 @@ test('skins for tawla checkers and chess pieces: worn, priced, on the season tra
   const { SEASON_PASS, TIERS } = await import('../shared/season');
   assert.equal(SEASON_PASS.egp, 299);
   for (const c of ['checkers', 'pieces'] as const) assert.ok(SKIN_CATS.includes(c) && SKINS.filter(s => s.cat === c).length >= 5);
-  // every season-pass skin is on the season track, and every skin on the track exists
+  // every skin on the track exists (season-pass skins from earlier seasons may be off it: their owners keep them)
   const onTrack = TIERS.flatMap(t => [t.free, t.prem]).filter(r => 'skin' in r).map(r => (r as { skin: string }).skin);
-  for (const s of SKINS.filter(s => s.pass)) assert.ok(onTrack.includes(s.id), s.id + ' is not on the season track');
   for (const id of onTrack) assert.ok(SKINS.some(s => s.id === id), id + ' is not a skin');
-  // the premium track is skins only, 30 different ones
-  assert.ok(TIERS.every(t => 'skin' in t.prem));
-  assert.equal(new Set(TIERS.map(t => (t.prem as { skin: string }).skin)).size, 30);
+  // the premium track: 28 different season-only skins (never in the shop) and 2 double-win-coins boosts, no coins
+  const premSkins = TIERS.filter(t => 'skin' in t.prem).map(t => (t.prem as { skin: string }).skin);
+  assert.equal(TIERS.filter(t => 'boost' in t.prem).length, 2);
+  assert.ok(!TIERS.some(t => 'coins' in t.prem));
+  assert.ok(premSkins.every(id => SKINS.find(s => s.id === id)?.pass), 'a premium reward is sold in the shop');
+  assert.equal(new Set(premSkins).size, 28);
   const a = await new Client().open();
   a.send({ t: 'equipSkin', id: 'checkers_classic' });
   await a.until(() => a.user().equip.checkers === 'checkers_classic');

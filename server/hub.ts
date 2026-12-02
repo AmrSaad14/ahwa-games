@@ -10,7 +10,7 @@ import { EMOTES } from '../shared/protocol';
 import { Table, publicId, Player, BotMaker } from '../shared/table';
 import { botIdentity } from '../shared/botnames';
 import { missionById } from '../shared/missions';
-import { SP, SEASON_PASS, seasonOf, seasonEndsAt } from '../shared/season';
+import { SP, SEASON_PASS, seasonOf, seasonEndsAt, isBoost, boostPackById } from '../shared/season';
 import { Titles } from './titles';
 import { activeEvent } from '../shared/events';
 import { skinFor } from '../shared/skins';
@@ -330,6 +330,13 @@ export class Hub {
         if (e) return err(e);
         return this.sendUser(uid);
       }
+      case 'useBoost': {
+        if (!isBoost(m.kind)) return err('bad_boost');
+        const e = this.store.useBoost(uid, m.kind);
+        if (e) return err(e);
+        s.conn.send({ t: 'boostOn', kind: m.kind, left: this.store.boostsOf(uid)[m.kind].left });
+        return this.sendUser(uid);
+      }
       case 'seasonClaim': {
         if (!SEASON_PASS.enabled) return err('season_off');
         const track = m.track === 'prem' ? 'prem' : 'free';
@@ -596,6 +603,7 @@ export class Hub {
           let coins = 0;
           if (product === NO_ADS.id) this.store.setAdFree(uid, token, product, r.orderId, r.until);
           else if (product === SEASON_PASS.id) { if (this.store.creditPack(uid, token, product, r.orderId, 0)) this.store.seasonPremium(uid, true); }
+          else if (boostPackById(product)) { const bp = boostPackById(product)!; if (this.store.creditPack(uid, token, product, r.orderId, 0)) this.store.addBoost(uid, bp.boost, bp.count); }
           else if (this.store.creditPack(uid, token, product, r.orderId, r.coins)) coins = r.coins;
           const now = this.byUser.get(uid);
           now?.conn.send({ t: 'bought', product, token, coins, adFreeUntil: this.store.get(uid)?.ad_free_until ?? 0 });
@@ -1388,12 +1396,16 @@ export class Hub {
     for (const [uid, p] of e.paid) {
       if (p.left) continue;
       let kind: string, delta: number, fee = 0;
+      const boosted = this.store.boostMatch(uid, 'win2x');   // a double-win-coins boost on: this match uses one of its matches
       if (team < 0) { kind = 'draw'; delta = 0; this.store.addCoins(uid, e.stake); }
-      else if (won(p.seat)) { kind = 'win'; delta = w.net; fee = w.fee; this.store.addCoins(uid, e.stake + w.net); if (w.net > 0) { if (this.doubles.size > 5000) for (const [k, v] of this.doubles) if (Date.now() - v.at > ECONOMY.doubleMinutes * 60_000) this.doubles.delete(k); } if (w.net > 0) this.doubles.set(uid, { coins: Math.min(w.net, ECONOMY.doubleMax), at: Date.now(), used: false }); }
+      else if (won(p.seat)) { kind = 'win'; delta = w.net; fee = w.fee; this.store.addCoins(uid, e.stake + w.net); }   // (the old "watch an ad to double" offer is gone: double-win boosts replaced it)
       else { kind = 'loss'; delta = -e.stake; }
       this.store.logCoins(uid, kind, delta, { fee, stake: e.stake, mode: e.mode });
-      const dbl = kind === 'win' ? this.doubles.get(uid)?.coins ?? 0 : 0;
-      this.byUser.get(uid)?.conn.send({ t: 'payout', kind, delta, fee, stake: e.stake, double: dbl });
+      const dbl = 0;
+      let boost = 0;
+      if (boosted && kind === 'win' && delta > 0) { boost = delta; this.store.addCoins(uid, boost); this.store.logCoins(uid, 'boost', boost, { stake: e.stake, mode: e.mode }); }
+      const boostLeft = boosted ? this.store.boostsOf(uid).win2x.left : undefined;
+      this.byUser.get(uid)?.conn.send({ t: 'payout', kind, delta, fee, stake: e.stake, double: dbl, boost, boostLeft });
       this.sendUser(uid);
     }
   }

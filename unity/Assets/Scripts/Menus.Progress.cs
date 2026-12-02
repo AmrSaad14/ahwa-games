@@ -84,7 +84,7 @@ public partial class Menus
                 break;
             case "seasonClaimed":
                 Sfx.Coins();
-                app.Toast(m.Str("skin", null) != null ? Loc.T("جالك") + " " + SkinName(m.Str("skin")) : "+" + Loc.Short((long)m.Num("coins")));
+                app.Toast(m.Str("boost", null) != null ? Loc.T("مضاعف الكوينز اتحط في المخزن") : m.Str("skin", null) != null ? Loc.T("جالك") + " " + SkinName(m.Str("skin")) : "+" + Loc.Short((long)m.Num("coins")));
                 break;
             case "tourney":
                 tourney = m.Obj("view");
@@ -212,14 +212,15 @@ public partial class Menus
     /* ---------- the season pass ---------- */
 
     // the track comes from the server (the dashboard can change it); a tier's reward on one track
-    (long coins, string skin) TierReward(int n, bool prem)
+    (long coins, string skin, string boost) TierReward(int n, bool prem)
     {
         var tiers = user?.Obj("season")?.Arr("tiers");
-        if (tiers == null || n < 1 || n > tiers.Count || !(tiers[n - 1] is Dictionary<string, object> t)) return (0, null);
+        if (tiers == null || n < 1 || n > tiers.Count || !(tiers[n - 1] is Dictionary<string, object> t)) return (0, null, null);
         var r = t.Obj(prem ? "prem" : "free");
-        if (r == null) return (0, null);
-        string skin = r.Str("skin");
-        return string.IsNullOrEmpty(skin) ? ((long)r.Num("coins"), null) : (0, skin);
+        if (r == null) return (0, null, null);
+        string skin = r.Str("skin"), boost = r.Str("boost");
+        if (!string.IsNullOrEmpty(boost)) return (0, null, boost);
+        return string.IsNullOrEmpty(skin) ? ((long)r.Num("coins"), null, null) : (0, skin, null);
     }
 
     int SeasonClaimable()
@@ -243,7 +244,7 @@ public partial class Menus
             foreach (Transform c in body) Destroy(c.gameObject);
             var s = user?.Obj("season");
             if (s == null) { Ui.Label(body, Loc.T(app.net != null && app.net.Online ? "جاري التحميل…" : "مش متصل بالسيرفر لسه"), 15, Ui.GoldLight).rectTransform.Fill(); return; }
-            int sp = (int)s.Num("sp"), tier = (int)s.Num("tier");
+            int sp = (int)s.Num("sp"), tier = (int)s.Num("tier"), per = Math.Max(1, (int)s.Num("spPerTier", 150));
             bool premium = s.Bool("premium");
             var free = Ints(s.Arr("free")); var prem = Ints(s.Arr("prem"));
             // the season's name and time left, your tier and the points to the next
@@ -254,10 +255,10 @@ public partial class Menus
             var head = Ui.Rect("Head", body).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(680, 50), new Vector2(0, -20));
             At(Ui.Label(head, Loc.T("المستوى") + " " + tier + " / 30", 20, Ui.Gold, StartAlign, Ui.Display).rectTransform, 4, 170, 30);
             var bar = Ui.Box(head, "Bar", new Color(1, 1, 1, 0.1f)).rectTransform; At(bar, 180, 210, 12);
-            float frac = tier >= 30 ? 1 : (sp % 100) / 100f;
+            float frac = tier >= 30 ? 1 : (sp % per) / (float)per;
             var fill = Ui.Box(bar, "Fill", Ui.Gold).rectTransform;
             fill.anchorMin = new Vector2(Loc.En ? 0 : 1 - frac, 0); fill.anchorMax = new Vector2(Loc.En ? frac : 1, 1); fill.offsetMin = fill.offsetMax = Vector2.zero;
-            At(Ui.Label(head, tier >= 30 ? Loc.T("خلصت الموسم!") : (sp % 100) + " / 100 SP", 12, Ui.GoldLight, StartAlign).rectTransform, 396, 86, 20);
+            At(Ui.Label(head, tier >= 30 ? Loc.T("خلصت الموسم!") : (sp % per) + " / " + per + " SP", 12, Ui.GoldLight, StartAlign).rectTransform, 396, 86, 20);
             if (premium)
             {
                 var pb = Ui.Box(head, "Premium", Ui.Gold).rectTransform; At(pb, 540, 140, 30);
@@ -265,16 +266,9 @@ public partial class Menus
             }
             else
             {
-                // the premium track: 299 EGP on Google Play, or with coins
-                var buy = Ui.Button(head, Loc.T("افتح المميز") + "  " + (int)s.Num("egp", 299) + " " + Loc.T("ج.م"), Ui.Gold, Ui.Ink, 13, () => { Sfx.Tap(); Billing.Buy("season_pass"); });
-                At((RectTransform)buy.transform, 486, 120, 34);
-                var withCoins = Ui.Button(head, Loc.T("أو") + " " + Loc.Short((long)s.Num("price", 750_000)), new Color(1, 1, 1, 0.08f), Ui.Gold, 12, () =>
-                {
-                    Sfx.Tap();
-                    if (user.Num("coins") < s.Num("price", 750_000)) { app.Toast(Loc.T("رصيدك مش كفاية")); return; }
-                    app.Send(new Dictionary<string, object> { ["t"] = "seasonBuy" });
-                });
-                At((RectTransform)withCoins.transform, 612, 70, 34);
+                // the premium track: 299 EGP on Google Play (coins can't open it)
+                var buy = Ui.Button(head, Loc.T("افتح المميز") + "  " + (int)s.Num("egp", 299) + " " + Loc.T("ج.م"), Ui.Gold, Ui.Ink, 14, () => { Sfx.Tap(); Billing.Buy("season_pass"); });
+                At((RectTransform)buy.transform, 520, 160, 34);
             }
             // the track: tiers side by side, free above, premium below
             var area = Ui.Rect("Track", body); area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one; area.offsetMin = new Vector2(0, 18); area.offsetMax = new Vector2(0, -76);
@@ -319,10 +313,16 @@ public partial class Menus
 
     void RewardCell(RectTransform col, float y, int n, bool premTrack, bool reached, bool got, bool open)
     {
-        var (coins, skin) = TierReward(n, premTrack);
+        var (coins, skin, boost) = TierReward(n, premTrack);
         var cell = Ui.Box(col, "Reward", got ? new Color(0.18f, 0.42f, 0.23f, 0.75f) : premTrack ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.14f) : Card).rectTransform;
         cell.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(80, 94), new Vector2(0, y));
-        if (skin != null)
+        if (boost != null)
+        {
+            BoostIcon(cell, 40, new Vector2(0, -6));
+            var nm = Ui.Label(cell, Loc.T("×٢ كوينز"), 10, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+            nm.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(78, 16), new Vector2(0, -48));
+        }
+        else if (skin != null)
         {
             var pic = Ui.Picture(cell, "Skin", SkinPicture(skin, out var tint)); pic.color = tint;
             pic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(40, 40), new Vector2(0, -6));
@@ -343,6 +343,16 @@ public partial class Menus
             Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "seasonClaim", ["tier"] = (double)n, ["track"] = premTrack ? "prem" : "free" });
         });
         ((RectTransform)b.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(70, 24), new Vector2(0, 4));
+    }
+
+    /// The double-win-coins boost: a coin with a gold "×2" badge, its top centre at `at` (from the parent's top).
+    public void BoostIcon(RectTransform parent, float size, Vector2 at)
+    {
+        var holder = Ui.Rect("Boost", parent).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(size, size), at);
+        Ui.Picture(holder, "Coin", Icon("coin")).rectTransform.Fill();
+        var tag = Ui.Box(holder, "X2", new Color(0.62f, 0.05f, 0.12f)).rectTransform;
+        tag.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(size * 0.62f, size * 0.42f), new Vector2(-size * 0.12f, size * 0.12f));
+        var x = Ui.Label(tag, "×2", Mathf.RoundToInt(size * 0.3f), Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold); x.rectTransform.Fill();
     }
 
     /* ---------- skins of the new kinds: names and pictures (the shop and the season use them) ---------- */

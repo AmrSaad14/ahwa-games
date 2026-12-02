@@ -48,29 +48,31 @@ for (const mode of ['chess', 'ffa2']) {
   });
 }
 
-test('double your winnings: one rewarded ad after a win pays the winnings again, once', async () => {
+test('a double-win boost pays the winnings again for its 5 matches; the old ad double is gone', async () => {
   const a = await client(), b = await client();
+  const bid = b.last('welcome').user.id;
+  app.store.addBoost(bid, 'win2x');
+  b.send({ t: 'useBoost', kind: 'win2x' });
+  await b.until(() => b.last('boostOn')?.left === 5);
+  await b.until(() => b.last('user')?.user.boosts?.win2x?.owned === 0);
   a.send({ t: 'create', mode: 'ffa2', stake: 5000 });
   await a.until(() => !!a.last('table')?.view.code);
   b.send({ t: 'join', code: a.last('table').view.code });
   await a.until(() => a.last('table')?.view.seats.filter(Boolean).length === 2);
   a.send({ t: 'start' });
   await b.until(() => b.last('table')?.view.phase === 'play');
+  const before = b.last('user').user.coins;
   a.send({ t: 'leave' });
   await b.until(() => b.msgs.some(m => m.t === 'payout' && m.kind === 'win'));
   const win = b.msgs.find(m => m.t === 'payout' && m.kind === 'win');
-  assert.equal(win.double, win.delta, 'the app is told what the ad would pay');
-  // the loser can't double anything
-  a.send({ t: 'adStart', double: true });
-  await a.until(() => a.last('err')?.code === 'double_gone');
-  b.send({ t: 'adStart', double: true });
-  await b.until(() => !!b.last('adTicket'));
-  const before = b.last('user').user.coins;
-  b.send({ t: 'adWatched', ticket: b.last('adTicket').ticket });
-  await b.until(() => b.last('doubled')?.coins === win.delta);
-  await b.until(() => b.last('user')?.user.coins === before + win.delta);
-  // only once
+  assert.equal(win.boost, win.delta, 'the boost pays the winnings again');
+  assert.equal(win.boostLeft, 4);
+  assert.equal(win.double, 0, 'no ad offer any more');
+  await b.until(() => b.last('user')?.user.coins === before + 5000 + 2 * win.delta);
   b.send({ t: 'adStart', double: true });
   await b.until(() => b.last('err')?.code === 'double_gone');
+  // nothing kept: switching another on fails
+  b.send({ t: 'useBoost', kind: 'win2x' });
+  await b.until(() => b.last('err')?.code === 'no_boost');
   a.ws.close(); b.ws.close();
 });

@@ -181,6 +181,27 @@ test('titles: the designs, giving one, wearing it, and player of the month', asy
   assert.deepEqual(app.hub.monthlyEarners(), [], 'once a month');
 });
 
+test('boosts: kept in the inventory, switched on for 5 matches, from the premium track', async () => {
+  const id = app.store.createGuest('Boost Tester', 1).id;
+  assert.deepEqual(app.store.boostsOf(id).win2x, { owned: 0, left: 0 });
+  assert.equal(app.store.useBoost(id, 'win2x'), 'no_boost');
+  assert.equal(app.store.boostMatch(id, 'win2x'), false, 'nothing on: the match is not boosted');
+  // a premium tier with a boost puts it in the inventory
+  const { TIERS, SP_PER_TIER } = await import('../shared/season');
+  const t = TIERS.findIndex(x => 'boost' in x.prem) + 1;
+  app.store.adminSeasonPremium(id, true); app.store.adminSeasonSp(id, t * SP_PER_TIER);
+  assert.deepEqual(app.store.seasonClaim(id, t, 'prem'), { boost: 'win2x' });
+  app.store.addBoost(id, 'win2x');
+  assert.deepEqual(app.store.boostsOf(id).win2x, { owned: 2, left: 0 });
+  // switched on: 5 matches, then off; a second one adds 5 more
+  assert.equal(app.store.useBoost(id, 'win2x'), null);
+  assert.deepEqual(app.store.boostsOf(id).win2x, { owned: 1, left: 5 });
+  for (let i = 0; i < 5; i++) assert.equal(app.store.boostMatch(id, 'win2x'), true);
+  assert.equal(app.store.boostMatch(id, 'win2x'), false);
+  assert.equal(app.store.useBoost(id, 'win2x'), null);
+  assert.deepEqual(app.store.boostsOf(id).win2x, { owned: 0, left: 5 });
+});
+
 test('admin: the season pass and the tournament can be switched off', async () => {
   const { SEASON_PASS } = await import('../shared/season');
   const g = await guest('Switch Tester');
@@ -188,7 +209,7 @@ test('admin: the season pass and the tournament can be switched off', async () =
   assert.equal(SEASON_PASS.enabled, false);
   assert.equal(TOURNEY.enabled, false);
   assert.equal(app.store.seasonClaim(g.user.id, 1, 'free'), 'season_off');
-  assert.equal(app.store.seasonPremium(g.user.id, false), 'season_off');
+  assert.equal(app.store.seasonPremium(g.user.id, false), 'premium_store_only');
   const sp = app.store.seasonState(g.user.id).sp;
   app.store.addSeasonSp(g.user.id, 50);
   assert.equal(app.store.seasonState(g.user.id).sp, sp, 'no season points while it is off');
