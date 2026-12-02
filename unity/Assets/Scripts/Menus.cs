@@ -57,11 +57,12 @@ public partial class Menus : MonoBehaviour
         streakText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(20, 18), new Vector2(-1, 0));
         streakBadge.gameObject.SetActive(false);
         railButtons.Add(RailButton(rail, 1, "shop", "المتجر", () => OpenShop(0)));
+        // the season pass: right under the shop, gold and glowing so it stands apart from the glass buttons
+        railButtons.Add(seasonButton = SeasonRailButton(rail, 2)); seasonDot = Dot(seasonButton.GetChild(seasonButton.childCount - 1) as RectTransform);
         // the rewards' own buttons are kept out of sight: their red dots light the rewards button and its rows
         var kept = Ui.Rect("Kept", extras); kept.gameObject.SetActive(false);
         dailyDot = Dot(RailButton(kept, 0, "gift", "يومي", OpenDaily));
         missionsDot = Dot(RailButton(kept, 1, "target", "المهام", OpenMissions));
-        seasonButton = RailButton(kept, 2, "pass", "الموسم", () => OpenSeason()); seasonDot = Dot(seasonButton);
         // your collection: a small button in your card, top right
         var card = app.MeCard;
         meButtons[0] = MeButton(card, 0, "chest", () => OpenCollection(0));
@@ -163,7 +164,7 @@ public partial class Menus : MonoBehaviour
     void UpdateRewards()
     {
         if (rewardsDot == null) return;
-        rewardsDot.SetActive(dailyDot.activeSelf || missionsDot.activeSelf || (SeasonOn && seasonDot.activeSelf));
+        rewardsDot.SetActive(dailyDot.activeSelf || missionsDot.activeSelf);   // (the season has its own button and dot)
         int st = StreakDays();
         streakBadge.gameObject.SetActive(st >= 2);
         if (st >= 2) streakText.text = st.ToString();
@@ -201,7 +202,6 @@ public partial class Menus : MonoBehaviour
         int st = StreakDays();
         Row("gift", "الجايزة اليومية", ready ? "جايزة النهارده مستنياك" : st >= 2 ? st + " " + Loc.T("أيام ورا بعض، كمّل بكرة") : "ارجع بكرة لجايزة أكبر", dailyDot.activeSelf, OpenDaily, st);
         Row("target", "المهام", "خلّص مهام النهارده واكسب كوينز", missionsDot.activeSelf, OpenMissions);
-        if (SeasonOn) Row("pass", "الموسم", "نقط الموسم وجوايزه", seasonDot.activeSelf, () => OpenSeason());
     }
 
     /// The home screen's dark glass buttons (with Ui.Glass: a shine and a gold hairline).
@@ -247,6 +247,47 @@ public partial class Menus : MonoBehaviour
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
         return r;
+    }
+
+    // the season button's glow (pulses) and its days-left tag
+    Image seasonGlow; Text seasonDays;
+
+    /// The season pass's button on the left rail: a gold face with a burgundy icon, a soft pulsing glow behind it,
+    /// and a small tag with the days left in the season. Its last child is the button (the red dot goes on it).
+    RectTransform SeasonRailButton(RectTransform rail, int i)
+    {
+        var holder = Ui.Rect("Season", rail).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + 4)));
+        seasonGlow = Ui.Picture(holder, "Glow", Ui.Glow(128)); seasonGlow.color = new Color(1f, 0.78f, 0.3f, 0.5f);
+        seasonGlow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Btn.x + 40, Btn.y + 40), Vector2.zero);
+        seasonGlow.raycastTarget = false;
+        var b = Ui.Button(holder, "", Ui.Gold, Ui.Ink, 10, () => { Sfx.Tap(); OpenSeason(); });
+        var r = ((RectTransform)b.transform); r.Fill();
+        Ui.Glass(b.transform, 0.35f);
+        Ui.Ring(r, Ui.GoldLight);
+        var ic = Ui.Picture(r, "Icon", Icon("pass")); ic.color = Ui.Ink;
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
+        var t = Ui.Label(r, "الموسم", 9, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
+        // days left: a small burgundy tag across the top edge
+        var tag = Ui.Box(r, "Days", new Color(0.55f, 0.06f, 0.14f)).rectTransform;
+        tag.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(Btn.x - 6, 14), new Vector2(0, 0));
+        seasonDays = Ui.Label(tag, "", 8, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
+        tag.gameObject.SetActive(false);
+        return holder;
+    }
+
+    /// The days-left tag on the season button, from the season's end time.
+    void UpdateSeasonButton()
+    {
+        if (seasonGlow != null) { var c = seasonGlow.color; c.a = 0.28f + 0.22f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.4f)); seasonGlow.color = c; }
+        if (seasonDays == null) return;
+        double end = user?.Obj("season") != null ? user.Obj("season").Num("endsAt") : 0;
+        var tag = seasonDays.transform.parent.gameObject;
+        if (end <= 0) { if (tag.activeSelf) tag.SetActive(false); return; }
+        int days = Mathf.Max(0, Mathf.CeilToInt((float)((end - App.LocalMs()) / 86_400_000.0)));
+        string s = Loc.En ? days + (days == 1 ? " day" : " days") : days + " يوم";
+        if (seasonDays.text != s) seasonDays.text = s;
+        if (!tag.activeSelf) tag.SetActive(true);
     }
 
     Button Chip(RectTransform parent, string icon, string label, Vector2 pos, float w, Color bg, Color fg, Action onClick)
@@ -883,6 +924,7 @@ public partial class Menus : MonoBehaviour
     {
         if (homeRect != null && Mathf.Abs(homeRect.rect.width - lastWidth) > 1) LayoutTop();
         UpdateRewards();
+        UpdateSeasonButton();
         if (dailyCountdown == null) return;
         dailyTick += Time.unscaledDeltaTime;
         if (dailyTick < 0.5f) return;
