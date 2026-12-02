@@ -81,7 +81,10 @@ export const HAND_SIZE = 7;
 
 /** A hand dealt with 6 or more tiles of one number (a double counts once) isn't allowed: the tiles are dealt again. */
 export const MAX_OF_A_NUMBER = 5;
+/** The most doubles one player may be dealt: a hand with five or more doubles is dealt again (café rule). */
+export const MAX_DOUBLES = 4;
 export function crowdedHand(hand: number[]): boolean {
+  if (hand.filter(i => TILES[i][0] === TILES[i][1]).length > MAX_DOUBLES) return true;
   for (let v = 0; v <= 6; v++) if (hand.filter(i => TILES[i][0] === v || TILES[i][1] === v).length > MAX_OF_A_NUMBER) return true;
   return false;
 }

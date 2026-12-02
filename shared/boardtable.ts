@@ -327,7 +327,7 @@ export class BoardTable {
     this.bump();
   }
 
-  private backToLobby() {
+  backToLobby() {
     this.phase = 'lobby';
     this.seats = this.seats.map(s => (s && (s.bot || s.online) ? { ...s, away: false, timeouts: 0 } : null));
     this.state = null; this.result = null; this.match = null; this.clocks = null;

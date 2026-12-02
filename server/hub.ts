@@ -1281,11 +1281,12 @@ export class Hub {
 
   private voteRematch(uid: string) {
     const t = this.userTable.get(uid);
-    if (!t || t.closed || t.isPrivate || t.phase !== 'mend' || this.tourneyTables.has(t.id)) return;
+    // (a practice game against the computer: the app simply starts a new one)
+    if (!t || t.closed || t.phase !== 'mend' || this.tourneyTables.has(t.id) || (t.isPrivate && t.opts.botLevel)) return;
     const votes = this.rematch.get(t.id) ?? new Set<string>();
     votes.add(uid); this.rematch.set(t.id, votes);
     const here = t.humans().filter(h => h.online && this.userTable.get(h.uid) === t);
-    if (here.every(h => votes.has(h.uid))) return this.startRematch(t, here.map(h => h.uid));
+    if (here.every(h => votes.has(h.uid))) return t.isPrivate ? this.roomRematch(t) : this.startRematch(t, here.map(h => h.uid));
     this.sendRematch(t, here.length < t.humans().length);
   }
 
@@ -1294,6 +1295,24 @@ export class Hub {
     const seats = t.seats.map((s, i) => (s && !s.bot && votes.has(s.uid) ? i : -1)).filter(i => i >= 0);
     const here = t.humans().filter(h => h.online && this.userTable.get(h.uid) === t);
     for (const h of here) this.byUser.get(h.uid)?.conn.send({ t: 'rematch', seats, need: here.length, gone: gone || here.length < t.humans().length });
+  }
+
+  /** A room with friends: everyone asked to play again, so the next match starts in the same room (same code, same
+   *  seats, the same house rules); if a seat emptied, the room screen comes back to wait for someone. */
+  private roomRematch(t: Room) {
+    this.rematch.delete(t.id);
+    t.backToLobby();
+    if (t.closed) return;
+    const host = t.hostUid;
+    if (host && t.seats.every(Boolean)) {
+      if (!this.takeStakes(t)) {
+        for (const h of t.humans()) this.byUser.get(h.uid)?.conn.send({ t: 'err', code: 'rematch_coins' });
+      } else {
+        const e = t.start(host);
+        if (e) this.refundAll(t, false); else return;
+      }
+    }
+    this.broadcast(t);
   }
 
   private startRematch(old: Room, people: string[]) {

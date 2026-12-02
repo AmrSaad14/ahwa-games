@@ -277,6 +277,14 @@ test('dominoes: nobody is dealt 6 or more tiles of the same number', async () =>
   assert.ok(!crowdedHand(six.slice(0, 5)));
 });
 
+test('dominoes: nobody is dealt 5 or more doubles (the hand is dealt again)', async () => {
+  const { crowdedHand, TILES } = await import('../shared/engine');
+  const doubles = TILES.map((t, i) => (t[0] === t[1] ? i : -1)).filter(i => i >= 0);
+  const other = TILES.findIndex(t => t[0] === 2 && t[1] === 5);
+  assert.ok(crowdedHand([...doubles.slice(0, 5), other]), 'five doubles');
+  assert.ok(!crowdedHand([...doubles.slice(0, 4), other]), 'four doubles are fine');
+});
+
 test('ludo: players choose their colours (two sit opposite; a colour taken goes to the next free one)', async () => {
   const { chooseColors } = await import('../shared/games/ludo');
   assert.deepEqual(chooseColors(2, [-1, -1]), [0, 2]);

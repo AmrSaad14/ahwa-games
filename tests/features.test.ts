@@ -199,6 +199,27 @@ test('rematch: when everyone asks, the same people play again', async () => {
   for (const x of [a, b]) { x.autoplay = false; x.send({ t: 'leave' }); x.close(); }
 });
 
+test('rematch in a room with friends: the next match starts in the same room, with the same people', async () => {
+  const a = await new Client().open(), b = await new Client().open();
+  a.send({ t: 'create', mode: 'ffa2', target: 51 });
+  await a.until(() => !!a.view?.code);
+  const code = a.view!.code!, room = a.view!.id;
+  b.send({ t: 'join', code });
+  await a.until(() => a.view!.seats.filter(Boolean).length === 2);
+  a.autoplay = b.autoplay = true;
+  a.send({ t: 'start' });
+  await a.until(() => a.view?.phase === 'mend', 60_000);
+  b.send({ t: 'rematch' });
+  await a.until(() => a.last('rematch')?.seats.length === 1);
+  a.send({ t: 'rematch' });
+  await a.until(() => a.view?.phase === 'play');
+  await b.until(() => b.view?.phase === 'play');
+  assert.equal(a.view!.id, room, 'the same room');
+  assert.equal(a.view!.code, code);
+  assert.equal(b.view!.id, room);
+  for (const x of [a, b]) { x.autoplay = false; x.send({ t: 'leave' }); x.close(); }
+});
+
 test('dropping out: the seat waits for you, then the computer plays; coming back takes it over again', async () => {
   const a = await new Client().open(), b = await new Client().open();
   const name = 'Watcher';

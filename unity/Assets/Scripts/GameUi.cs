@@ -1198,22 +1198,26 @@ public class GameUi : MonoBehaviour
     void MatchEnded(TableView v, bool won)
     {
         bool tourney = app.menus.IsTourneyTable(v.id);
-        bool canRematch = !app.Practicing && !v.isPrivate && !tourney && !app.Watching;
-        againButton.SetActive(!app.Watching);   // an onlooker can only go home
+        bool canRematch = !app.Practicing && !tourney && !app.Watching;
+        // a room with friends: playing again means the same friends in the same room (never strangers)
+        bool room = v.isPrivate && canRematch;
         if (rematchFor != v.id) { rematchFor = v.id; rematchGone = false; rematchMine = false; rematchVotes = 0; rematchNeed = 0; }
+        againButton.SetActive(!app.Watching && !room);   // an onlooker can only go home
         againText.Set(Loc.T(tourney ? "البطولة" : canRematch ? "لاعبين جداد" : "العب تاني"));
-        // three buttons when a rematch is possible: leave · the same people · new people
+        // three buttons when a rematch is possible: leave · the same people · new people (a room: leave · again)
         var a = (RectTransform)againButton.transform; var h = (RectTransform)homeButton.transform;
-        if (canRematch && !rematchGone) { h.anchoredPosition = new Vector2(Loc.En ? -128 : 128, 18); h.sizeDelta = new Vector2(110, 44); a.anchoredPosition = new Vector2(Loc.En ? 128 : -128, 18); a.sizeDelta = new Vector2(120, 44); }
+        var rb = (RectTransform)rematchButton.transform;
+        rb.anchoredPosition = new Vector2(0, 18);
+        if (room) { h.anchoredPosition = new Vector2(Loc.En ? -90 : 90, 18); h.sizeDelta = new Vector2(150, 44); rb.anchoredPosition = new Vector2(Loc.En ? 90 : -90, 18); }
+        else if (canRematch && !rematchGone) { h.anchoredPosition = new Vector2(Loc.En ? -128 : 128, 18); h.sizeDelta = new Vector2(110, 44); a.anchoredPosition = new Vector2(Loc.En ? 128 : -128, 18); a.sizeDelta = new Vector2(120, 44); }
         else { h.anchoredPosition = new Vector2(Loc.En ? -90 : 90, 18); h.sizeDelta = new Vector2(150, 44); a.anchoredPosition = new Vector2(Loc.En ? 90 : -90, 18); a.sizeDelta = new Vector2(170, 44); }
-        ((RectTransform)rematchButton.transform).anchoredPosition = new Vector2(0, 18);
         rematchButton.SetActive(canRematch && !rematchGone);
         // the same people again is the big gold one when it's possible; new people then the quieter blue
         bool re = canRematch && !rematchGone;
         againButton.GetComponent<Image>().color = re ? Ui.Navy : Ui.Gold;
         againText.color = re ? Ui.GoldLight : Ui.Ink;
         rematchButton.GetComponent<Image>().color = Ui.Gold; rematchText.color = Ui.Ink;
-        ((RectTransform)rematchButton.transform).sizeDelta = new Vector2(150, 48);
+        rb.sizeDelta = room ? new Vector2(170, 48) : new Vector2(150, 48);
         ShowRematch();
         if (celebrated != v.id + ":match")
         {
@@ -1231,7 +1235,7 @@ public class GameUi : MonoBehaviour
     {
         if (rematchText == null) return;
         string n = rematchNeed > 0 ? "  " + rematchVotes + "/" + rematchNeed : "";
-        rematchText.Set(rematchMine ? Loc.T("مستنيهم") + n : Loc.T("ماتش تاني") + n);
+        rematchText.Set(rematchMine ? Loc.T("مستنيهم") + n : Loc.T(app.view != null && app.view.isPrivate ? "العب تاني" : "ماتش تاني") + n);
     }
 
     /// The server: who asked for a rematch so far (and whether someone left).
@@ -1478,6 +1482,8 @@ public class GameUi : MonoBehaviour
             resultSub.Set((r.blocked ? Loc.T("اللعبة مقفولة  ·  ") : "") + (r.points > 0 ? "+" + r.points + Loc.T(" نقطة") : ""));
         }
         matchPanel.gameObject.SetActive(mend);
+        // a new match at the same table (a room's rematch): its end gets fresh buttons and its own celebration
+        if (!mend && rematchFor == v.id) { rematchFor = ""; if (celebrated == v.id + ":match") celebrated = ""; }
         if (mend)
         {
             var m = v.match;
@@ -1535,6 +1541,8 @@ public class GameUi : MonoBehaviour
             resultSub.Set((v.endKind == "mars" ? Loc.T("مارس!") + "  ·  " : "") + (v.endPoints > 0 ? "+" + v.endPoints + Loc.T(" نقطة") : ""));
         }
         matchPanel.gameObject.SetActive(mend);
+        // a new match at the same table (a room's rematch): its end gets fresh buttons and its own celebration
+        if (!mend && rematchFor == v.id) { rematchFor = ""; if (celebrated == v.id + ":match") celebrated = ""; }
         if (mend)
         {
             var m = v.match;

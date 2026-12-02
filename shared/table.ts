@@ -265,7 +265,7 @@ export class Table {
     const three = this.mode === 'ffa3';
     const size = three ? 9 : HAND_SIZE;
     // hands stay in the shuffled deal order (not sorted 0|0, 0|1, …), so a player has to read their own tiles;
-    // nobody starts with 6 or more tiles of the same number (dealt again until so)
+    // nobody starts with 6 or more tiles of the same number, or 5 or more doubles (dealt again until so)
     let deck: number[];
     for (let tries = 0; ; tries++) {
       deck = shuffled(TILES.map((_, i) => i).filter(i => !three || i !== 0));
@@ -429,7 +429,7 @@ export class Table {
   }
 
   /** Private rooms go back to the room screen after a match. */
-  private backToLobby() {
+  backToLobby() {
     this.phase = 'lobby';
     this.seats = this.seats.map(s => (s && (s.bot || s.online) ? { ...s, away: false, timeouts: 0 } : null));
     this.hands = []; this.yard = []; this.line = newLine(); this.turn = -1; this.result = null; this.match = null;
