@@ -370,6 +370,7 @@ public partial class Menus : MonoBehaviour
     public void OnMessage(Dictionary<string, object> m)
     {
         OnMessageMore(m);
+        JoinAnswered(m);
         switch (m.Str("t"))
         {
             case "welcome":
@@ -378,12 +379,14 @@ public partial class Menus : MonoBehaviour
                 OnLoginPlayGames(login);   // (which sign-ins the server offers; Play Games only when chosen)
                 // the connection dropped while the video played: tell the new one (the old message was lost)
                 if (pendingAd != null) app.Send(new Dictionary<string, object> { ["t"] = "adWatched", ["ticket"] = pendingAd });
-                if (pendingTicket != null) { var tk = pendingTicket; pendingTicket = null; app.Send(new Dictionary<string, object> { ["t"] = "ticket", ["ticket"] = tk }); }
-                if (pendingJoin != null) { var j = pendingJoin; pendingJoin = null; StartCoroutine(JoinSoon(j)); }
+                if (pendingTicket != null) { var tk = pendingTicket; pendingTicket = null; ticketAt = Time.realtimeSinceStartup; app.Send(new Dictionary<string, object> { ["t"] = "ticket", ["ticket"] = tk }); }
+                if (pendingJoin != null) StartCoroutine(JoinSoon());
                 StartCoroutine(PlaceSoon());   // the governorate from the phone's location, when it's due (allowed before)
                 break;
             case "placed": OnPlaced(m.Str("result")); break;
             case "signedIn":
+                ticketAt = -1;
+                if (pendingJoin != null) StartCoroutine(JoinSoon());   // signed in for a friend's invite: into the room now
                 FacebookEvents.Registration(m.Str("via"));
                 app.Toast(Loc.T(m.Str("via") == "apple" ? "أهلاً! اتسجلت بحساب أبل" : m.Str("via") == "facebook" ? "أهلاً! اتسجلت بفيسبوك" : m.Str("via") == "playgames" ? "أهلاً! اتسجلت بـ Play Games" : "أهلاً! اتسجلت بحساب جوجل"));
                 if (open != null) Close();
@@ -1912,13 +1915,45 @@ public partial class Menus : MonoBehaviour
         yield return new WaitForSeconds(1.2f);
         if (pendingTicket != null && app.net != null && app.net.Open && user != null)
         {
-            app.Send(new Dictionary<string, object> { ["t"] = "ticket", ["ticket"] = pendingTicket }); pendingTicket = null;
+            app.Send(new Dictionary<string, object> { ["t"] = "ticket", ["ticket"] = pendingTicket }); pendingTicket = null; ticketAt = Time.realtimeSinceStartup;
         }
         // otherwise the next "welcome" sends it
     }
 
-    string pendingJoin;
-    IEnumerator JoinSoon(string code) { yield return new WaitForSeconds(0.5f); app.JoinRoom(code); }
+    // A friend's invite (the WhatsApp link, or the install it led to): the room code is kept until we are really in
+    // that room, so it survives what used to lose it: the app opening from cold, the connection coming back after the
+    // app was in the background, signing in first (a guest can't play online), or a message lost on a dying socket.
+    string pendingJoin; float pendingJoinUntil, ticketAt = -1; bool joining;
+    public void QueueJoin(string code)
+    {
+        pendingJoin = code.Trim().ToLowerInvariant(); pendingJoinUntil = Time.realtimeSinceStartup + 600;
+        if (app.net != null && app.net.Online && user != null) StartCoroutine(JoinSoon());
+    }
+    IEnumerator JoinSoon()
+    {
+        if (joining) yield break;
+        joining = true;
+        yield return new WaitForSeconds(0.5f);
+        // a sign-in just sent (back from the sign-in page): wait for it instead of asking to sign in again
+        while (ticketAt > 0 && Time.realtimeSinceStartup - ticketAt < 15) yield return null;
+        joining = false;
+        string code = pendingJoin;
+        if (code == null) yield break;
+        if (Time.realtimeSinceStartup > pendingJoinUntil || (app.view != null && app.view.code == code)) { pendingJoin = null; yield break; }
+        if (app.net == null || !app.net.Online || user == null) yield break;   // the next "welcome" tries again
+        app.JoinRoom(code);
+        // no answer (the message went into a connection that was closing): try once more a little later
+        yield return new WaitForSeconds(6f);
+        if (pendingJoin == code && app.net != null && app.net.Online && (app.view == null || app.view.code != code) && (app.SignedIn || app.GuestsOnline)) app.JoinRoom(code);
+    }
+    /// The server answered the join: in the room (or it can't be joined), so the invite is done.
+    void JoinAnswered(Dictionary<string, object> m)
+    {
+        if (pendingJoin == null) return;
+        string t = m.Str("t");
+        if (t == "table") { var v = m.Obj("view"); if (v != null && v.Str("code", "") == pendingJoin) pendingJoin = null; }
+        else if (t == "err") { var c = m.Str("code"); if (c == "room_not_found" || c == "in_progress" || c == "room_full" || c == "full" || c == "not_enough_coins") pendingJoin = null; }
+    }
     /// The iPhone's sign-in page came back with the app link (BBNative.mm).
     public void OpenLink(string url) => OnLink(url);
 
@@ -1946,7 +1981,7 @@ public partial class Menus : MonoBehaviour
             var code = Uri.UnescapeDataString(url.Substring(c + 5).Split('&')[0]).Trim();
             if (code.Length < 4) return;
             Debug.Log("[menus] invite link");
-            if (app.net != null && app.net.Online && user != null) app.JoinRoom(code); else pendingJoin = code;
+            QueueJoin(code);
             return;
         }
         // the web version: back from signing in, the page's own address carries ?ticket=…

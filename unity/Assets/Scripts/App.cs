@@ -875,6 +875,7 @@ public class App : MonoBehaviour
     bool guestsOnline;   // the server lets guests play online too (test servers)
     /// This phone had no saved account when the game opened (a new install, or the app's data was cleared).
     public bool FreshInstall { get; private set; }
+    public bool GuestsOnline => guestsOnline;
     public bool CanPlayOnline(string mode = null)
     {
         if (SignedIn || user == null || guestsOnline) return true;

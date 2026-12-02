@@ -13,10 +13,12 @@ export function supportPage(rows: { id: number; user_id: string | null; name: st
 <h1>Support messages</h1><div class="muted">${rows.length} messages · e-mail to ${esc(to)}: ${mailOn ? 'on' : 'off (set SMTP_HOST, SMTP_USER, SMTP_PASS)'}</div>${body || '<div class="muted">No messages yet</div>'}</body></html>`;
 }
 
-/** The page a "Play with me" link opens: straight into the app's room, or the store if it isn't installed. */
+/** The page a "Play with me" link opens: straight into the app's room, or the store if it isn't installed (and then
+ *  into the room on the game's first start). */
 export function invitePage(code: string, scheme: string, pkg: string, iosAppId = ''): string {
   const app = `${scheme}://join?code=${encodeURIComponent(code)}`;
-  const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}`;
+  // not installed yet: Google Play hands the room code to the game on its first start (the install referrer)
+  const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}&referrer=${encodeURIComponent('join=' + code)}`;
   const intent = `intent://join?code=${encodeURIComponent(code)}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(store)};end`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Play Board Battles with me</title><meta property="og:title" content="Play Board Battles with me!"><meta property="og:description" content="Room code ${esc(code)} · Dominoes, Backgammon, Chess and Ludo">

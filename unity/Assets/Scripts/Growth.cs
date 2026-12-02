@@ -132,6 +132,8 @@ public static class Growth
         if (string.IsNullOrEmpty(value)) return;
         foreach (var part in Uri.UnescapeDataString(value).Split('&'))
             if (part.StartsWith("ref=")) { PendingCode = part.Substring(4).Trim(); Debug.Log("[referrer] invited by a friend"); }
+            // installed from a "Play with me" link: straight into the friend's room once connected
+            else if (part.StartsWith("join=")) { App.I?.menus?.QueueJoin(part.Substring(5).Trim()); Debug.Log("[referrer] a friend's room"); }
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
