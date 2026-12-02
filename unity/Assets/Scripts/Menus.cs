@@ -250,7 +250,7 @@ public partial class Menus : MonoBehaviour
     }
 
     // the season button's glow (pulses) and its days-left tag
-    Image seasonGlow; Text seasonDays;
+    RawImage seasonGlow; Text seasonDays;
 
     /// The season pass's button on the left rail: a gold face with a burgundy icon, a soft pulsing glow behind it,
     /// and a small tag with the days left in the season. Its last child is the button (the red dot goes on it).
