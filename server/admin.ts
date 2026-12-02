@@ -14,7 +14,7 @@ export function supportPage(rows: { id: number; user_id: string | null; name: st
 }
 
 /** The page a "Play with me" link opens: straight into the app's room, or the store if it isn't installed. */
-export function invitePage(code: string, scheme: string, pkg: string): string {
+export function invitePage(code: string, scheme: string, pkg: string, iosAppId = ''): string {
   const app = `${scheme}://join?code=${encodeURIComponent(code)}`;
   const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}`;
   const intent = `intent://join?code=${encodeURIComponent(code)}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(store)};end`;
@@ -28,12 +28,12 @@ a.s{background:transparent;border:1px solid #f3cd62;color:#f3cd62}.m{opacity:.75
 <a class="b" id="open" href="${esc(intent)}">Open the game · افتح اللعبة</a>
 <a class="b s" href="${esc(store)}">Get it on Google Play</a>
 <div class="m">Already in the game? Tap "Play with a friend" and enter the code.</div></div>
-<script>if(!/Android/i.test(navigator.userAgent)){document.getElementById('open').href=${JSON.stringify(app)}}setTimeout(function(){location.href=document.getElementById('open').href},400)</script></body></html>`;
+<script>if(!/Android/i.test(navigator.userAgent)){document.getElementById('open').href=${JSON.stringify(app)}}setTimeout(function(){location.href=document.getElementById('open').href},400)${iosAppId ? `;if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){var a=document.querySelector('a.s');a.href=${JSON.stringify('https://apps.apple.com/app/id' + iosAppId)};a.textContent='Get it on the App Store';setTimeout(function(){if(!document.hidden)location.href=a.href},2500)}` : ''}</script></body></html>`;
 }
 
 /** A friend's invite link (/i/CODE): opens the game if it's installed; otherwise Google Play, which hands the code
  *  to the game on its first start (the Play install referrer), so both players get the referral bonus. */
-export function referPage(code: string, scheme: string, pkg: string): string {
+export function referPage(code: string, scheme: string, pkg: string, iosAppId = ''): string {
   const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}&referrer=${encodeURIComponent('ref=' + code)}`;
   const intent = `intent://ref?code=${encodeURIComponent(code)}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(store)};end`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,5 +44,5 @@ a.b{display:block;margin:12px auto;padding:14px 18px;border-radius:12px;backgrou
 <h1>Play Board Battles with me!</h1><div class="m">العب معايا بورد باتلز، وإحنا الاتنين ناخد ٥٠ ألف كوين</div><div class="code">${esc(code)}</div>
 <a class="b" id="go" href="${esc(intent)}">Get the game · نزّل اللعبة</a>
 <div class="m">We both get 50K coins after your first game. If the code doesn't fill in by itself, enter it in Settings → Invite code.</div></div>
-<script>if(!/Android/i.test(navigator.userAgent)){document.getElementById('go').href=${JSON.stringify(store)}}setTimeout(function(){location.href=document.getElementById('go').href},500)</script></body></html>`;
+<script>if(!/Android/i.test(navigator.userAgent)){document.getElementById('go').href=${JSON.stringify(store)}}${iosAppId ? `if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){document.getElementById('go').href=${JSON.stringify('https://apps.apple.com/app/id' + iosAppId)}}` : ''}setTimeout(function(){location.href=document.getElementById('go').href},500)</script></body></html>`;
 }

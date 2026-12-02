@@ -248,6 +248,7 @@ export type C2S =
   | { t: 'otp'; phone: string }
   | { t: 'otpCheck'; phone: string; code: string }
   | { t: 'ticket'; ticket: string }
+  | { t: 'appleToken'; idToken: string; name?: string }
   | { t: 'playGames'; code: string }
   | { t: 'friends' }
   | { t: 'friendAdd'; code?: string; seat?: number; pid?: string }
@@ -276,7 +277,7 @@ export type C2S =
   | { t: 'adStart'; skin?: string; wheel?: boolean; double?: boolean }   // skin: towards that skin; wheel: towards the next spin; double: the last match's winnings again
   | { t: 'adWatched'; ticket: string }
   /** A Google Play purchase to check and credit: a coin pack or the ad-free plan. */
-  | { t: 'buy'; product: string; token: string }
+  | { t: 'buy'; product: string; token: string; jws?: string }
   /** The skin shop: buy a skin with coins, or wear one you own (or a free one). */
   | { t: 'buySkin'; id: string }
   | { t: 'equipSkin'; id: string }

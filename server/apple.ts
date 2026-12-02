@@ -10,7 +10,7 @@
 // and in the Services ID: the domain of this server and the return URL https://YOUR-SERVER/auth/apple/callback.
 import crypto from 'node:crypto';
 
-export interface AppleConfig { serviceId: string; teamId: string; keyId: string; privateKey: string; publicUrl: string; appScheme: string }
+export interface AppleConfig { serviceId: string; teamId: string; keyId: string; privateKey: string; publicUrl: string; appScheme: string; bundleId?: string }
 export interface AppleProfile { sub: string; email: string | null; name: string | null }
 
 export class AppleSignIn {
@@ -67,6 +67,31 @@ export class AppleSignIn {
     const ticket = crypto.randomBytes(24).toString('base64url');
     this.tickets.set(ticket, { sub: claims.sub, email: verified ? String(claims.email ?? '') || null : null, name, exp: Date.now() + 5 * 60_000 });
     return { to: st.to, ticket };
+  }
+
+  /** The iPhone app's own Sign in with Apple (the system sheet, no web page and no key needed): Apple gives the
+   *  app an identity token (a JWT signed with one of Apple's published keys) for this app's bundle id. */
+  private jwks: { keys: (crypto.JsonWebKey & { kid: string })[]; at: number } | null = null;
+  async verifyNative(idToken: string, name: string | null, keysUrl = 'https://appleid.apple.com/auth/keys'): Promise<AppleProfile | null> {
+    try {
+      const [h, p, sig] = idToken.split('.');
+      const head = JSON.parse(Buffer.from(h, 'base64url').toString()) as { alg?: string; kid?: string };
+      if (head.alg !== 'RS256' || !head.kid) return null;
+      if (!this.jwks || Date.now() - this.jwks.at > 6 * 3600_000 || !this.jwks.keys.some(k => k.kid === head.kid)) {
+        const r = await fetch(keysUrl, { signal: AbortSignal.timeout(10_000) });
+        if (!r.ok) return null;
+        this.jwks = { keys: ((await r.json()) as { keys: (crypto.JsonWebKey & { kid: string })[] }).keys, at: Date.now() };
+      }
+      const jwk = this.jwks.keys.find(k => k.kid === head.kid);
+      if (!jwk) return null;
+      const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+      if (!crypto.verify('sha256', Buffer.from(`${h}.${p}`), key, Buffer.from(sig, 'base64url'))) return null;
+      const c = JSON.parse(Buffer.from(p, 'base64url').toString()) as Record<string, unknown>;
+      if (c.iss !== 'https://appleid.apple.com' || c.aud !== (this.cfg.bundleId || 'com.ahwa.boardbattles')) return null;
+      if (typeof c.sub !== 'string' || Number(c.exp) * 1000 < Date.now()) return null;
+      const verified = c.email_verified === true || c.email_verified === 'true';
+      return { sub: c.sub, email: verified ? String(c.email ?? '') || null : null, name: name?.trim().slice(0, 40) || null };
+    } catch { return null; }
   }
 
   /** Tests: a ticket as if Apple had signed this person in. */

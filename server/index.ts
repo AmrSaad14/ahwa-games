@@ -13,7 +13,8 @@ import { AppleSignIn } from './apple';
 import { FacebookSignIn } from './facebook';
 import { verifySsv, verifyUnityS2S } from './ads';
 import { GitHubBackup } from './backup';
-import { PlayBilling } from './billing';
+import { PlayBilling, StoreBilling } from './billing';
+import { AppStoreBilling } from './appstore';
 import { Push } from './push';
 import { supportPage, invitePage, referPage } from './admin';
 import { Settings } from './settings';
@@ -34,10 +35,11 @@ export function createServer(opts = config) {
   const tokens = new Tokens(store.secret(opts.secret));
   const phones = new PhoneCodes(opts.login), google = new GoogleSignIn(opts.login);
   const l = opts.login as typeof opts.login & { appleServiceId?: string; appleTeamId?: string; appleKeyId?: string; applePrivateKey?: string };
-  const apple = new AppleSignIn({ serviceId: l.appleServiceId ?? '', teamId: l.appleTeamId ?? '', keyId: l.appleKeyId ?? '', privateKey: l.applePrivateKey ?? '', publicUrl: l.publicUrl, appScheme: l.appScheme });
+  const apple = new AppleSignIn({ serviceId: l.appleServiceId ?? '', teamId: l.appleTeamId ?? '', keyId: l.appleKeyId ?? '', privateKey: l.applePrivateKey ?? '', publicUrl: l.publicUrl, appScheme: l.appScheme, bundleId: (opts.billing as { iosBundleId?: string }).iosBundleId });
   const lf = opts.login as typeof opts.login & { facebookAppId?: string; facebookAppSecret?: string };
   const facebook = new FacebookSignIn({ appId: lf.facebookAppId ?? '', appSecret: lf.facebookAppSecret ?? '', publicUrl: lf.publicUrl, appScheme: lf.appScheme });
-  const billing = new PlayBilling(opts.billing);
+  const ob = opts.billing as typeof opts.billing & { iosBundleId?: string; appleSandbox?: boolean };
+  const billing = new StoreBilling(new PlayBilling(opts.billing), new AppStoreBilling({ bundleId: ob.iosBundleId ?? 'com.ahwa.boardbattles', sandbox: ob.appleSandbox ?? true, testMode: opts.billing.testMode }));
   const desk = supportDesk(store, opts.support);
   // the live settings the dashboard changes (cash-out, tournament, season pass, economy, maintenance, notice)
   const settings = new Settings(store, { botFillSeconds: Math.round(opts.botFillMs / 1000), turnSeconds: Math.round(opts.turnMs / 1000), dominoTurnSeconds: Math.round(opts.dominoTurnMs / 1000) });
@@ -138,13 +140,13 @@ export function createServer(opts = config) {
     const ref = url.pathname.match(/^\/i\/([A-Za-z0-9]{4,8})$/);
     if (ref) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(referPage(ref[1].toUpperCase(), opts.login.appScheme, opts.billing.packageName));
+      return res.end(referPage(ref[1].toUpperCase(), opts.login.appScheme, opts.billing.packageName, process.env.IOS_APP_ID || ''));
     }
     // "Play with me" links: open the app straight into a friend's room (or get it from Google Play)
     const join = url.pathname.match(/^\/join\/([A-Za-z0-9]{4,8})$/);
     if (join) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(invitePage(join[1].toUpperCase(), opts.login.appScheme, opts.billing.packageName));
+      return res.end(invitePage(join[1].toUpperCase(), opts.login.appScheme, opts.billing.packageName, process.env.IOS_APP_ID || ''));
     }
     // support: the web app (and anything else) can send a message here too; the team reads them at /admin/support
     if (url.pathname === '/api/support' && req.method === 'POST') {

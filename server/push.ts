@@ -1,7 +1,13 @@
-// Push notifications with Firebase Cloud Messaging (FCM HTTP v1), and the twice-daily "come and play" reminders.
+// Push notifications: Firebase Cloud Messaging (FCM HTTP v1) for Android phones, Apple's push service (APNs) for
+// iPhones (their tokens are kept as "apns:<hex>"), and the twice-daily "come and play" reminders.
 //
 //   FIREBASE_SERVICE_ACCOUNT  the Firebase project's service account key (JSON, or the same JSON base64-encoded):
 //                             Firebase console → Project settings → Service accounts → Generate new private key
+//   APNS_KEY, APNS_KEY_ID     an Apple key with "Apple Push Notifications service" (the .p8 file's text, or base64)
+//                             and its id (developer.apple.com → Keys). Without them: the Sign in with Apple key
+//                             (APPLE_PRIVATE_KEY, APPLE_KEY_ID), when that key has push turned on too.
+//   APNS_TEAM_ID              the Apple team id (default APPLE_TEAM_ID); APNS_TOPIC the bundle id
+//                             (default com.ahwa.boardbattles); APNS_SANDBOX=1 for builds run from Xcode
 //   PUSH_TIMES                when the reminders go out, Cairo time (default "14:00,20:00")
 //   PUSH_TZ                   the time zone of PUSH_TIMES (default Africa/Cairo)
 //   DAILY_PUSH_TIME           when signed-in players who haven't collected today's daily reward are reminded
@@ -12,9 +18,11 @@
 // that is due. A reminder is sent at most once per time slot, even across restarts.
 import { prayerTimes, PRAYERS, PRAYER_TEXT } from './prayer';
 import crypto from 'node:crypto';
+import http2 from 'node:http2';
 import type { Store } from './db';
 
 interface ServiceAccount { client_email: string; private_key: string; project_id: string }
+export interface ApnsConfig { key: string; keyId: string; teamId: string; topic: string; sandbox?: boolean; host?: string }
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 
 /** The reminder texts, a different one each time (Arabic and English). */
@@ -38,7 +46,17 @@ export class Push {
   private tz: string;
   private running = false;
 
-  constructor(private store: Store, cfg: { serviceAccount: string; times: string; tz: string; dailyTime?: string }) {
+  private apns: ApnsConfig | null = null;
+  private apnsKey: crypto.KeyObject | null = null;
+  private apnsJwt: { value: string; at: number } | null = null;
+  private apnsSession: http2.ClientHttp2Session | null = null;
+
+  constructor(private store: Store, cfg: { serviceAccount: string; times: string; tz: string; dailyTime?: string; apns?: ApnsConfig }) {
+    if (cfg.apns?.key && cfg.apns.keyId && cfg.apns.teamId) {
+      const k = cfg.apns.key.trim();
+      try { this.apnsKey = crypto.createPrivateKey(k.includes('BEGIN') ? k.replace(/\\n/g, '\n') : Buffer.from(k, 'base64').toString('utf8')); this.apns = cfg.apns; }
+      catch { console.error('[push] APNS_KEY is not a valid .p8 key'); }
+    }
     const raw = cfg.serviceAccount.trim();
     if (raw) {
       try { this.sa = JSON.parse(raw.startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8')) as ServiceAccount; }
@@ -49,7 +67,49 @@ export class Push {
     const d = (cfg.dailyTime ?? '18:00').trim();
     this.dailyTime = /^\d{1,2}:\d{2}$/.test(d) ? d : '';
   }
-  get enabled() { return !!this.sa; }
+  get enabled() { return !!this.sa || !!this.apns; }
+  get apnsOn() { return !!this.apns; }
+  /** Closes the connection to Apple (shutting down). */
+  close() { this.apnsSession?.close(); this.apnsSession = null; }
+
+  /** The token Apple's push service wants: a JWT signed with the .p8 key, made again every 50 minutes. */
+  private apnsToken(): string {
+    if (this.apnsJwt && Date.now() - this.apnsJwt.at < 50 * 60_000) return this.apnsJwt.value;
+    const a = this.apns!, now = Math.floor(Date.now() / 1000);
+    const data = `${b64url(JSON.stringify({ alg: 'ES256', kid: a.keyId }))}.${b64url(JSON.stringify({ iss: a.teamId, iat: now }))}`;
+    const sig = crypto.sign('sha256', Buffer.from(data), { key: this.apnsKey!, dsaEncoding: 'ieee-p1363' });
+    this.apnsJwt = { value: `${data}.${b64url(sig)}`, at: Date.now() };
+    return this.apnsJwt.value;
+  }
+
+  /** One notification to an iPhone through APNs (HTTP/2). False when the phone's token is gone. */
+  private sendApns(token: string, title: string, body: string, data: Record<string, string>): Promise<boolean> {
+    const a = this.apns!;
+    const host = a.host ?? (a.sandbox ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com');
+    if (!this.apnsSession || this.apnsSession.closed || this.apnsSession.destroyed) {
+      this.apnsSession = http2.connect(host);
+      this.apnsSession.on('error', () => { this.apnsSession = null; });
+      this.apnsSession.unref();
+    }
+    const device = token.slice(5);
+    return new Promise((resolve, reject) => {
+      const req = this.apnsSession!.request({
+        ':method': 'POST', ':path': `/3/device/${device}`, authorization: `bearer ${this.apnsToken()}`,
+        'apns-topic': a.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json',
+      });
+      let status = 0, text = '';
+      req.setTimeout(15_000, () => { req.close(); reject(new Error('APNs timeout')); });
+      req.on('response', h => { status = Number(h[':status']); });
+      req.on('data', c => { text += c; });
+      req.on('end', () => {
+        if (status === 200) return resolve(true);
+        if (status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(text)) { this.store.dropPushToken(token); return resolve(false); }
+        reject(new Error(`APNs ${status}: ${text.slice(0, 200)}`));
+      });
+      req.on('error', reject);
+      req.end(JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...data }));
+    });
+  }
 
   private async accessToken(): Promise<string> {
     if (this.token && this.token.until > Date.now() + 60_000) return this.token.value;
@@ -69,6 +129,7 @@ export class Push {
 
   /** Sends one notification. Returns false when the phone's token is gone (the app was removed): it is forgotten. */
   async send(token: string, title: string, body: string, data: Record<string, string> = {}): Promise<boolean> {
+    if (token.startsWith('apns:')) return this.apns ? this.sendApns(token, title, body, data) : false;
     if (!this.sa) return false;
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(this.sa.project_id)}/messages:send`, {
       method: 'POST',
@@ -86,7 +147,7 @@ export class Push {
 
   /** A message to every phone of one player (cash-out paid, for example). */
   async toUser(uid: string, ar: [string, string], en: [string, string]) {
-    if (!this.sa) return;
+    if (!this.enabled) return;
     for (const t of this.store.pushTokensOf(uid)) {
       const [title, body] = t.lang === 'en' ? en : ar;
       await this.send(t.token, title, body).catch(e => console.error('[push]', (e as Error).message));
@@ -97,12 +158,12 @@ export class Push {
    *  sees whether it really went out. Waits at most `waitMs`; anything still sending after that finishes on its own. */
   async deliver(uids: string[], ar: [string, string], en: [string, string], waitMs = 25_000): Promise<PushResult> {
     const out: PushResult = { phones: 0, sent: 0, gone: 0, failed: 0, pending: false, error: '' };
-    if (!this.sa) return { ...out, error: 'push_off' };
+    if (!this.enabled) return { ...out, error: 'push_off' };
     const jobs = uids.flatMap(u => this.store.pushTokensOf(u));
     out.phones = jobs.length;
     if (!jobs.length) return out;
     // the Google sign-in first: if the service account is wrong, say so instead of failing every phone
-    try { await this.accessToken(); } catch (e) { console.error('[push]', (e as Error).message); return { ...out, failed: jobs.length, error: 'google_auth' }; }
+    if (this.sa && jobs.some(j => !j.token.startsWith('apns:'))) try { await this.accessToken(); } catch (e) { console.error('[push]', (e as Error).message); return { ...out, failed: jobs.length, error: 'google_auth' }; }
     let next = 0;
     const worker = async () => {
       while (next < jobs.length) {
@@ -134,7 +195,7 @@ export class Push {
 
   /** The daily-reward reminder: once a day, to signed-in players who haven't collected today's reward yet. */
   async dailyTick(now = new Date(), force = false): Promise<number> {
-    if (!this.sa || (!this.dailyTime && !force)) return 0;
+    if (!this.enabled || (!this.dailyTime && !force)) return 0;
     const slot = force ? 'now' : this.dueSlot(now, [this.dailyTime], 'push_daily_');
     if (!slot) return 0;
     if (!force) this.store.metaSet('push_daily_' + this.dailyTime, slot);
@@ -153,7 +214,7 @@ export class Push {
 
   /** At each prayer time in Cairo (a few minutes' window, once each): a notification to every phone that wants it. */
   async prayerTick(now = new Date()): Promise<number> {
-    if (!this.sa) return 0;
+    if (!this.enabled) return 0;
     const times = prayerTimes(now);
     for (const p of PRAYERS) {
       const at = times[p];
@@ -175,7 +236,7 @@ export class Push {
 
   /** Sends the reminder if one is due. Called every minute, and by the cron URL. */
   async tick(now = new Date(), force = false): Promise<{ slot: string | null; sent: number }> {
-    if (!this.sa || this.running) return { slot: null, sent: 0 };
+    if (!this.enabled || this.running) return { slot: null, sent: 0 };
     if (!force) await this.dailyTick(now).catch(e => console.error('[push]', (e as Error).message));
     if (!force) await this.prayerTick(now).catch(e => console.error('[push]', (e as Error).message));
     const slot = force ? 'now' : this.dueSlot(now);

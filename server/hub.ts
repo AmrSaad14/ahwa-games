@@ -1,4 +1,4 @@
-import { PlayBilling } from './billing';
+import { StoreBilling } from './billing';
 import crypto from 'node:crypto';
 import { GAMES, GameId, MODES, MODE_PLAYERS, Mode, defaultTarget, gameOf, isTeamMode, targetOptions, teamOf } from '../shared/engine';
 import type { C2S, Emote, FriendRow, IceServer, PlayerCard, S2C } from '../shared/protocol';
@@ -49,7 +49,7 @@ export interface HubOptions {
   adsSsv?: boolean;
   /** Guests may play online (false: matchmaking, rooms and the tournament need a signed-in account). */
   guestsOnline?: boolean;
-  billing?: PlayBilling;
+  billing?: StoreBilling;
   /** A winner gave their number: a prize to pay (e-mail the team). */
   onPrize?: (id: number, egp: number) => void;
   /** A player won a weekly prize (the server sends them a push). */
@@ -439,6 +439,16 @@ export class Hub {
         if (f) return this.signIn(s, 'facebook', f.sub, null, f.name, f.photo ?? null);
         return err('ticket_expired');
       }
+      case 'appleToken': {
+        // the iPhone's own Sign in with Apple sheet: the identity token Apple gave the app
+        if (typeof m.idToken !== 'string' || m.idToken.length > 8000 || !this.authLimiter.allow(uid)) return err('apple_failed');
+        this.opts.apple?.verifyNative(m.idToken, typeof m.name === 'string' ? m.name : null).then(a => {
+          if (s.uid !== uid) return;
+          if (!a) return err('apple_failed');
+          this.signIn(s, 'apple', a.sub, a.email, a.name);
+        });
+        return;
+      }
       case 'playGames': {
         const g = this.opts.google;
         if (!g?.playGamesEnabled || typeof m.code !== 'string' || !this.authLimiter.allow(uid)) return err('play_games_off');
@@ -586,12 +596,12 @@ export class Hub {
         return this.sendUser(uid);
       }
       case 'buy': {
-        // a Google Play purchase: check it with Google, then credit it exactly once
-        const product = String(m.product || ''), token = String(m.token || '');
+        // a Google Play or App Store purchase: check it with the store, then credit it exactly once
+        const product = String(m.product || ''), token = String(m.token || ''), jws = typeof m.jws === 'string' ? m.jws : '';
         const fail = (code: string) => s.conn.send({ t: 'buyFailed', product, token, code });
         if (!this.buyLimiter.allow(uid)) return fail('slow_down');
         const billing = this.opts.billing;
-        if (!billing?.enabled) return fail('purchases_off');
+        if (!billing?.enabledFor(token)) return fail('purchases_off');
         if (product === SEASON_PASS.id && !SEASON_PASS.enabled && !this.store.purchase(token)) return fail('season_off');
         const seen = this.store.purchase(token);
         if (seen && seen.product !== NO_ADS.id && seen.product !== VIP.id) {
@@ -599,7 +609,7 @@ export class Hub {
           if (seen.user_id !== uid) return fail('wrong_account');
           return s.conn.send({ t: 'bought', product, token, coins: 0, adFreeUntil: this.store.get(uid)?.ad_free_until ?? 0 });
         }
-        billing.verify(uid, product, token).then(r => {
+        billing.verify(uid, product, token, jws).then(r => {
           if (!r.ok) return fail(r.code);
           let coins = 0;
           if (product === NO_ADS.id) this.store.setAdFree(uid, token, product, r.orderId, r.until);

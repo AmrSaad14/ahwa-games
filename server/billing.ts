@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { NO_ADS, packById } from '../shared/gifts';
 import { SEASON_PASS, boostPackById } from '../shared/season';
 import { itemPackById, VIP } from '../shared/shop';
+import { AppStoreBilling } from './appstore';
 
 export interface Verified { ok: true; coins: number; until: number; orderId: string | null }
 export interface Refused { ok: false; code: string }
@@ -92,5 +93,16 @@ export class PlayBilling {
       await this.play(`/purchases/subscriptions/${encodeURIComponent(product)}/tokens/${t}:acknowledge`, 'POST').catch(() => null);
     }
     return { ok: true, coins: 0, until, orderId: (s.latestOrderId as string) ?? null };
+  }
+}
+
+/** Both stores: Google Play for the Android app, the App Store for the iPhone app (tokens "apple:<transactionId>",
+ *  sent with Apple's signed transaction). */
+export class StoreBilling {
+  constructor(readonly play: PlayBilling, readonly apple: AppStoreBilling) {}
+  get enabled() { return this.play.enabled || this.apple.enabled; }
+  enabledFor(token: string) { return token.startsWith('apple:') ? this.apple.enabled : this.play.enabled; }
+  verify(uid: string, product: string, token: string, jws = ''): Promise<Verified | Refused> {
+    return token.startsWith('apple:') ? this.apple.verify(uid, product, token, jws) : this.play.verify(uid, product, token);
   }
 }

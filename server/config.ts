@@ -37,6 +37,9 @@ export const config = {
     serviceAccount: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT || '',
     packageName: process.env.ANDROID_PACKAGE || 'com.ahwa.boardbattles',
     testMode: process.env.PURCHASES_TEST === '1',
+    // App Store purchases (server/appstore.ts): checked against Apple's signature, no key needed
+    iosBundleId: process.env.IOS_BUNDLE_ID || 'com.ahwa.boardbattles',
+    appleSandbox: process.env.APPLE_SANDBOX !== '0',
   },
   // Push reminders with Firebase Cloud Messaging (server/push.ts)
   push: {
@@ -44,6 +47,14 @@ export const config = {
     times: process.env.PUSH_TIMES || '14:00,20:00',
     dailyTime: process.env.DAILY_PUSH_TIME ?? '18:00',
     tz: process.env.PUSH_TZ || 'Africa/Cairo',
+    // iPhones: Apple's push service (server/push.ts); one Apple key can do both this and Sign in with Apple
+    apns: {
+      key: process.env.APNS_KEY || process.env.APPLE_PRIVATE_KEY || '',
+      keyId: process.env.APNS_KEY_ID || process.env.APPLE_KEY_ID || '',
+      teamId: process.env.APNS_TEAM_ID || process.env.APPLE_TEAM_ID || '',
+      topic: process.env.APNS_TOPIC || process.env.IOS_BUNDLE_ID || 'com.ahwa.boardbattles',
+      sandbox: process.env.APNS_SANDBOX === '1',
+    },
   },
   // Support messages from the app ("Contact support" in settings) are kept on the server and e-mailed (server/mail.ts)
   support: {
