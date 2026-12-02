@@ -1348,6 +1348,7 @@ public class App : MonoBehaviour
             menus.OpenShop(6); yield return new WaitForSeconds(0.8f); Still("x15-shop-win.png");
             menus.OpenShop(7); yield return new WaitForSeconds(0.8f); Still("x15b-shop-offers.png");
             menus.OpenShop(8); yield return new WaitForSeconds(0.8f); Still("x15c-shop-inventory.png");
+            menus.InvKind = 3; menus.OpenShop(8); yield return new WaitForSeconds(0.8f); Still("x15d-inventory-dice.png"); menus.InvKind = 0;
             game.Celebrate(30, "win_fireworks"); yield return new WaitForSeconds(0.9f); Still("x16-fireworks.png");
             // the shop's 3D previews
             foreach (var id in new[] { "tawla_pharaoh", "pieces_gold", "tiles_ebony", "felt_royal" }) { menus.OpenPreview(id); yield return new WaitForSeconds(1.2f); Still($"x18-preview-{id}.png"); }

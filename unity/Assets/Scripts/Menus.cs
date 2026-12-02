@@ -1128,7 +1128,7 @@ public partial class Menus : MonoBehaviour
         const float Gap = 12;
         int k = Loc.En ? i : n - 1 - i;
         var c = Ui.Box(row, "Card", Card).rectTransform;
-        c.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(w, 196), new Vector2((k - (n - 1) / 2f) * (w + Gap), 4));
+        c.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(w, 186), new Vector2((k - (n - 1) / 2f) * (w + Gap), 0));
         return c;
     }
     static Text CardText(RectTransform c, string text, int size, Color color, float y, float h, bool bold = false)
@@ -1169,9 +1169,44 @@ public partial class Menus : MonoBehaviour
         }
     }
 
-    /// The inventory: boosts you keep until you switch them on, and the way to your skins.
+    // the inventory's kinds: the boosts, then your skins kind by kind (pick the one to play with)
+    static readonly string[] InvKinds = { "مضاعفات", "ترابيزات", "قطع", "زهر", "طربوش", "مشروب", "احتفال" };
+    int invKind;
+    public int InvKind { set => invKind = value; }
+
+    /// A row of small chips across the top of `row`; returns the space under them.
+    RectTransform Chips(RectTransform row, string[] labels, int sel, float w, Action<int> pick)
+    {
+        for (int i = 0; i < labels.Length; i++)
+        {
+            int k = Loc.En ? i : labels.Length - 1 - i, idx = i;
+            var b = Ui.Button(row, labels[i], i == sel ? Ui.Gold : new Color(1, 1, 1, 0.06f), i == sel ? Ui.Ink : new Color(1, 1, 1, 0.7f), 12, () => { Sfx.Tap(); pick(idx); });
+            var bt = b.GetComponentInChildren<Text>(); if (bt != null) FitText.OneLine(bt);
+            ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w, 24), new Vector2((k - (labels.Length - 1) / 2f) * (w + 6), 0));
+        }
+        var rest = Ui.Rect("Below", row); rest.anchorMin = Vector2.zero; rest.anchorMax = Vector2.one; rest.offsetMin = Vector2.zero; rest.offsetMax = new Vector2(0, -28);
+        return rest;
+    }
+
+    /// The inventory: boosts you keep until you switch them on, and your skins of each kind, to pick the one you
+    /// play with (two dice? choose which one rolls).
     void DrawInventory(RectTransform row)
     {
+        row = Chips(row, InvKinds, invKind, 84, i => { invKind = i; refreshOpen(); });
+        if (invKind > 0)
+        {
+            int t = invKind - 1;
+            if (t <= 1) row = GameSwitch(row, invGame, g => { invGame = g; refreshOpen(); });
+            string cat = CatOf(t, invGame);
+            var have = new List<Skins.Def>(Skins.Of(cat)).FindAll(d => Skins.Owns(d.id));
+            for (int i = 0; i < have.Count; i++) SkinCard(ShopCard(row, i, have.Count), have[i], true);
+            if (have.Count <= 1)
+            {
+                var hint = Ui.Label(row, Loc.T("لما يبقى عندك أكتر من واحد، اختار هنا اللي تلعب بيه"), 11, new Color(1, 1, 1, 0.55f));
+                hint.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(600, 16), new Vector2(0, -2));
+            }
+            return;
+        }
         var b = user?.Obj("boosts")?.Obj("win2x");
         int owned = b != null ? (int)b.Num("owned") : 0, left = b != null ? (int)b.Num("left") : 0;
         var c = WideCard(row, 0, 2, 300);
