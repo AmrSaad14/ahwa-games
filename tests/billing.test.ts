@@ -63,3 +63,22 @@ test('billing: an active ad-free subscription returns its paid-until date and ge
     assert.deepEqual(await b.verify('u1', 'no_ads_monthly', 'old'), { ok: false, code: 'expired' });
   } finally { g.restore(); }
 });
+
+test('billing: VIP is a subscription like no-ads; the starter pack, skin set and sticker pack are one-time products', async () => {
+  const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  const mine = crypto.createHash('md5').update('u1').digest('hex');
+  const g = fakeGoogle({
+    '/subscriptionsv2/tokens/vip': { subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING', latestOrderId: 'GPA.9', lineItems: [{ productId: 'vip_monthly', expiryTime: until }] },
+    '/products/starter_pack/tokens/st': { purchaseState: 0, consumptionState: 0, orderId: 'GPA.10', obfuscatedExternalAccountId: mine },
+    '/products/bundle_andalus/tokens/bu': { purchaseState: 0, consumptionState: 0, orderId: 'GPA.11', obfuscatedExternalAccountId: mine },
+    '/products/stickers_cafe/tokens/sk': { purchaseState: 0, consumptionState: 0, orderId: 'GPA.12', obfuscatedExternalAccountId: mine },
+    ':acknowledge': {}, ':consume': {},
+  });
+  try {
+    const b = new PlayBilling({ serviceAccount: JSON.stringify(sa), packageName: 'com.ahwa.domino', testMode: false });
+    const r = await b.verify('u1', 'vip_monthly', 'vip');
+    assert.ok(r.ok && r.until === Date.parse(until));
+    assert.ok(g.calls.some(c => c.includes('/subscriptions/vip_monthly/tokens/vip:acknowledge')));
+    for (const [p, t] of [['starter_pack', 'st'], ['bundle_andalus', 'bu'], ['stickers_cafe', 'sk']]) assert.ok((await b.verify('u1', p, t)).ok, p);
+  } finally { g.restore(); }
+});

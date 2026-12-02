@@ -130,7 +130,9 @@ export type Action = { t: 'play'; id: number; e?: End } | { t: 'draw' } | { t: '
 
 export const EMOTES = ['hi', 'gg', 'nice', 'lol', 'wow', 'clap', 'fire', 'hurry', 'oops', 'think', 'angry', 'love',
   // drawn Egyptian stickers (unity/Assets/Resources/UI/Stickers)
-  's_yasater', 's_allem', 's_khalasna', 's_halawa', 's_afla', 's_hazz', 's_rakkez', 's_teesh'] as const;
+  's_yasater', 's_allem', 's_khalasna', 's_halawa', 's_afla', 's_hazz', 's_rakkez', 's_teesh',
+  // the café sticker pack (bought on Google Play: shared/shop.ts)
+  'c_shay', 'c_maalem', 'c_dorak', 'c_gada3', 'c_feen', 'c_ezzay'] as const;
 export type Emote = typeof EMOTES[number];
 
 /** A friend (or a friend request) in the friends list. */
@@ -176,6 +178,9 @@ export interface PublicUser {
   season?: SeasonState;
   /** Boosts in the inventory: how many are kept, and how many matches the one switched on still covers. */
   boosts?: Record<string, { owned: number; left: number }>;
+  /** One-time packs bought on Google Play (starter pack, skin sets, sticker packs), and VIP: paid until (0: not VIP). */
+  packs?: string[];
+  vipUntil?: number;
   canRefer?: boolean;        // a new player who can still enter the friend code of who invited them
   referred?: boolean;
   muted?: number;            // chat switched off until (ms), after reports from several players
@@ -363,6 +368,7 @@ export type S2C =
   | { t: 'seasonTier'; tier: number }
   | { t: 'seasonClaimed'; tier: number; track: 'free' | 'prem'; coins?: number; skin?: string; boost?: string }
   | { t: 'boostOn'; kind: string; left: number }
+  | { t: 'vipGift' }   // VIP: this week's double-win boost is in the inventory
   | { t: 'tourney'; view: TourneyView }
   | { t: 'tourneyMatch'; table: string; round: number }
   | { t: 'referral'; coins: number; name: string; you: 'inviter' | 'invited' }

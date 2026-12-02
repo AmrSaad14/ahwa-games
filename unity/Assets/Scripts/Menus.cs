@@ -311,6 +311,12 @@ public partial class Menus : MonoBehaviour
         // (both cards are for signed-in players only: a guest sees neither)
         if (app.SignedIn && !seasonPromoShown && SeasonOn && dailyShown && u.Num("adFreeUntil") > App.LocalMs() && !IsOpen && app.view == null && !App.Recording && !AdFilm.Any && u.Obj("season") != null && !u.Obj("season").Bool("premium")) { seasonPromoShown = true; ShowSeasonPromo(); }
         if (Growth.PendingCode != null && u.Bool("canRefer")) { app.Send(new Dictionary<string, object> { ["t"] = "referral", ["code"] = Growth.PendingCode }); Growth.PendingCode = null; }
+        // the starter pack: offered on the home screen after a new player's 3rd match, and once more after the 10th
+        if (!Skins.Packs.Contains("starter_pack") && !IsOpen && app.view == null && !App.Recording && !AdFilm.Any && (dailyShown || !app.SignedIn))
+        {
+            int done = PlayerPrefs.GetInt("matchesDone", 0), shown = PlayerPrefs.GetInt("starterShown", 0);
+            if (done >= 3 && shown == 0 || done >= 10 && shown == 1) { PlayerPrefs.SetInt("starterShown", shown + 1); ShowStarterPromo(); return; }
+        }
         // each time the game opens, the daily rewards first (collect today's, or see when tomorrow's comes),
         // then the season pass card when it's closed
         if (app.SignedIn && !dailyShown && app.view == null && !IsOpen && !App.Recording) { dailyShown = true; OpenDaily(); return; }
@@ -1139,24 +1145,104 @@ public partial class Menus : MonoBehaviour
         return l;
     }
 
-    /// Offers on Google Play: the double-win boosts (49 EGP for 5 matches, 89 EGP for 10) and the no-ads plan.
+    // the offers' kinds: memberships (and the starter pack), the double-win boosts, skin sets, sticker packs
+    static readonly string[] OfferKinds = { "VIP", "مضاعفات", "أطقم", "ملصقات" };
+    int offerKind;
+    public int OfferKind { set => offerKind = value; }
+    /// Opens the shop's Offers on one kind (0 VIP and starter, 1 doublers, 2 sets, 3 stickers).
+    public void OpenOffers(int kind) { offerKind = kind; OpenShop(7); }
+
+    /// A row of small skin or sticker pictures across a card, its top at `y`.
+    void PictureRow(RectTransform c, IList<Texture> pics, IList<Color> tints, float size, float y)
+    {
+        for (int i = 0; i < pics.Count; i++)
+        {
+            int k = Loc.En ? i : pics.Count - 1 - i;
+            var p = Ui.Picture(c, "Pic", pics[i]); p.color = tints[i];
+            p.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(size, size), new Vector2((k - (pics.Count - 1) / 2f) * (size + 6), y));
+        }
+    }
+    static string Egp(int n) => n + " " + Loc.T("ج.م");
+
+    /// Offers on Google Play: VIP, the no-ads plan and the starter pack; the double-win boosts (49 EGP for 5
+    /// matches, 89 for 10); themed skin sets; sticker packs.
     void DrawOffers(RectTransform row)
     {
-        var packs = new[] { ("boost_win2x_5", 5, 49), ("boost_win2x_10", 10, 89) };
-        for (int i = 0; i < packs.Length; i++)
+        row = Chips(row, OfferKinds, offerKind, 110, i => { offerKind = i; refreshOpen(); });
+        if (offerKind == 1)
         {
-            var (id, matches, egp) = packs[i];
-            var c = WideCard(row, i, 3, 204);
-            BoostIcon(c, 50, new Vector2(0, -10));
-            CardText(c, Loc.T("ضاعف كوينز المكسب"), 16, Ui.Gold, -64, 24, true);
-            CardText(c, Loc.En ? "for " + matches + " matches" : "لمدة " + (matches == 5 ? "٥" : "١٠") + " ماتشات", 13, Color.white, -88, 20);
-            CardText(c, Loc.T("كل ماتش تكسبه عليه كوينز بيتضاعف"), 11, new Color(1, 1, 1, 0.6f), -110, 30);
-            BuyButton(c, egp + " " + Loc.T("ج.م"), Ui.Gold, Ui.Ink, () => Billing.Buy(id));
+            var packs = new[] { ("boost_win2x_5", 5, 49), ("boost_win2x_10", 10, 89) };
+            for (int i = 0; i < packs.Length; i++)
+            {
+                var (id, matches, egp) = packs[i];
+                var c = WideCard(row, i, 2, 250);
+                BoostIcon(c, 50, new Vector2(0, -10));
+                CardText(c, Loc.T("ضاعف كوينز المكسب"), 16, Ui.Gold, -64, 24, true);
+                CardText(c, Loc.En ? "for " + matches + " matches" : "لمدة " + (matches == 5 ? "٥" : "١٠") + " ماتشات", 13, Color.white, -88, 20);
+                CardText(c, Loc.T("كل ماتش تكسبه عليه كوينز بيتضاعف"), 11, new Color(1, 1, 1, 0.6f), -110, 30);
+                BuyButton(c, Egp(egp), Ui.Gold, Ui.Ink, () => Billing.Buy(id));
+            }
+            return;
+        }
+        if (offerKind == 2)
+        {
+            // the Andalusian set: a table, tiles, dice and checkers that match, and that coins can't buy
+            string[] set = { "felt_andalus", "tiles_andalus", "dice_andalus", "checkers_andalus" };
+            bool have = Skins.Packs.Contains("bundle_andalus");
+            var c = WideCard(row, 0, 1, 440);
+            var pics = new List<Texture>(); var tints = new List<Color>();
+            foreach (var id in set) { pics.Add(Skins.Picture(id, out var t)); tints.Add(t); }
+            PictureRow(c, pics, tints, 58, -10);
+            CardText(c, Loc.T("الطقم الأندلسي"), 17, Ui.Gold, -74, 24, true);
+            CardText(c, Loc.T("ترابيزة ودومينو وزهر وقشاط على نفس الذوق، مش بتتشترى بالكوينز"), 12, Color.white, -98, 34);
+            if (have) BuyButton(c, Loc.T("عندك الطقم ده"), new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
+            else BuyButton(c, Egp(129), Ui.Gold, Ui.Ink, () => Billing.Buy("bundle_andalus"));
+            return;
+        }
+        if (offerKind == 3)
+        {
+            // the café sticker pack: six drawn stickers, each with its phrase
+            bool have = Skins.Packs.Contains("stickers_cafe");
+            var c = WideCard(row, 0, 1, 440);
+            var pics = new List<Texture>(); var tints = new List<Color>();
+            foreach (var k in QuickChat.CafeStickers) { pics.Add(QuickChat.Sticker(k)); tints.Add(Color.white); }
+            PictureRow(c, pics, tints, 62, -8);
+            CardText(c, Loc.T("ملصقات القهوة"), 17, Ui.Gold, -76, 24, true);
+            CardText(c, Loc.T("٦ ملصقات جديدة بكلام القهوة تبعتها وانت بتلعب"), 12, Color.white, -100, 30);
+            if (have) BuyButton(c, Loc.T("عندك الملصقات دي"), new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
+            else BuyButton(c, Egp(29), Ui.Gold, Ui.Ink, () => Billing.Buy("stickers_cafe"));
+            return;
+        }
+        // VIP, the no-ads plan, and (until bought) the starter pack
+        bool starter = !Skins.Packs.Contains("starter_pack");
+        int n = starter ? 3 : 2, at = 0;
+        if (starter)
+        {
+            var c = WideCard(row, at++, n, 204);
+            var pic = Ui.Picture(c, "Tiles", Skins.Picture("tiles_latte", out var tt)); pic.color = tt;
+            pic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(64, 40), new Vector2(-22, -14));
+            BoostIcon(c, 40, new Vector2(34, -12));
+            CardText(c, Loc.T("عرض البداية"), 16, Ui.Gold, -64, 24, true);
+            CardText(c, Loc.T("دومينو حصري + مضاعف كوينز ×٢ لـ ٥ ماتشات"), 12, Color.white, -88, 34);
+            CardText(c, Loc.T("مرة واحدة بس"), 11, new Color(1, 1, 1, 0.6f), -122, 16);
+            BuyButton(c, Egp(35), Ui.Gold, Ui.Ink, () => Billing.Buy("starter_pack"));
+        }
+        {
+            var c = WideCard(row, at++, n, 204);
+            var vi = Ui.Picture(c, "Icon", Icon("t_crown")); vi.color = Ui.Gold; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(0, -12));
+            CardText(c, "VIP", 18, Ui.Gold, -62, 26, true);
+            CardText(c, Loc.T("من غير إعلانات، ومضاعف كوينز كل أسبوع، وشارة VIP جنب اسمك"), 12, Color.white, -88, 50);
+            if (Skins.Vip)
+            {
+                var d = System.DateTimeOffset.FromUnixTimeMilliseconds((long)Skins.VipUntil).ToLocalTime();
+                BuyButton(c, Loc.T("مفعّل لحد") + " " + d.Day + "/" + d.Month, new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
+            }
+            else BuyButton(c, Egp(249) + " / " + Loc.T("شهر"), Ui.Gold, Ui.Ink, () => Billing.Buy(Billing.Vip));
         }
         {
             // the no-ads plan: 199 EGP a month on Google Play (a subscription, cancelled any time in Google Play)
-            var c = WideCard(row, 2, 3, 204);
-            var vi = Ui.Picture(c, "Icon", Icon("t_crown")); vi.color = Ui.Gold; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(0, -12));
+            var c = WideCard(row, at++, n, 204);
+            var vi = Ui.Picture(c, "Icon", Icon("video")); vi.color = Ui.GoldLight; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(40, 40), new Vector2(0, -14));
             CardText(c, "بدون إعلانات", 16, Ui.Gold, -64, 24, true);
             CardText(c, "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من جوجل بلاي", 11, Color.white, -88, 52);
             double until = user != null ? user.Num("adFreeUntil") : 0;
@@ -1215,7 +1301,7 @@ public partial class Menus : MonoBehaviour
         CardText(c, Loc.T("عندك") + ": " + owned + "  ·  " + Loc.T("كل واحد ٥ ماتشات"), 13, Color.white, -88, 20);
         CardText(c, left > 0 ? Loc.T("شغّال دلوقتي، فاضل") + " " + left + " " + Loc.T("ماتشات") : Loc.T("بيضاعف الكوينز اللي تكسبها في الماتشات اللي عليها رهان"), 11, left > 0 ? new Color(0.55f, 0.9f, 0.6f) : new Color(1, 1, 1, 0.6f), -110, 30);
         if (owned > 0) BuyButton(c, Loc.T("شغّله"), Ui.Gold, Ui.Ink, () => app.Send(new Dictionary<string, object> { ["t"] = "useBoost", ["kind"] = "win2x" }));
-        else BuyButton(c, Loc.T("هات من العروض"), new Color(1, 1, 1, 0.1f), Ui.Gold, () => { shopTab = 7; refreshOpen(); });
+        else BuyButton(c, Loc.T("هات من العروض"), new Color(1, 1, 1, 0.1f), Ui.Gold, () => { shopTab = 7; offerKind = 1; refreshOpen(); });
         // your skins live in your collection
         var k = WideCard(row, 1, 2, 300);
         var ci = Ui.Picture(k, "Icon", Icon("chest")); ci.color = Ui.Gold; ci.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(48, 48), new Vector2(0, -10));
@@ -1358,6 +1444,11 @@ public partial class Menus : MonoBehaviour
             var tag = Ui.Label(c, Loc.T(s.ev == "ramadan" ? "عرض رمضان" : "عرض العيد"), 10, new Color(1f, 0.75f, 0.35f), TextAnchor.MiddleCenter, Ui.Bold);
             tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w - 8, 14), new Vector2(0, -2));
         }
+        if (s.pack != null)
+        {
+            var tag = Ui.Label(c, Loc.T(s.pack == "starter_pack" ? "عرض البداية" : "طقم"), 10, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
+            tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w - 8, 14), new Vector2(0, -2));
+        }
         if (s.pass)
         {
             var tag = Ui.Label(c, Loc.T("الموسم"), 10, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
@@ -1366,6 +1457,7 @@ public partial class Menus : MonoBehaviour
         if (wearing) BuyButton(c, Loc.T("متلبس"), new Color(1, 1, 1, 0.1f), Ui.GoldLight, null);
         else if (owned) BuyButton(c, Loc.T("البس"), new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "equipSkin", ["id"] = s.id }));
         else if (s.pass) BuyButton(c, Loc.T("من الموسم"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenSeason(); });
+        else if (s.pack != null) BuyButton(c, Loc.T("من العروض"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenOffers(s.pack == "starter_pack" ? 0 : 2); });
         else BuyButton(c, Loc.Short(s.price), Ui.Gold, Ui.Ink, () =>
         {
             if ((user?.Num("coins") ?? 0) < s.price) { app.Toast(Loc.T("رصيدك مش كفاية")); return; }

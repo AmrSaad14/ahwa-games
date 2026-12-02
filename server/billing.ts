@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import { NO_ADS, packById } from '../shared/gifts';
 import { SEASON_PASS, boostPackById } from '../shared/season';
+import { itemPackById, VIP } from '../shared/shop';
 
 export interface Verified { ok: true; coins: number; until: number; orderId: string | null }
 export interface Refused { ok: false; code: string }
@@ -60,8 +61,8 @@ export class PlayBilling {
 
   /** Is this a real, paid purchase of `product` by player `uid`? */
   async verify(uid: string, product: string, token: string): Promise<Verified | Refused> {
-    const boost = boostPackById(product);
-    const pack = packById(product) ?? (product === SEASON_PASS.id || boost ? { id: product, coins: 0, egp: boost?.egp ?? SEASON_PASS.egp } : undefined), sub = product === NO_ADS.id;
+    const boost = boostPackById(product) ?? itemPackById(product);
+    const pack = packById(product) ?? (product === SEASON_PASS.id || boost ? { id: product, coins: 0, egp: boost?.egp ?? SEASON_PASS.egp } : undefined), sub = product === NO_ADS.id || product === VIP.id;
     if (!pack && !sub) return { ok: false, code: 'bad_product' };
     if (!token || token.length > 4096) return { ok: false, code: 'bad_purchase' };
     if (this.cfg.testMode && token.startsWith('test:')) {
@@ -82,13 +83,13 @@ export class PlayBilling {
     const s = await this.play(`/purchases/subscriptionsv2/tokens/${t}`);
     if (!s) return { ok: false, code: 'bad_purchase' };
     const items = (s.lineItems as { productId: string; expiryTime?: string }[] | undefined) ?? [];
-    const until = Math.max(0, ...items.filter(i => i.productId === NO_ADS.id).map(i => Date.parse(i.expiryTime || '') || 0));
+    const until = Math.max(0, ...items.filter(i => i.productId === product).map(i => Date.parse(i.expiryTime || '') || 0));
     const ids = s.externalAccountIdentifiers as { obfuscatedExternalAccountId?: string } | undefined;
     if (!mine(ids?.obfuscatedExternalAccountId)) return { ok: false, code: 'wrong_account' };
     if (s.subscriptionState === 'SUBSCRIPTION_STATE_PENDING') return { ok: false, code: 'purchase_pending' };
     if (until <= Date.now()) return { ok: false, code: 'expired' };
     if (s.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') {
-      await this.play(`/purchases/subscriptions/${encodeURIComponent(NO_ADS.id)}/tokens/${t}:acknowledge`, 'POST').catch(() => null);
+      await this.play(`/purchases/subscriptions/${encodeURIComponent(product)}/tokens/${t}:acknowledge`, 'POST').catch(() => null);
     }
     return { ok: true, coins: 0, until, orderId: (s.latestOrderId as string) ?? null };
   }

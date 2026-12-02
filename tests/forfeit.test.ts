@@ -76,3 +76,18 @@ test('a double-win boost pays the winnings again for its 5 matches; the old ad d
   await b.until(() => b.last('err')?.code === 'no_boost');
   a.ws.close(); b.ws.close();
 });
+
+test('paid stickers: only players who bought the pack can send them', async () => {
+  const a = await client(), b = await client();
+  a.send({ t: 'create', mode: 'ffa2', stake: 0 });
+  await a.until(() => !!a.last('table')?.view.code);
+  b.send({ t: 'join', code: a.last('table').view.code });
+  await b.until(() => !!b.last('table'));
+  a.send({ t: 'emote', k: 'c_shay' });
+  await a.until(() => a.last('err')?.code === 'not_owned');
+  const aid = a.last('welcome').user.id;
+  app.store.creditPack(aid, 'tok-stickers', 'stickers_cafe', 'GPA.5', 0);
+  a.send({ t: 'emote', k: 'c_shay' });
+  await b.until(() => b.msgs.some(m => m.t === 'emote' && m.k === 'c_shay'));
+  a.ws.close(); b.ws.close();
+});

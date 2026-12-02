@@ -18,6 +18,8 @@ public class QuickChat : MonoBehaviour
     static readonly string[] Faces = { "lol", "wow", "clap", "fire", "angry", "love" };
     /// Drawn Egyptian stickers (Resources/UI/Stickers), in their own panel.
     public static readonly string[] Stickers = { "s_yasater", "s_allem", "s_khalasna", "s_halawa", "s_afla", "s_hazz", "s_rakkez", "s_teesh" };
+    /// The café sticker pack (bought in the shop: stickers_cafe), each with its phrase; locked until bought.
+    public static readonly string[] CafeStickers = { "c_shay", "c_maalem", "c_dorak", "c_gada3", "c_feen", "c_ezzay" };
     RectTransform stickers;
     // how the computer answers in practice
     static readonly Dictionary<string, string[]> Replies = new Dictionary<string, string[]>
@@ -27,6 +29,8 @@ public class QuickChat : MonoBehaviour
         ["clap"] = new[] { "love" }, ["fire"] = new[] { "wow" }, ["angry"] = new[] { "lol", "oops" }, ["love"] = new[] { "love" },
         ["s_yasater"] = new[] { "s_hazz", "lol" }, ["s_allem"] = new[] { "s_yasater", "s_rakkez" }, ["s_khalasna"] = new[] { "s_rakkez", "think" }, ["s_halawa"] = new[] { "s_teesh", "love" },
         ["s_afla"] = new[] { "s_yasater", "s_teesh" }, ["s_hazz"] = new[] { "s_allem", "lol" }, ["s_rakkez"] = new[] { "s_khalasna", "lol" }, ["s_teesh"] = new[] { "s_halawa", "gg" },
+        ["c_shay"] = new[] { "c_dorak", "lol" }, ["c_maalem"] = new[] { "clap", "c_ezzay" }, ["c_dorak"] = new[] { "think", "c_feen" }, ["c_gada3"] = new[] { "love", "gg" },
+        ["c_feen"] = new[] { "hurry", "c_shay" }, ["c_ezzay"] = new[] { "lol", "c_maalem" },
     };
     float lastSent;
 
@@ -67,18 +71,39 @@ public class QuickChat : MonoBehaviour
         sl.rectTransform.offsetMin = new Vector2(1, 1); sl.rectTransform.offsetMax = new Vector2(-1, 14);
         FitText.OneLine(sl);
         stickers = Ui.Box(hud, "Stickers", new Color(0.07f, 0.14f, 0.3f, 0.96f)).rectTransform;
-        stickers.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 160), new Vector2(-64, -96));
+        stickers.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 190), new Vector2(-64, -96));
         stickers.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
         stickers.GetComponent<Image>().raycastTarget = true;
-        for (int i = 0; i < Stickers.Length; i++)
-        {
-            var k = Stickers[i];
-            var f = Ui.Button(stickers, "", new Color(1, 1, 1, 0.05f), Color.white, 10, () => { stickers.gameObject.SetActive(false); Send(k); });
-            ((RectTransform)f.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(68, 68), new Vector2(8 + (i % 4) * 72, -8 - (i / 4) * 74));
-            Ui.Picture(f.transform, "S", Sticker(k)).rectTransform.Fill(2);
-        }
+        FillStickers();
         stickers.gameObject.SetActive(false);
         Loc.Changed += Relabel;
+    }
+
+    /// The sticker panel: the free stickers, then the café pack (locked, with a way to the shop, until bought).
+    void FillStickers()
+    {
+        foreach (Transform c in stickers) Destroy(c.gameObject);
+        var all = new List<string>(Stickers); all.AddRange(CafeStickers);
+        bool have = Skins.Packs.Contains("stickers_cafe");
+        for (int i = 0; i < all.Count; i++)
+        {
+            var k = all[i];
+            bool locked = k.StartsWith("c_") && !have;
+            var f = Ui.Button(stickers, "", new Color(1, 1, 1, 0.05f), Color.white, 10, () =>
+            {
+                stickers.gameObject.SetActive(false);
+                if (locked) { Sfx.Tap(); app.Toast(Loc.T("الملصقات دي في المتجر: عروض ← ملصقات"), 3f); return; }
+                Send(k);
+            });
+            ((RectTransform)f.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(54, 54), new Vector2(8 + (i % 5) * 58, -8 - (i / 5) * 58));
+            var pic = Ui.Picture(f.transform, "S", Sticker(k)); pic.rectTransform.Fill(2);
+            if (locked)
+            {
+                pic.color = new Color(1, 1, 1, 0.45f);
+                var l = Ui.Picture(f.transform, "Shop", Menus.Icon("shop")); l.color = Ui.Gold;   // in the shop
+                l.rectTransform.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(18, 18), new Vector2(-2, 2));
+            }
+        }
     }
 
     void Relabel()
@@ -93,7 +118,7 @@ public class QuickChat : MonoBehaviour
     public static Texture2D Sticker(string k) => (Loc.En ? Resources.Load<Texture2D>("UI/Stickers/" + k + "_en") : null) ?? Resources.Load<Texture2D>("UI/Stickers/" + k);
 
     void Toggle() { Sfx.Tap(); if (stickers != null) stickers.gameObject.SetActive(false); panel.gameObject.SetActive(!panel.gameObject.activeSelf); }
-    void ToggleStickers() { Sfx.Tap(); panel.gameObject.SetActive(false); stickers.gameObject.SetActive(!stickers.gameObject.activeSelf); }
+    void ToggleStickers() { Sfx.Tap(); panel.gameObject.SetActive(false); if (!stickers.gameObject.activeSelf) FillStickers(); stickers.gameObject.SetActive(!stickers.gameObject.activeSelf); }
     public void Hide() { if (panel != null) panel.gameObject.SetActive(false); if (stickers != null) stickers.gameObject.SetActive(false); }
 
     void Send(string k)

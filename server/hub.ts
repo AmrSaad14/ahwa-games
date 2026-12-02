@@ -11,6 +11,7 @@ import { Table, publicId, Player, BotMaker } from '../shared/table';
 import { botIdentity } from '../shared/botnames';
 import { missionById } from '../shared/missions';
 import { SP, SEASON_PASS, seasonOf, seasonEndsAt, isBoost, boostPackById } from '../shared/season';
+import { itemPackById, stickerPackOf, VIP } from '../shared/shop';
 import { Titles } from './titles';
 import { activeEvent } from '../shared/events';
 import { skinFor } from '../shared/skins';
@@ -593,7 +594,7 @@ export class Hub {
         if (!billing?.enabled) return fail('purchases_off');
         if (product === SEASON_PASS.id && !SEASON_PASS.enabled && !this.store.purchase(token)) return fail('season_off');
         const seen = this.store.purchase(token);
-        if (seen && seen.product !== NO_ADS.id) {
+        if (seen && seen.product !== NO_ADS.id && seen.product !== VIP.id) {
           // already credited (the app asks again until it hears back): just confirm
           if (seen.user_id !== uid) return fail('wrong_account');
           return s.conn.send({ t: 'bought', product, token, coins: 0, adFreeUntil: this.store.get(uid)?.ad_free_until ?? 0 });
@@ -602,6 +603,13 @@ export class Hub {
           if (!r.ok) return fail(r.code);
           let coins = 0;
           if (product === NO_ADS.id) this.store.setAdFree(uid, token, product, r.orderId, r.until);
+          else if (product === VIP.id) {
+            // VIP: no ads while it's paid, its title by your name until then, and the week's boost
+            this.store.setAdFree(uid, token, product, r.orderId, r.until);
+            this.store.grantTitle(uid, VIP.title, r.until, null, !this.store.wornTitle(uid));
+            this.store.vipWeekly(uid);
+          }
+          else if (itemPackById(product)) { if (this.store.creditPack(uid, token, product, r.orderId, 0)) this.store.grantPack(uid, itemPackById(product)!); }
           else if (product === SEASON_PASS.id) { if (this.store.creditPack(uid, token, product, r.orderId, 0)) this.store.seasonPremium(uid, true); }
           else if (boostPackById(product)) { const bp = boostPackById(product)!; if (this.store.creditPack(uid, token, product, r.orderId, 0)) this.store.addBoost(uid, bp.boost, bp.count); }
           else if (this.store.creditPack(uid, token, product, r.orderId, r.coins)) coins = r.coins;
@@ -717,6 +725,7 @@ export class Hub {
       }
       case 'emote': {
         if (!table || !EMOTES.includes(m.k)) return;
+        const sp = stickerPackOf(m.k); if (sp && !this.store.packsOf(uid).includes(sp.id)) return err('not_owned');   // a paid sticker: owners only
         if (this.store.mutedUntil(uid) > Date.now()) return err('chat_muted');
         table.emote(uid, m.k); return;
       }
@@ -1075,6 +1084,8 @@ export class Hub {
     // the country, from the phone's settings, the first time (the player can change it in Settings)
     if (!u.country && s.country) this.store.setCountry(u.id, s.country);
     this.store.touch(u.id);
+    // VIP: this week's double-win boost, if a week has passed
+    const vipGift = this.store.vipWeekly(u.id);
     // the daily reward: newer phones show the track and the player collects it; older ones get it at once
     const daily = (s.v ?? 1) < 2 ? this.store.claimDaily(u.id) : { coins: 0, streak: 0 };
     const fresh = this.store.get(u.id) ?? u;
@@ -1085,6 +1096,7 @@ export class Hub {
     this.friendOnlinePush(u);
     if (leagueRewards.length) s.conn.send({ t: 'leagueRewards', rows: leagueRewards });
     if (govPrize) s.conn.send({ t: 'govPrize', ...govPrize });
+    if (vipGift) s.conn.send({ t: 'vipGift' });
     // a friend invited you while you were away (you got a notification): the invitation, if the room still waits
     const inv = this.pendingInvites.get(u.id);
     if (inv) {

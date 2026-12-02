@@ -44,6 +44,8 @@ public static class TileArt
             case "tiles_ebony": face = new Color(0.13f, 0.1f, 0.09f); pip = new Color(0.96f, 0.9f, 0.78f); line = new Color(0.85f, 0.68f, 0.3f); break;
             case "tiles_marble": face = new Color(0.93f, 0.93f, 0.95f); pip = new Color(0.12f, 0.13f, 0.2f); line = new Color(0.55f, 0.56f, 0.62f); veins = true; break;
             case "tiles_jade": face = new Color(0.3f, 0.6f, 0.46f); pip = new Color(0.98f, 0.96f, 0.88f); line = new Color(0.85f, 0.75f, 0.45f); break;
+            case "tiles_latte": face = new Color(0.8f, 0.63f, 0.44f); pip = new Color(0.22f, 0.11f, 0.05f); line = new Color(0.52f, 0.32f, 0.15f); break;
+            case "tiles_andalus": face = new Color(0.97f, 0.95f, 0.9f); pip = new Color(0.12f, 0.24f, 0.6f); line = new Color(0.71f, 0.33f, 0.18f); break;
             case "tiles_lapis": face = new Color(0.11f, 0.21f, 0.52f); pip = new Color(0.97f, 0.8f, 0.38f); line = new Color(0.88f, 0.68f, 0.28f); break;
             case "tiles_malachite": face = new Color(0.13f, 0.5f, 0.33f); pip = new Color(0.99f, 0.95f, 0.84f); line = new Color(0.9f, 0.72f, 0.32f); veins = true; break;
             case "tiles_diamond": face = new Color(0.97f, 0.98f, 1f); pip = new Color(0.1f, 0.18f, 0.42f); line = new Color(0.72f, 0.76f, 0.86f); break;

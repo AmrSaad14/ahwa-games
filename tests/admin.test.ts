@@ -202,6 +202,32 @@ test('boosts: kept in the inventory, switched on for 5 matches, from the premium
   assert.deepEqual(app.store.boostsOf(id).win2x, { owned: 0, left: 5 });
 });
 
+test('shop packs and VIP: skins and boosts granted, stickers owned, VIP title, no ads and a weekly boost', async () => {
+  const { STARTER, BUNDLES, STICKER_PACKS, VIP } = await import('../shared/shop');
+  const id = app.store.createGuest('Pack Tester', 1).id;
+  assert.deepEqual(app.store.packsOf(id), []);
+  // the starter pack: its skin and a boost
+  assert.ok(app.store.creditPack(id, 'tok-starter', STARTER.id, 'GPA.1', 0)); app.store.grantPack(id, STARTER);
+  assert.ok(app.store.skinsOf(id).includes('tiles_latte'));
+  assert.equal(app.store.boostsOf(id).win2x.owned, 1);
+  // a skin set: every skin in it; none of them can be bought with coins
+  const set = BUNDLES[0];
+  assert.ok(app.store.creditPack(id, 'tok-set', set.id, 'GPA.2', 0)); app.store.grantPack(id, set);
+  for (const sk of set.skins!) { assert.ok(app.store.skinsOf(id).includes(sk), sk); assert.equal(app.store.buySkin(id, sk), 'bad_skin'); }
+  assert.ok(app.store.creditPack(id, 'tok-stk', STICKER_PACKS[0].id, 'GPA.3', 0));
+  assert.deepEqual(app.store.packsOf(id).sort(), [set.id, STICKER_PACKS[0].id, STARTER.id].sort());
+  // VIP: paid until a date, no ads until then, one boost a week
+  const until = Date.now() + 30 * 86_400_000;
+  app.store.setAdFree(id, 'tok-vip', VIP.id, 'GPA.4', until);
+  assert.equal(app.store.vipUntil(id), until);
+  assert.equal(app.store.get(id)!.ad_free_until, until);
+  assert.equal(app.store.vipWeekly(id), true);
+  assert.equal(app.store.vipWeekly(id), false, 'once a week');
+  assert.equal(app.store.vipWeekly(id, Date.now() + 8 * 86_400_000), true, 'again a week later');
+  assert.equal(app.store.boostsOf(id).win2x.owned, 3);
+  assert.equal(app.store.vipWeekly(id, until + 1), false, 'not after it ends');
+});
+
 test('admin: the season pass and the tournament can be switched off', async () => {
   const { SEASON_PASS } = await import('../shared/season');
   const g = await guest('Switch Tester');

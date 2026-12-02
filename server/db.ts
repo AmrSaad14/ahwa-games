@@ -13,6 +13,7 @@ import { ECONOMY, WEEKLY_PRIZES, WHEEL, wheelCost, cairoDay, levelOf, nextCairoD
 import { Equipped, adsForSkin, isFree, skinById } from '../shared/skins';
 import { activeEvent } from '../shared/events';
 import { CHEST, MISSION_SP, counts, missionById, missionsFor, type MissionEvent } from '../shared/missions';
+import { ITEM_PACKS, VIP, type ItemPack } from '../shared/shop';
 import { BOOSTS, type BoostKind, SEASON_PASS, SEASON_TIERS, SP, SP_PER_TIER, TIERS, passEndsAt, passSeasonOf, seasonOf, tierOf } from '../shared/season';
 import type { GameId as Game } from '../shared/engine';
 import { maskPhone } from './login';
@@ -170,6 +171,8 @@ export class Store {
     this.db.exec(`CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, status TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (a, b));
       CREATE INDEX IF NOT EXISTS friends_b ON friends(b)`);
     this.db.exec('CREATE TABLE IF NOT EXISTS user_skins (user_id TEXT NOT NULL, skin TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, skin))');
+    // VIP: when the weekly boost was last given
+    this.db.exec('CREATE TABLE IF NOT EXISTS vip_gifts (user_id TEXT PRIMARY KEY, at INTEGER NOT NULL DEFAULT 0)');
     // boosts in the inventory: how many are kept, and how many matches the one switched on still covers
     this.db.exec('CREATE TABLE IF NOT EXISTS boosts (user_id TEXT NOT NULL, kind TEXT NOT NULL, owned INTEGER NOT NULL DEFAULT 0, left INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, kind))');
     // every store purchase, so the same purchase can never be credited twice
@@ -717,7 +720,7 @@ export class Store {
     return { ...toPublic(u), adFreeUntil, titles: this.titlesOf(u.id, now), title: this.wornTitle(u.id, now), chest: this.chestState(u.id, now), tutorial: !!u.tutorial, prayerPush: u.prayer_push !== 0, gov: u.gov || null, govNext: u.gov ? (u.gov_at ?? 0) + GOV_LOCK_DAYS * 86_400_000 : 0, country: u.country || null, ludoColor: u.ludo_color ?? -1, leagues: this.leaguesOf(u.id, now), wheel: this.wheelState(u, now), xp: u.xp ?? 0, level: levelOf(u.xp ?? 0), streak: u.streak ?? 0, daily: this.dailyState(u), code: this.friendCode(u.id), ratings: this.ratingsOf(u.id),
       adsLeft: Math.max(0, ECONOMY.adsPerDay - this.adsToday(u.id)), skins: this.skinsOf(u.id),
       skinAds: this.skinAdsOf(u.id), skinAdsLeft: Math.max(0, ECONOMY.skinAdsPerDay - this.skinAdsToday(u.id)),
-      missions: this.missions(u.id), missionsAt: nextCairoDay(now), season, boosts: this.boostsOf(u.id),
+      missions: this.missions(u.id), missionsAt: nextCairoDay(now), season, boosts: this.boostsOf(u.id), packs: this.packsOf(u.id), vipUntil: this.vipUntil(u.id),
       canRefer: !u.ref_by && now - u.created < REFER_DAYS * 86_400_000, referred: !!u.ref_by, muted: (u.muted_until ?? 0) > now ? u.muted_until : 0 };
   }
 
@@ -978,7 +981,33 @@ export class Store {
   setAdFree(uid: string, token: string, product: string, orderId: string | null, until: number) {
     this.db.prepare(`INSERT INTO purchases (token, user_id, product, order_id, ts, until) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(token) DO UPDATE SET until = excluded.until, order_id = excluded.order_id`).run(token, uid, product, orderId, Date.now(), until);
-    this.db.prepare('UPDATE users SET ad_free_until = ? WHERE id = ?').run(until, uid);
+    this.db.prepare('UPDATE users SET ad_free_until = MAX(COALESCE(ad_free_until, 0), ?) WHERE id = ?').run(until, uid);   // no-ads and VIP: the later one counts
+  }
+
+  /* ---------- packs and VIP (shared/shop.ts) ---------- */
+
+  /** The one-time packs a player has bought. */
+  packsOf(uid: string): string[] {
+    const ids = ITEM_PACKS.map(p => p.id);
+    return (this.db.prepare(`SELECT DISTINCT product FROM purchases WHERE user_id = ? AND product IN (${ids.map(() => '?').join(',')})`).all(uid, ...ids) as { product: string }[]).map(r => r.product);
+  }
+  /** What a bought pack gives: its skins and boosts (its stickers come with owning the pack). */
+  grantPack(uid: string, p: ItemPack, now = Date.now()) {
+    for (const s of p.skins ?? []) this.db.prepare('INSERT OR IGNORE INTO user_skins (user_id, skin, ts) VALUES (?, ?, ?)').run(uid, s, now);
+    if (p.boosts) this.addBoost(uid, 'win2x', p.boosts);
+  }
+  /** VIP paid until (0: never). */
+  vipUntil(uid: string): number {
+    return Number((this.db.prepare('SELECT MAX(until) AS u FROM purchases WHERE user_id = ? AND product = ?').get(uid, VIP.id) as { u: number | null } | undefined)?.u ?? 0);
+  }
+  /** VIP's weekly double-win boost: given when a week has passed since the last one. True when one was given. */
+  vipWeekly(uid: string, now = Date.now()): boolean {
+    if (this.vipUntil(uid) <= now) return false;
+    const at = Number((this.db.prepare('SELECT at FROM vip_gifts WHERE user_id = ?').get(uid) as { at: number } | undefined)?.at ?? 0);
+    if (now - at < VIP.weekDays * 86_400_000) return false;
+    this.db.prepare('INSERT INTO vip_gifts (user_id, at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET at = excluded.at').run(uid, now);
+    this.addBoost(uid, 'win2x');
+    return true;
   }
 
   /** Rows changed since the database was opened (to skip backups when nothing happened). */

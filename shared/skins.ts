@@ -11,7 +11,7 @@ export type SkinCat = 'tiles' | 'checkers' | 'pieces' | 'dice' | 'tawla' | 'ches
 export const SKIN_CATS: SkinCat[] = ['tiles', 'checkers', 'pieces', 'dice', 'tawla', 'chess', 'ludo', 'hat', 'felt', 'drink', 'win'];
 
 /** event: a limited skin, sold only while an event of that kind is on (see shared/events.ts). */
-export interface Skin { id: string; cat: SkinCat; price: number; pass?: boolean; event?: 'ramadan' | 'eid' }
+export interface Skin { id: string; cat: SkinCat; price: number; pass?: boolean; event?: 'ramadan' | 'eid'; pack?: string }   // pack: only from that Google Play pack
 
 export const SKINS: Skin[] = [
   // domino tiles
@@ -20,6 +20,8 @@ export const SKINS: Skin[] = [
   { id: 'tiles_marble', cat: 'tiles', price: 300_000 },
   { id: 'tiles_jade', cat: 'tiles', price: 450_000 },
   { id: 'tiles_gold', cat: 'tiles', price: 900_000 },
+  { id: 'tiles_latte', cat: 'tiles', price: 0, pack: 'starter_pack' },
+  { id: 'tiles_andalus', cat: 'tiles', price: 0, pack: 'bundle_andalus' },
   { id: 'tiles_lapis', cat: 'tiles', price: 0, pass: true },
   { id: 'tiles_malachite', cat: 'tiles', price: 0, pass: true },
   { id: 'tiles_diamond', cat: 'tiles', price: 0, pass: true },
@@ -29,6 +31,7 @@ export const SKINS: Skin[] = [
   { id: 'checkers_amber', cat: 'checkers', price: 250_000 },
   { id: 'checkers_ruby', cat: 'checkers', price: 300_000 },
   { id: 'checkers_gold', cat: 'checkers', price: 600_000 },
+  { id: 'checkers_andalus', cat: 'checkers', price: 0, pack: 'bundle_andalus' },
   { id: 'checkers_pharaoh', cat: 'checkers', price: 0, pass: true },
   { id: 'checkers_sapphire', cat: 'checkers', price: 0, pass: true },
   { id: 'checkers_rosegold', cat: 'checkers', price: 0, pass: true },
@@ -48,6 +51,7 @@ export const SKINS: Skin[] = [
   { id: 'dice_turquoise', cat: 'dice', price: 300_000 },
   { id: 'dice_emerald', cat: 'dice', price: 250_000 },
   { id: 'dice_gold', cat: 'dice', price: 600_000 },
+  { id: 'dice_andalus', cat: 'dice', price: 0, pack: 'bundle_andalus' },
   { id: 'dice_pharaoh', cat: 'dice', price: 0, pass: true },
   { id: 'dice_pearl', cat: 'dice', price: 0, pass: true },
   { id: 'dice_sapphire', cat: 'dice', price: 0, pass: true },
@@ -90,6 +94,7 @@ export const SKINS: Skin[] = [
   { id: 'felt_red', cat: 'felt', price: 150_000 },
   { id: 'felt_blue', cat: 'felt', price: 200_000 },
   { id: 'felt_marble', cat: 'felt', price: 350_000 },
+  { id: 'felt_andalus', cat: 'felt', price: 0, pack: 'bundle_andalus' },
   { id: 'felt_royal', cat: 'felt', price: 0, pass: true },
   { id: 'felt_kilim', cat: 'felt', price: 0, pass: true },
   { id: 'felt_nile', cat: 'felt', price: 0, pass: true },
@@ -130,10 +135,10 @@ export const skinById = (id: string) => SKINS.find(s => s.id === id);
  *  in steps of 5). Season-pass skins and the free classics can't. 0: not by ads. */
 export const SKIN_ADS_MIN = 30, SKIN_ADS_MAX = 150;
 export function adsForSkin(s: Skin | undefined): number {
-  if (!s || s.price <= 0 || s.pass) return 0;
+  if (!s || s.price <= 0 || s.pass || s.pack) return 0;
   return Math.min(SKIN_ADS_MAX, Math.max(SKIN_ADS_MIN, Math.round(s.price / 6_000 / 5) * 5));
 }
-export const isFree = (s: Skin) => s.price === 0 && !s.pass;
+export const isFree = (s: Skin) => s.price === 0 && !s.pass && !s.pack;
 export const defaultSkin = (cat: SkinCat) => SKINS.find(s => s.cat === cat && isFree(s))!.id;
 export type Equipped = Partial<Record<SkinCat, string>>;
 /** The skin to show for a kind: the equipped one if it is real and owned (or free), else the classic one. */

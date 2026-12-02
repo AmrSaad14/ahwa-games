@@ -8,8 +8,10 @@ using UnityEngine;
 public static class Skins
 {
     /// ev: a limited skin, sold only while an event of that kind (ramadan, eid) is on.
-    public class Def { public string id, cat, name, ev; public long price; public bool pass; }
+    /// pack: only from that Google Play pack (the starter pack, a skin set).
+    public class Def { public string id, cat, name, ev, pack; public long price; public bool pass; }
     static Def D(string id, string cat, string name, long price, bool pass = false, string ev = null) => new Def { id = id, cat = cat, name = name, price = price, pass = pass, ev = ev };
+    static Def P(string id, string cat, string name, string pack) => new Def { id = id, cat = cat, name = name, pack = pack };
 
     /// Everything, in shop order (prices in coins; pass: from the season track only).
     public static readonly Def[] All =
@@ -17,7 +19,7 @@ public static class Skins
         // boards
         D("felt_wood", "felt", "خشب", 0), D("felt_green", "felt", "جوخ أخضر", 150_000), D("felt_red", "felt", "جوخ أحمر", 150_000),
         D("felt_blue", "felt", "جوخ أزرق", 200_000), D("felt_marble", "felt", "رخام", 350_000), D("felt_royal", "felt", "ملكي", 0, true), D("felt_kilim", "felt", "كليم", 0, true),
-        D("felt_nile", "felt", "ليل النيل", 0, true), D("felt_emerald", "felt", "زمرد ونجوم", 0, true), D("felt_sultan", "felt", "السلطان", 0, true),
+        P("felt_andalus", "felt", "أندلسي", "bundle_andalus"), D("felt_nile", "felt", "ليل النيل", 0, true), D("felt_emerald", "felt", "زمرد ونجوم", 0, true), D("felt_sultan", "felt", "السلطان", 0, true),
         D("tawla_walnut", "tawla", "جوز وصدف", 0), D("tawla_olive", "tawla", "خشب زيتون", 200_000), D("tawla_ebony", "tawla", "أبنوس", 300_000),
         D("tawla_pearl", "tawla", "صدف لولي", 400_000), D("tawla_royal", "tawla", "ملكي زمردي", 800_000), D("tawla_pharaoh", "tawla", "فرعوني", 0, true),
         D("tawla_nile", "tawla", "فيروز النيل", 0, true), D("tawla_sultan", "tawla", "طاولة السلطان", 0, true),
@@ -27,17 +29,18 @@ public static class Skins
         // pieces
         D("tiles_ivory", "tiles", "عاجي", 0), D("tiles_ebony", "tiles", "أبنوس", 150_000), D("tiles_marble", "tiles", "رخام", 300_000),
         D("tiles_jade", "tiles", "يشم", 450_000), D("tiles_gold", "tiles", "دهب", 900_000),
+        P("tiles_latte", "tiles", "قهوة باللبن", "starter_pack"), P("tiles_andalus", "tiles", "أندلسي", "bundle_andalus"),
         D("tiles_lapis", "tiles", "لازورد", 0, true), D("tiles_malachite", "tiles", "ملكيت", 0, true), D("tiles_diamond", "tiles", "ألماظ", 0, true),
         D("checkers_classic", "checkers", "عاج وأبنوس", 0), D("checkers_marble", "checkers", "رخام", 150_000), D("checkers_amber", "checkers", "كهرمان", 250_000),
         D("checkers_ruby", "checkers", "ياقوت ولولي", 300_000), D("checkers_gold", "checkers", "دهب وفضة", 600_000), D("checkers_pharaoh", "checkers", "فرعوني", 0, true),
-        D("checkers_sapphire", "checkers", "بلاتين وياقوت أزرق", 0, true), D("checkers_rosegold", "checkers", "دهب وردي", 0, true),
+        P("checkers_andalus", "checkers", "أندلسي", "bundle_andalus"), D("checkers_sapphire", "checkers", "بلاتين وياقوت أزرق", 0, true), D("checkers_rosegold", "checkers", "دهب وردي", 0, true),
         D("pieces_wood", "pieces", "خشب", 0), D("pieces_porcelain", "pieces", "صيني وأزرق", 250_000), D("pieces_marble", "pieces", "رخام", 300_000),
         D("pieces_ruby", "pieces", "عاج وياقوت", 400_000), D("pieces_gold", "pieces", "دهب وفضة", 800_000), D("pieces_onyx", "pieces", "يشم وأونيكس", 0, true),
         D("pieces_lapis", "pieces", "دهب ولازورد", 0, true), D("pieces_rosegold", "pieces", "دهب وردي", 0, true),
         // dice
         D("dice_ivory", "dice", "عاجي", 0), D("dice_ruby", "dice", "ياقوت", 100_000), D("dice_obsidian", "dice", "سبج", 200_000),
         D("dice_emerald", "dice", "زمرد", 250_000), D("dice_turquoise", "dice", "فيروز", 300_000), D("dice_gold", "dice", "دهب", 600_000), D("dice_pharaoh", "dice", "فرعوني", 0, true),
-        D("dice_pearl", "dice", "لولي", 0, true), D("dice_sapphire", "dice", "ياقوت أزرق", 0, true), D("dice_rosegold", "dice", "دهب وردي", 0, true),
+        P("dice_andalus", "dice", "أندلسي", "bundle_andalus"), D("dice_pearl", "dice", "لولي", 0, true), D("dice_sapphire", "dice", "ياقوت أزرق", 0, true), D("dice_rosegold", "dice", "دهب وردي", 0, true),
         // your look
         D("hat_classic", "hat", "الأصلي", 0), D("hat_fez_red", "hat", "طربوش أحمر", 120_000), D("hat_fez_black", "hat", "طربوش أسود", 180_000),
         D("hat_fez_green", "hat", "طربوش أخضر", 220_000), D("hat_fez_navy", "hat", "طربوش كحلي", 260_000), D("hat_fez_white", "hat", "طربوش أبيض", 0, true), D("hat_fez_gold", "hat", "طربوش دهبي", 0, true),
@@ -58,7 +61,7 @@ public static class Skins
     /// In the shop: everything, but a limited skin only during its event (or if you have it).
     public static bool OnSale(Def d) => d.ev == null || d.ev == EventKind || owned.Contains(d.id);
     public static Def Get(string id) { foreach (var d in All) if (d.id == id) return d; return null; }
-    public static bool IsFree(Def d) => d.price == 0 && !d.pass;
+    public static bool IsFree(Def d) => d.price == 0 && !d.pass && d.pack == null;
     public static IEnumerable<Def> Of(string cat) { foreach (var d in All) if (d.cat == cat) yield return d; }
     public static string Default(string cat) { foreach (var d in Of(cat)) if (IsFree(d)) return d.id; return null; }
     public static string Name(string id) { var d = Get(id); return d != null ? Loc.T(d.name) : id; }
@@ -68,12 +71,18 @@ public static class Skins
     static readonly Dictionary<string, string> equip = new Dictionary<string, string>();
     public static void SetUser(Dictionary<string, object> u)
     {
-        owned.Clear(); equip.Clear();
+        owned.Clear(); equip.Clear(); Packs.Clear();
+        var pk = u?.Arr("packs"); if (pk != null) foreach (var o in pk) if (o is string s) Packs.Add(s);
+        VipUntil = u != null ? u.Num("vipUntil") : 0;
         var l = u?.Arr("skins"); if (l != null) foreach (var o in l) if (o is string s) owned.Add(s);
         var e = u?.Obj("equip"); if (e != null) foreach (var kv in e) if (kv.Value is string s) equip[kv.Key] = s;
         adsWatched.Clear();
         var a = u?.Obj("skinAds"); if (a != null) foreach (var kv in a) if (kv.Value is double n) adsWatched[kv.Key] = (int)n;
     }
+    /// The one-time packs bought on Google Play (starter pack, skin sets, sticker packs), and VIP's paid-until time.
+    public static readonly HashSet<string> Packs = new HashSet<string>();
+    public static double VipUntil;
+    public static bool Vip => VipUntil > App.LocalMs();
     public static bool Owns(string id) { var d = Get(id); return d != null && (IsFree(d) || owned.Contains(id)); }
 
     // ---------- skins earned by watching ads (the same rule as the server's shared/skins.ts) ----------
@@ -81,7 +90,7 @@ public static class Skins
     /// Ads needed for a skin: the dearer, the more (30 at least, 150 at most, in steps of 5); 0: not by ads.
     public static int AdsFor(Def d)
     {
-        if (d == null || d.price <= 0 || d.pass) return 0;
+        if (d == null || d.price <= 0 || d.pass || d.pack != null) return 0;
         return Mathf.Clamp(Mathf.RoundToInt(d.price / 6000f / 5f) * 5, 30, 150);
     }
     /// Ads already watched towards a skin.
@@ -104,6 +113,7 @@ public static class Skins
             case "dice_turquoise": return (H("#2aa194"), Color.white);
             case "dice_gold": return (H("#e2b04a"), H("#3a2208"));
             case "dice_pharaoh": return (H("#2a52a0"), H("#f3cd62"));
+            case "dice_andalus": return (H("#b5532e"), H("#f6ecd8"));
             case "dice_pearl": return (H("#f4eee4"), H("#c9962f"));
             case "dice_sapphire": return (H("#123c8e"), H("#eef2f8"));
             case "dice_rosegold": return (H("#dc9c86"), H("#3a1810"));
@@ -168,6 +178,7 @@ public static class Skins
             case "checkers_amber": return (F("#e0902a", "#a85a10", "#f6c060", 0.85f, 0, "plain"), F("#1a1a1e", "#08080a", "#3a3a42", 0.9f, 0, "plain"));
             case "checkers_ruby": return (F("#f2ece2", "#d6ccbc", "#ffffff", 0.88f, 0.05f, "plain"), F("#a8121e", "#5a0810", "#d83a44", 0.85f, 0, "plain"));
             case "checkers_gold": return (F("#d8dade", "#a0a4aa", "#f4f6f8", 0.75f, 0.9f, "plain"), F("#d8a840", "#9a7020", "#f6d47a", 0.75f, 0.9f, "plain"));
+            case "checkers_andalus": return (F("#f4efe4", "#2a56a8", "#ffffff", 0.9f, 0, "plain"), F("#b5532e", "#6a2812", "#d8744c", 0.8f, 0, "plain"));
             case "checkers_sapphire": return (F("#e4e8ee", "#a8aeb8", "#ffffff", 0.85f, 0.9f, "plain"), F("#1a3f9a", "#0a1f5a", "#3a64c8", 0.9f, 0.1f, "plain"));
             case "checkers_rosegold": return (F("#e0a48c", "#a86a54", "#f6cbb8", 0.8f, 0.9f, "plain"), F("#18181c", "#c9a0a0", "#34343c", 0.92f, 0.1f, "marble"));
             case "checkers_pharaoh": return (F("#f3cd62", "#b88a2a", "#ffe9a0", 0.7f, 0.85f, "plain"), F("#1f4e9a", "#0f2a5a", "#3a6ac0", 0.8f, 0.1f, "plain"));

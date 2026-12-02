@@ -57,6 +57,8 @@ export const DEFAULT_TITLES: TitleDef[] = [
   { id: 'potm_chess', ar: 'لاعب الشطرنج للشهر', en: 'Chess Player of the Month', monthly: 'chess', style: st('#2c4bb0', '#0e1a4a', '#ffd76a', '#ffd76a', 'knight', 'shine') },
   { id: 'potm_ludo', ar: 'لاعب اللودو للشهر', en: 'Ludo Player of the Month', monthly: 'ludo', style: st('#7b3fc4', '#3a1666', '#ffd76a', '#ffd76a', 'star', 'shine') },
   // given by the team
+  // VIP members (the monthly membership on Google Play): held while it's paid
+  { id: 'vip', ar: 'VIP', en: 'VIP', style: st('#2a0a10', '#5a1420', '#f3cd62', '#f3cd62', 'diamond', 'shine') },
   { id: 'legend', ar: 'أسطورة القهوة', en: 'Café Legend', style: st('#ffe08a', '#b8862b', '#2a1a05', '#fff6d6', 'crown', 'shine') },
   { id: 'domino_king', ar: 'ملك الدومينو', en: 'Domino King', style: st('#2b2b2b', '#0d0d0d', '#f3cd62', '#f3cd62', 'domino', 'glow') },
   { id: 'tawla_sultan', ar: 'سلطان الطاولة', en: 'Backgammon Sultan', style: st('#8a2626', '#3d0d0d', '#ffd9a0', '#e0a03a', 'dice', 'glow') },

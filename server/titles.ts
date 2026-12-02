@@ -12,7 +12,7 @@ export class Titles {
     try { saved = JSON.parse(store.metaGet('titles') || 'null'); } catch { /* none */ }
     this.list = Array.isArray(saved) ? saved.map(x => cleanTitle(x)).filter((x): x is TitleDef => !!x) : structuredClone(DEFAULT_TITLES);
     // monthly titles always exist (the game gives them by itself)
-    for (const d of DEFAULT_TITLES) if (d.monthly && !this.list.some(t => t.id === d.id)) this.list.unshift(structuredClone(d));
+    for (const d of DEFAULT_TITLES) if ((d.monthly || d.id === 'vip') && !this.list.some(t => t.id === d.id)) this.list.unshift(structuredClone(d));   // (VIP's title is given by the membership)
     this.list = this.list.filter(t => !isGovTitle(t.id));
     this.makeGovTitles();
   }

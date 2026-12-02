@@ -1216,6 +1216,7 @@ public class GameUi : MonoBehaviour
         if (celebrated != v.id + ":match")
         {
             celebrated = v.id + ":match";
+            PlayerPrefs.SetInt("matchesDone", PlayerPrefs.GetInt("matchesDone", 0) + 1);   // (the starter pack is offered after the 3rd)
             // the winner's own celebration (a 'win' skin), seen by everyone at the table
             string style = null;
             if (v.match != null) for (int s = 0; s < v.seats.Count; s++) if (v.seats[s] != null && !v.seats[s].bot && v.TeamOf(s) == v.match.team) { style = v.seats[s].win; if (s == v.you) break; }

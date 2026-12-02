@@ -90,6 +90,27 @@ public partial class Menus
         ((RectTransform)shop.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(180, 42), Vector2.zero);
     }
 
+    /// The starter pack, offered once after a new player's first matches: an exclusive domino set and a doubler.
+    public void ShowStarterPromo()
+    {
+        Panel(Loc.T("عرض البداية"), out var body, new Vector2(560, 320));
+        var glow = Ui.Picture(body, "Glow", Ui.Glow(256)); glow.color = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.3f);
+        glow.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(460, 180), new Vector2(0, -60));
+        var tiles = Ui.Picture(body, "Tiles", Skins.Picture("tiles_latte", out var tt)); tiles.color = tt;
+        tiles.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(140, 70), new Vector2(Loc.En ? -70 : 70, -18));
+        BoostIcon(body, 72, new Vector2(Loc.En ? 90 : -90, -16));
+        var l = Ui.Label(body, "", 17, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
+        l.Set(Loc.T("دومينو «قهوة باللبن» الحصري + مضاعف كوينز ×٢ لـ ٥ ماتشات"));
+        l.horizontalOverflow = HorizontalWrapMode.Wrap;
+        l.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(500, 50), new Vector2(0, -112));
+        var t = Ui.Label(body, Loc.T("لأول مرة بس، ومش هيتكرر"), 12, Ui.GoldLight, TextAnchor.MiddleCenter);
+        t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(500, 20), new Vector2(0, -166));
+        var buy = Ui.Button(body, "35 " + Loc.T("ج.م"), Ui.Gold, Ui.Ink, 18, () => { Sfx.Tap(); Close(); Billing.Buy("starter_pack"); });
+        ((RectTransform)buy.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 46), new Vector2(Loc.En ? 70 : -70, 0));
+        var later = Ui.Button(body, "بعدين", new Color(1, 1, 1, 0.06f), new Color(1, 1, 1, 0.6f), 14, () => { Sfx.Tap(); Close(); });
+        ((RectTransform)later.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(110, 46), new Vector2(Loc.En ? -100 : 100, 0));
+    }
+
     /// The season pass, shown when the game opens: a few of its skins, what it gives, its price.
     public void ShowSeasonPromo()
     {

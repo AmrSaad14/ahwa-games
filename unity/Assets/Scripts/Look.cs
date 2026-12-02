@@ -93,7 +93,7 @@ public static class Look
         var px = new Color[S * S];
         Color baseC = id == "felt_green" ? new Color(0.07f, 0.3f, 0.16f) : id == "felt_red" ? new Color(0.42f, 0.05f, 0.07f)
             : id == "felt_blue" ? new Color(0.07f, 0.16f, 0.36f) : id == "felt_royal" ? new Color(0.3f, 0.03f, 0.08f)
-            : id == "felt_nile" ? new Color(0.04f, 0.09f, 0.2f) : id == "felt_emerald" ? new Color(0.03f, 0.3f, 0.18f) : id == "felt_sultan" ? new Color(0.2f, 0.05f, 0.28f)
+            : id == "felt_andalus" ? new Color(0.62f, 0.27f, 0.15f) : id == "felt_nile" ? new Color(0.04f, 0.09f, 0.2f) : id == "felt_emerald" ? new Color(0.03f, 0.3f, 0.18f) : id == "felt_sultan" ? new Color(0.2f, 0.05f, 0.28f)
             : id == "felt_ramadan" ? new Color(0.09f, 0.07f, 0.24f) : id == "felt_eid" ? new Color(0.05f, 0.42f, 0.42f) : new Color(0.55f, 0.16f, 0.1f);
         var gold = new Color(0.86f, 0.66f, 0.26f);
         for (int y = 0; y < S; y++)
@@ -146,6 +146,21 @@ public static class Look
                     {
                         float h = Hash(x / 6, y / 6);
                         if (h > 0.93f && (x % 6) < 4 && (y % 6) < 3) c = h > 0.98f ? new Color(0.98f, 0.4f, 0.5f) : h > 0.96f ? new Color(1f, 0.8f, 0.25f) : new Color(0.95f, 0.95f, 0.95f);
+                    }
+                }
+                else if (id == "felt_andalus")
+                {
+                    // terracotta with Andalusian zellige: cobalt eight-point stars with white centres, an ivory and cobalt border
+                    var cobalt = new Color(0.12f, 0.27f, 0.62f); var ivory = new Color(0.96f, 0.92f, 0.84f);
+                    if (e < 6) c = ivory * (1 + n);
+                    else if (e < 9) c = cobalt * (1 + n);
+                    else if (e >= 12 && e < 14) c = ivory * (1 + n);
+                    else if (e > 18)
+                    {
+                        int cx = Mathf.Abs(x % 36 - 18), cy = Mathf.Abs(y % 36 - 18);
+                        bool star = cx + cy < 13 || Mathf.Max(cx, cy) < 9;
+                        if (cx + cy < 5) c = ivory * (1 + n); else if (star) c = cobalt * (1 + n);
+                        else if (Mathf.Abs(cx - cy) < 1 && cx > 9) c = Color.Lerp(c, ivory, 0.5f);   // the grout between the stars
                     }
                 }
                 else if (id == "felt_nile")

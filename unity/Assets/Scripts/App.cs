@@ -493,6 +493,10 @@ public class App : MonoBehaviour
                     Toast("×2  +" + Loc.Short((long)m.Num("boost")) + " " + Loc.T("كوين") + "  ·  " + (bl > 0 ? (Loc.En ? bl + " matches left" : "فاضل " + bl + " ماتشات") : Loc.T("المضاعف خلص")), 3.5f);
                 }
                 break;
+            case "vipGift":
+                Sfx.Chime();
+                Toast(Loc.T("VIP: مضاعف الكوينز بتاع الأسبوع ده في المخزن"), 3.5f);
+                break;
             case "boostOn":
                 Sfx.Chime();
                 Toast(Loc.T("المضاعف شغّال! الكوينز اللي تكسبها هتتضاعف") + "  ·  " + (int)m.Num("left") + " " + Loc.T("ماتشات"), 3.5f);
@@ -1346,7 +1350,9 @@ public class App : MonoBehaviour
             menus.OpenMyCard(); yield return new WaitForSeconds(1.2f); Still("x5-card.png");
             menus.OpenCollection(6); yield return new WaitForSeconds(0.8f); Still("x13-titles.png");
             menus.OpenShop(6); yield return new WaitForSeconds(0.8f); Still("x15-shop-win.png");
-            menus.OpenShop(7); yield return new WaitForSeconds(0.8f); Still("x15b-shop-offers.png");
+            for (int ok = 0; ok < 4; ok++) { menus.OfferKind = ok; menus.OpenShop(7); yield return new WaitForSeconds(0.8f); Still("x15b-shop-offers-" + ok + ".png"); }
+            menus.OfferKind = 0;
+            menus.ShowStarterPromo(); yield return new WaitForSeconds(0.8f); Still("x15e-starter-promo.png");
             menus.OpenShop(8); yield return new WaitForSeconds(0.8f); Still("x15c-shop-inventory.png");
             menus.InvKind = 3; menus.OpenShop(8); yield return new WaitForSeconds(0.8f); Still("x15d-inventory-dice.png"); menus.InvKind = 0;
             game.Celebrate(30, "win_fireworks"); yield return new WaitForSeconds(0.9f); Still("x16-fireworks.png");
