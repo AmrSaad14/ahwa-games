@@ -96,7 +96,7 @@ jobs:
 
   mac:
     needs: xcode-project
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - name: The newest Xcode (the App Store wants the latest SDK; LevelPlay is built with it)
