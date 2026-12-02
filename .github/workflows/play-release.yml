@@ -1,0 +1,39 @@
+# Puts a built App Bundle (from the "unity-aab" release) on Google Play production and sends it for review.
+# Run by hand: Actions → Play release → Run workflow, with the bundle's file name (board-battles-226.aab).
+# Needs the secret GOOGLE_PLAY_SERVICE_ACCOUNT with "Release to production" permission in Play Console.
+name: Play release
+on:
+  workflow_dispatch:
+    inputs:
+      aab:
+        description: 'Bundle file in the unity-aab release (e.g. board-battles-226.aab)'
+        required: true
+      notes_ar:
+        description: 'What is new (Arabic)'
+        default: 'تحديث جديد'
+      notes_en:
+        description: 'What is new (English)'
+        default: 'New update'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download unity-aab -p "${{ inputs.aab }}" -D bundle
+      - name: Upload to production and send for review
+        env:
+          PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          AAB: bundle/${{ inputs.aab }}
+          PACKAGE: com.ahwa.boardbattles
+          NOTES_AR: ${{ inputs.notes_ar }}
+          NOTES_EN: ${{ inputs.notes_en }}
+        run: node tools/play/release.mjs
