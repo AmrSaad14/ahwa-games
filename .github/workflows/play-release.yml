@@ -1,13 +1,15 @@
-# Puts a built App Bundle (from the "unity-aab" release) on Google Play production and sends it for review.
-# Run by hand: Actions → Play release → Run workflow, with the bundle's file name (board-battles-226.aab).
+# Puts a built App Bundle on Google Play production and sends it for review.
+# Run by hand: Actions → Play release → Run workflow. The bundle comes from a Unity build's "aab" artifact: the run
+# given in "run" (its id from the Actions page URL), or by default the newest successful Unity build that made one.
+# (Artifacts, not releases: the repository is private and its workflows may not create releases.)
 # Needs the secret GOOGLE_PLAY_SERVICE_ACCOUNT with "Release to production" permission in Play Console.
 name: Play release
 on:
   workflow_dispatch:
     inputs:
-      aab:
-        description: 'Bundle file in the unity-aab release (e.g. board-battles-226.aab)'
-        required: true
+      run:
+        description: 'Unity build run id (empty: the newest successful build with an app bundle)'
+        default: ''
       notes_ar:
         description: 'What is new (Arabic)'
         default: 'تحديث جديد'
@@ -16,6 +18,7 @@ on:
         default: 'New update'
 permissions:
   contents: read
+  actions: read
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -25,14 +28,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download the bundle
+      - name: Which build
+        id: pick
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download unity-aab -p "${{ inputs.aab }}" -D bundle
+          RUN: ${{ inputs.run }}
+        run: |
+          if [ -z "$RUN" ]; then
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unity.yml/runs?branch=main&status=success&per_page=10" --jq '.workflow_runs[].id'); do
+              if [ "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts --jq '[.artifacts[]|select(.name=="aab" and (.expired|not))]|length')" != "0" ]; then RUN=$id; break; fi
+            done
+          fi
+          [ -n "$RUN" ] || { echo "no Unity build with an app bundle"; exit 1; }
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "Unity build run $RUN (version code $(gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN --jq .run_number))"
+      - uses: actions/download-artifact@v4
+        with:
+          name: aab
+          path: bundle
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Upload to production and send for review
         env:
           PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
-          AAB: bundle/${{ inputs.aab }}
+          AAB: bundle/BoardBattles.aab
           PACKAGE: com.ahwa.boardbattles
           NOTES_AR: ${{ inputs.notes_ar }}
           NOTES_EN: ${{ inputs.notes_en }}

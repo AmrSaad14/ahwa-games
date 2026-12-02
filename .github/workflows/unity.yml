@@ -16,6 +16,7 @@ on:
         default: false
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: unity-build
   cancel-in-progress: true
@@ -222,6 +223,7 @@ jobs:
 
       - name: Publish logs and screenshots
         if: always()
+        continue-on-error: true   # the private repository may refuse releases: the artifacts below keep everything
         run: |
           publish() {   # tag, title, files…: create the release, or fill in what's missing; never delete on a retry
             tag=$1; title=$2; shift 2
@@ -248,6 +250,7 @@ jobs:
 
       - name: Publish the APK
         if: always()
+        continue-on-error: true
         run: |
           publish() {   # tag, title, files…: create the release, or fill in what's missing; never delete on a retry
             tag=$1; title=$2; shift 2
@@ -268,4 +271,42 @@ jobs:
             cp build/android/BoardBattles.aab board-battles-${{ github.run_number }}.aab
             gh release delete unity-aab --yes --cleanup-tag || true
             publish unity-aab "App bundle for Google Play (version code ${{ github.run_number }})" board-battles-${{ github.run_number }}.aab
+          fi
+
+      # Build artifacts work in the private repository (releases may be refused there). Play release
+      # (play-release.yml) takes the app bundle from here.
+      - name: Keep the app bundle (artifact "aab")
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: build/android/BoardBattles.aab
+          if-no-files-found: ignore
+          retention-days: 30
+          compression-level: 0
+
+      - name: Keep the logs and screenshots (artifact "logs")
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            logs/*.txt
+            logs/player.log
+            logs/editor-tail.log
+            logs/server.log
+            shots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: What the test run saw (in this log)
+        if: always()
+        run: |
+          set +e
+          echo "screenshots: $(ls shots/*.png 2>/dev/null | wc -l)"; ls shots 2>/dev/null | head -80
+          if [ -f logs/player.log ]; then
+            echo "exceptions in player.log: $(grep -c -E 'Exception' logs/player.log)"
+            grep -E 'Exception' logs/player.log | sort | uniq -c | sort -rn | head -20
+            grep -E '^\[(facebook|ads|billing|push|shots|menus|referrer)\]' logs/player.log | head -40
+            tail -15 logs/player.log
           fi

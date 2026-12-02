@@ -3,8 +3,8 @@
 // C# (Scripts/FacebookEvents.cs). The SDK starts by itself from the manifest entries Editor/PushGradle.cs adds when
 // the build has a Facebook client token; without them nothing here does anything.
 //
-// No advertising ID: the manifest takes the AD_ID permission out and the SDK is told not to collect it
-// (com.facebook.sdk.AdvertiserIDCollectionEnabled = false).
+// The advertising ID goes to Meta (com.facebook.sdk.AdvertiserIDCollectionEnabled = true; the game is 16+ and its
+// Play advertising ID declaration says "for advertising"): without it Meta can't tell which installs its ads brought.
 package com.ahwa.extras;
 
 import android.app.Activity;

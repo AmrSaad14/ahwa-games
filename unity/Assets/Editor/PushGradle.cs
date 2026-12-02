@@ -158,7 +158,7 @@ public class PushGradle : IPostGenerateGradleAndroidProject
                 "    <meta-data android:name=\"com.facebook.sdk.ApplicationId\" android:value=\"@string/facebook_app_id\" />\n" +
                 "    <meta-data android:name=\"com.facebook.sdk.ClientToken\" android:value=\"@string/facebook_client_token\" />\n" +
                 "    <meta-data android:name=\"com.facebook.sdk.AutoLogAppEventsEnabled\" android:value=\"true\" />\n" +
-                "    <meta-data android:name=\"com.facebook.sdk.AdvertiserIDCollectionEnabled\" android:value=\"false\" />\n  ");
+                "    <meta-data android:name=\"com.facebook.sdk.AdvertiserIDCollectionEnabled\" android:value=\"true\" />\n  ");
             File.WriteAllText(manifest, m);
         }
         Debug.Log("[facebook] app events are on (app " + id + ")");

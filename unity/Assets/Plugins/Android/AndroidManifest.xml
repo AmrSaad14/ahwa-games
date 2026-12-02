@@ -8,7 +8,7 @@
   <!-- a rough location (city-sized), only to find the player's governorate for its ranking -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <!-- The advertising ID, for Unity Ads' personalised ads (the game is for players 16 and over; Play Console's
-       advertising ID declaration says "Yes, for advertising"). Meta app events still don't collect it. -->
+       advertising ID declaration says "Yes, for advertising"). Meta app events use it too, to count the installs ads bring. -->
   <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
   <application>
     <activity android:name="com.unity3d.player.UnityPlayerActivity"
