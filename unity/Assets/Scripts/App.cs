@@ -377,6 +377,11 @@ public class App : MonoBehaviour
     public void OnPushToken(string token) { Push.Token = token; Debug.Log("[push] token ready"); SendPushToken(); }
     public void OnPushError(string e) { Debug.Log("[push] " + e); }
     public void OnAdEvent(string e) => Ads.OnEvent(e);
+    // the iPhone's own answers (Plugins/iOS/BBNative.mm)
+    public void OnTracking(string status) => Ads.OnTracking(status);
+    public void OnAuthLink(string url) { if (!string.IsNullOrEmpty(url)) menus?.OpenLink(url); }
+    public void OnAppleSignIn(string value) => menus?.OnAppleSignIn(value);
+    public void OnMic(string value) { Debug.Log("[voice] microphone " + (value == "1" ? "allowed" : "refused")); }
     string sentPushToken;
     void SendPushToken()
     {
@@ -384,7 +389,7 @@ public class App : MonoBehaviour
         string key = Push.Token + (Loc.En ? "en" : "ar");
         if (key == sentPushToken) return;
         sentPushToken = key;
-        net.Send(new Dictionary<string, object> { ["t"] = "pushToken", ["token"] = Push.Token, ["lang"] = Loc.En ? "en" : "ar", ["platform"] = "android" });
+        net.Send(new Dictionary<string, object> { ["t"] = "pushToken", ["token"] = Push.Token, ["lang"] = Loc.En ? "en" : "ar", ["platform"] = Push.Token.StartsWith("apns:") ? "ios" : "android" });
     }
 
     void OnMessage(Dictionary<string, object> m)

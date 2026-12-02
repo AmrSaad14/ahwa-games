@@ -203,7 +203,7 @@ public partial class Menus
         big.Set(Loc.T("ولا إعلان بين الأدوار"));
         big.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(500, 36), new Vector2(0, -60));
         var l = Ui.Label(body, "", 14, Ui.GoldLight, TextAnchor.MiddleCenter);
-        l.Set(Loc.T("شهر كامل من غير إعلانات بـ ١٩٩ جنيه بس. بيتجدد كل شهر وتقدر تلغيه في أي وقت من جوجل بلاي"));
+        l.Set(Loc.T(Application.platform == RuntimePlatform.IPhonePlayer ? "شهر كامل من غير إعلانات بـ ١٩٩ جنيه بس. بيتجدد كل شهر وتقدر تلغيه في أي وقت من إعدادات الآيفون" : "شهر كامل من غير إعلانات بـ ١٩٩ جنيه بس. بيتجدد كل شهر وتقدر تلغيه في أي وقت من جوجل بلاي"));
         l.horizontalOverflow = HorizontalWrapMode.Wrap;
         l.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(470, 46), new Vector2(0, -100));
         var buy = Ui.Button(body, Loc.T("اشترك بـ ١٩٩ ج.م / شهر"), Ui.Gold, Ui.Ink, 16, () => { Sfx.Tap(); Close(); Billing.Buy(Billing.NoAds); });

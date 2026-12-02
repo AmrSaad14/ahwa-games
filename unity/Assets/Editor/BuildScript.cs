@@ -84,11 +84,17 @@ public static class BuildScript
         File.WriteAllText("Assets/Resources/AdsConfig.json", "{\"game\":\"" + Env("LEVELPLAY_APP_KEY", "2a031964d")
             + "\",\"interstitial\":\"" + Env("LEVELPLAY_INTERSTITIAL", "v830slivququhv17")
             + "\",\"rewarded\":\"" + Env("LEVELPLAY_REWARDED", "oovbixq3hadvdq02")
+            + "\",\"iosGame\":\"" + Env("LEVELPLAY_IOS_APP_KEY", "")
+            + "\",\"iosInterstitial\":\"" + Env("LEVELPLAY_IOS_INTERSTITIAL", "")
+            + "\",\"iosRewarded\":\"" + Env("LEVELPLAY_IOS_REWARDED", "")
             + "\",\"test\":" + (Env("UNITY_ADS_TEST", "0") == "1" ? "true" : "false") + "}");
         AssetDatabase.ImportAsset("Assets/Resources/AdsConfig.json");
+        // the game's App Store id (the update button opens its page); IOS_APP_ID, from App Store Connect → App Information
+        File.WriteAllText("Assets/Resources/StoreIds.json", "{\"ios\":\"" + Env("IOS_APP_ID", "") + "\"}");
+        AssetDatabase.ImportAsset("Assets/Resources/StoreIds.json");
         // voice chat is built when Unity's WebRTC package is installed (Scripts/Voice.cs)
         bool webrtc = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.webrtc") != null;
-        foreach (var t in new[] { NamedBuildTarget.Android, NamedBuildTarget.Standalone })
+        foreach (var t in new[] { NamedBuildTarget.Android, NamedBuildTarget.Standalone, NamedBuildTarget.iOS })
         {
             var defs = PlayerSettings.GetScriptingDefineSymbols(t);
             bool has = defs.Contains("BB_VOICE");
@@ -120,6 +126,35 @@ public static class BuildScript
     public static void BuildLinux() { if (!Linux()) EditorApplication.Exit(1); }
     public static void BuildAndroid() { if (!Android()) EditorApplication.Exit(1); }
     public static void BuildWeb() { if (!Web()) EditorApplication.Exit(1); }
+    public static void BuildIOS() { if (!IOS()) EditorApplication.Exit(1); }
+
+    /// The iPhone app: an Xcode project (build/ios) that unity-ios.yml compiles, signs and uploads on a Mac.
+    /// iPhone only, sideways, iOS 15 and up. The Info.plist, capabilities and pods: Editor/IOSBuild.cs.
+    static bool IOS()
+    {
+        Common();
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, System.Environment.GetEnvironmentVariable("IOS_BUNDLE_ID") is string id && id.Length > 0 ? id : "com.ahwa.boardbattles");
+        int n = int.TryParse(System.Environment.GetEnvironmentVariable("BUILD_NUMBER"), out var bn) && bn > 0 ? bn : 1;
+        PlayerSettings.bundleVersion = "1.0." + n;
+        PlayerSettings.iOS.buildNumber = n.ToString();
+        PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;
+        PlayerSettings.iOS.targetOSVersionString = "15.0";
+        PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, 1);   // arm64
+        PlayerSettings.iOS.requiresFullScreen = true;
+        PlayerSettings.iOS.hideHomeButton = false;
+        PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
+        PlayerSettings.iOS.iOSUrlSchemes = new[] { "ahwagames" };   // the sign-in page and invite links come back here
+        PlayerSettings.iOS.microphoneUsageDescription = "Board Battles uses the microphone only when you turn on voice chat at a table, so the players at your table can hear you. يستخدم الميكروفون بس لما تشغّل الكلام على الترابيزة.";
+        PlayerSettings.iOS.locationUsageDescription = "Your rough location is used once to find your governorate for the governorate ranking. Only the governorate is kept. موقعك التقريبي بيتستخدم مرة واحدة عشان نعرف محافظتك لترتيب المحافظات.";
+        PlayerSettings.iOS.appleEnableAutomaticSigning = false;   // signed on the Mac with the App Store Connect key
+        PlayerSettings.iOS.appleDeveloperTeamID = System.Environment.GetEnvironmentVariable("APPLE_TEAM_ID") ?? "";
+        PlayerSettings.gcIncremental = true;
+        PlayerSettings.SetMobileMTRendering(NamedBuildTarget.iOS, true);
+        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
+        return Build(BuildTarget.iOS, BuildTargetGroup.iOS, "../build/ios");
+    }
 
     /// The web version (WebGL): the same game in the browser, served at https://qimma-labs.com/boardbattles/
     /// (unity-web.yml puts it on the server). No voice chat, purchases, ads or push there: those are Android only.

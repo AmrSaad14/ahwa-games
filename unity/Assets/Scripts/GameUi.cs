@@ -624,6 +624,8 @@ public class GameUi : MonoBehaviour
             return;
         }
         catch (Exception e) { Debug.LogWarning("[share] " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        IOS.BBiOS_Share(text, ""); return;
 #endif
         app.Toast(Loc.T("الكود اتنسخ"));
     }

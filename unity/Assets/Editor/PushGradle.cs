@@ -4,6 +4,8 @@
 //  - turns google-services.json (unity/google-services.json, written by the build workflow from the
 //    GOOGLE_SERVICES_JSON secret) into the resources Firebase starts from. Without that file the game builds and
 //    plays as usual, with push off.
+// (not in the iPhone build: that editor has no Android module)
+#if !UNITY_IOS
 using System.IO;
 using System.Text;
 using UnityEditor.Android;
@@ -173,3 +175,4 @@ public class PushGradle : IPostGenerateGradleAndroidProject
         }
     }
 }
+#endif

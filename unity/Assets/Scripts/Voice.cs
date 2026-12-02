@@ -59,6 +59,19 @@ public class Voice : MonoBehaviour
             if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone)) { app.Toast(Loc.T("اسمح بالميكروفون عشان تتكلم")); yield break; }
         }
 #endif
+#if UNITY_IOS && !UNITY_EDITOR
+        // the iPhone: ask for the microphone first (iOS shows its own question once)
+        if (IOS.BBiOS_MicState() != 1)
+        {
+            if (IOS.BBiOS_MicState() == -1)
+            {
+                IOS.BBiOS_AskMic();
+                float t0 = Time.realtimeSinceStartup;
+                while (IOS.BBiOS_MicState() == -1 && Time.realtimeSinceStartup - t0 < 30) yield return null;
+            }
+            if (IOS.BBiOS_MicState() != 1) { app.Toast(Loc.T("اسمح بالميكروفون عشان تتكلم")); yield break; }
+        }
+#endif
         // on the phone: the microphone the way calling apps open it, with the phone's echo canceller, so the
         // game's music and sounds from the speaker don't reach the others (Plugins/Android/BBMic.java)
         nativeMic = false;
@@ -79,6 +92,10 @@ public class Voice : MonoBehaviour
             micDevice = Microphone.devices[0];
             micClip = Microphone.Start(micDevice, true, 1, 48000);
             micPos = 0;
+#if UNITY_IOS && !UNITY_EDITOR
+            // the audio session calling apps use: Apple's echo canceller keeps the game's sound out of the mic
+            IOS.BBiOS_VoiceChat(true);
+#endif
         }
         if (micTrack == null) micTrack = new AudioStreamTrack();
         micTrack.Enabled = true;
@@ -93,6 +110,9 @@ public class Voice : MonoBehaviour
         Joined = false;
         CloseAll();
         if (micDevice != null) Microphone.End(micDevice);
+#if UNITY_IOS && !UNITY_EDITOR
+        if (micDevice != null) IOS.BBiOS_VoiceChat(false);
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (nativeMic) try { using (var c = new AndroidJavaClass("com.ahwa.voice.BBMic")) c.CallStatic("stop"); } catch (System.Exception) { }
 #endif

@@ -40,6 +40,8 @@ public static class Growth
 #if UNITY_ANDROID && !UNITY_EDITOR
         try { using (var c = new AndroidJavaClass("com.ahwa.extras.BBExtras")) c.CallStatic("review", Activity()); }
         catch (Exception e) { Debug.Log("[review] " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        UnityEngine.iOS.Device.RequestStoreReview();
 #endif
         yield break;
     }
@@ -60,6 +62,8 @@ public static class Growth
 #if UNITY_ANDROID && !UNITY_EDITOR
         try { using (var c = new AndroidJavaClass("com.ahwa.extras.BBPhotoPick")) c.CallStatic("pick", Activity()); }
         catch (System.Exception e) { Debug.LogWarning("[photo] " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        IOS.BBiOS_PickPhoto();
 #else
         Debug.Log("[photo] the photo picker is on phones only");
 #endif
@@ -72,6 +76,8 @@ public static class Growth
 #if UNITY_ANDROID && !UNITY_EDITOR
         try { using (var c = new AndroidJavaClass("com.ahwa.extras.BBExtras")) c.CallStatic("share", Activity(), imagePath ?? "", text); return; }
         catch (Exception e) { Debug.Log("[share] " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        IOS.BBiOS_Share(text, imagePath ?? ""); return;
 #endif
         App.I?.Toast(Loc.T("الرسالة اتنسخت"));
     }

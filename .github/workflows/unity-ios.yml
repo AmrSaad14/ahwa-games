@@ -1,0 +1,158 @@
+# Builds the iPhone app: Unity writes the Xcode project on Linux (no Mac needed for that part), then a Mac compiles
+# it. With the App Store Connect key (secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and the APPLE_TEAM_ID variable)
+# the Mac also signs it and uploads it to App Store Connect (TestFlight, then App Review); without the key it is a
+# compile check only. Run by hand: Actions → iOS build → Run workflow.
+# Logs go to the "ios-logs" release.
+name: iOS build
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: 'Sign and upload to App Store Connect (needs the App Store Connect key)'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: unity-ios
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  xcode-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      IMAGE: unityci/editor:ubuntu-6000.0.84f1-ios-3.2.2
+    steps:
+      - name: Free disk space (the Unity image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/share/powershell /usr/share/swift /opt/az /opt/microsoft /opt/google /usr/lib/jvm /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy || true
+          docker system prune -af > /dev/null || true
+
+      - uses: actions/checkout@v4
+
+      - name: The café regulars (realistic humans made by the Characters workflow)
+        run: |
+          mkdir -p unity/Assets/Resources/People
+          gh release download chars-glb -p "*.glb" -D unity/Assets/Resources/People --clobber || echo "no characters yet"
+
+      - uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: unity-library-ios-${{ hashFiles('unity/Assets/**', 'unity/Packages/manifest.json') }}
+          restore-keys: unity-library-ios-
+
+      - name: The Xcode project (Unity, iOS)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          LEVELPLAY_IOS_APP_KEY: ${{ vars.LEVELPLAY_IOS_APP_KEY }}
+          LEVELPLAY_IOS_INTERSTITIAL: ${{ vars.LEVELPLAY_IOS_INTERSTITIAL }}
+          LEVELPLAY_IOS_REWARDED: ${{ vars.LEVELPLAY_IOS_REWARDED }}
+          IOS_APP_ID: ${{ vars.IOS_APP_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set +e
+          mkdir -p build logs
+          docker pull -q $IMAGE > logs/ios-step.txt 2>&1
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e LEVELPLAY_IOS_APP_KEY -e LEVELPLAY_IOS_INTERSTITIAL -e LEVELPLAY_IOS_REWARDED -e IOS_APP_ID -e APPLE_TEAM_ID -e BUILD_NUMBER -v "$PWD":/w -w /w $IMAGE bash -c '
+            LC=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+            for i in 1 2 3; do
+              "$LC" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /w/logs/ios-activate.log 2>&1 && break
+              sleep 20
+            done
+            unity-editor -batchmode -nographics -quit -buildTarget iOS -projectPath /w/unity -executeMethod BuildScript.BuildIOS -logFile /w/logs/ios-editor.log
+            echo "build exit $?" > /w/logs/ios-exit.txt
+            unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logFile /w/logs/ios-return.log
+            chmod -R a+rwX /w/build /w/logs /w/unity/Library 2>/dev/null
+            true' >> logs/ios-step.txt 2>&1
+          cat logs/ios-exit.txt
+          grep -E "^\[build|error CS|Error building|Scripts have compiler errors" logs/ios-editor.log | head -60
+          test -f build/ios/Unity-iPhone.xcodeproj/project.pbxproj
+          ok=$?
+          if [ $ok -eq 0 ]; then tar -C build -cf - ios | zstd -T0 -3 -q -o ios-xcode.tar.zst; ls -la ios-xcode.tar.zst; fi
+          exit $ok
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode
+          path: ios-xcode.tar.zst
+          retention-days: 3
+          compression-level: 0
+
+      - name: Publish the logs
+        if: always()
+        run: |
+          set +e
+          if [ -f logs/ios-editor.log ]; then tail -c 4000000 logs/ios-editor.log > logs/ios-editor-tail.log; rm logs/ios-editor.log; fi
+          blank="s/[A-Za-z0-9._%+-]*@[A-Za-z0-9.-]*\.[A-Za-z]\{2,\}/***@***/g"
+          for f in logs/*; do [ -f "$f" ] && sudo sed -i "$blank" "$f"; done
+          find logs -type f -empty -delete
+          gh release delete ios-logs --yes --cleanup-tag
+          gh release create ios-logs logs/* --title "iOS build logs" --target "$GITHUB_SHA" --prerelease --notes "iOS build ${GITHUB_SHA::7}" || true
+
+  mac:
+    needs: xcode-project
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode
+
+      - name: Unpack and install the pods
+        run: |
+          brew list zstd > /dev/null 2>&1 || brew install zstd
+          zstd -d -c ios-xcode.tar.zst | tar -xf -
+          cd ios
+          pod install --repo-update 2>&1 | tail -30
+
+      - name: Compile (and with the App Store Connect key, sign and upload)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          set +e
+          cd ios
+          mkdir -p ../logs
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$TEAM" ] && [ "$UPLOAD" = "true" ]; then
+            mkdir -p ~/.appstoreconnect/private_keys
+            KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+            printf '%s' "$ASC_KEY_P8" > "$KEY"
+            AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+            xcodebuild -workspace Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
+              -archivePath ../BoardBattles.xcarchive archive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH > ../logs/xcode.log 2>&1
+            rc=$?; grep -E "error:|ARCHIVE" ../logs/xcode.log | head -80; [ $rc -eq 0 ] || exit $rc
+            cat > ../export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+            xcodebuild -exportArchive -archivePath ../BoardBattles.xcarchive -exportOptionsPlist ../export.plist -exportPath ../export $AUTH > ../logs/export.log 2>&1
+            rc=$?; tail -30 ../logs/export.log; rm -f "$KEY"; [ $rc -eq 0 ] || exit $rc
+          else
+            echo "No App Store Connect key (or upload off): a compile check without signing"
+            xcodebuild -workspace Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
+              build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > ../logs/xcode.log 2>&1
+            rc=$?; grep -E "error:|BUILD (SUCCEEDED|FAILED)" ../logs/xcode.log | head -80; exit $rc
+          fi
+
+      - name: Publish the Xcode logs
+        if: always()
+        run: |
+          cd logs 2>/dev/null || exit 0
+          for f in *.log; do grep -E "error:|BUILD|ARCHIVE|EXPORT|Upload" "$f" | head -200 > "${f%.log}-summary.txt"; tail -c 3000000 "$f" > "$f.tail"; mv "$f.tail" "$f"; done
+          gh release upload ios-logs *.log *.txt --clobber -R "$GH_REPO" || true

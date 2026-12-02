@@ -18,7 +18,7 @@ public static class Ads
     {
         get
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             return started;
 #else
             return false;
@@ -55,8 +55,23 @@ public static class Ads
             Debug.Log("[ads] started");
         }
         catch (Exception e) { Debug.Log("[ads] not available: " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        if (started) return;
+        // the iPhone: Apple's tracking question first (once), then LevelPlay with the iPhone app's own key and ad units
+        if (IOS.BBiOS_TrackingState() == 0 && !askedTracking) { askedTracking = true; IOS.BBiOS_AskTracking(); return; }   // OnTracking starts the ads
+        var cfg = Resources.Load<TextAsset>("AdsConfig");
+        var d = cfg != null ? Json.Parse(cfg.text) as Dictionary<string, object> : null;
+        string game = d?.Str("iosGame") ?? "", inter = d?.Str("iosInterstitial") ?? "", reward = d?.Str("iosRewarded") ?? "";
+        if (string.IsNullOrEmpty(game)) { Debug.Log("[ads] no LevelPlay iPhone app key in this build: ads are off"); return; }
+        started = IOS.BBAds_Init(game, inter, reward);
+        Debug.Log("[ads] " + (started ? "started" : "not in this build: " + IOS.BBAds_LastError()));
 #endif
     }
+#if UNITY_IOS && !UNITY_EDITOR
+    static bool askedTracking;
+#endif
+    /// The tracking question was answered (iPhone): the ads start now, personalised only when allowed.
+    public static void OnTracking(string status) { Debug.Log("[ads] tracking " + status); Begin(); }
 
     /// Players where the law asks for it (EU, UK) can change their ad privacy choice from Settings.
     public static bool PrivacyOptionsRequired
@@ -77,6 +92,9 @@ public static class Ads
 #if UNITY_ANDROID && !UNITY_EDITOR
         try { using (var c = new AndroidJavaClass("com.ahwa.ads.BBAds")) c.CallStatic(method, args); return true; }
         catch (Exception e) { Debug.Log("[ads] " + method + ": " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        if (method == "showInterstitial") { IOS.BBAds_ShowInterstitial(); return true; }
+        if (method == "showRewarded") { IOS.BBAds_ShowRewarded(); return true; }
 #endif
         return false;
     }
@@ -118,6 +136,8 @@ public static class Ads
 #if UNITY_ANDROID && !UNITY_EDITOR
             try { using (var c = new AndroidJavaClass("com.ahwa.ads.BBAds")) return c.CallStatic<string>("lastError"); }
             catch (Exception) { }
+#elif UNITY_IOS && !UNITY_EDITOR
+            return IOS.BBAds_LastError();
 #endif
             return "";
         }

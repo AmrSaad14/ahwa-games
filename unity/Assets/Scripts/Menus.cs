@@ -1286,7 +1286,7 @@ public partial class Menus : MonoBehaviour
             var c = WideCard(row, at++, n, 204);
             var vi = Ui.Picture(c, "Icon", Icon("video")); vi.color = Ui.GoldLight; vi.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(40, 40), new Vector2(0, -14));
             CardText(c, "بدون إعلانات", 16, Ui.Gold, -64, 24, true);
-            CardText(c, "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من جوجل بلاي", 11, Color.white, -88, 52);
+            CardText(c, Application.platform == RuntimePlatform.IPhonePlayer ? "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من إعدادات الآيفون" : "مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من جوجل بلاي", 11, Color.white, -88, 52);
             double until = user != null ? user.Num("adFreeUntil") : 0;
             if (until > App.LocalMs())
             {
@@ -1294,6 +1294,23 @@ public partial class Menus : MonoBehaviour
                 BuyButton(c, Loc.T("مفعّل لحد") + " " + d.Day + "/" + d.Month, new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => Sfx.Tap());
             }
             else BuyButton(c, "199 " + Loc.T("ج.م") + " / " + Loc.T("شهر"), Ui.Gold, Ui.Ink, () => Billing.Buy(Billing.NoAds));
+        }
+        // the iPhone: the subscriptions' terms and privacy policy under them, and getting purchases back (App Store rules)
+        if (Application.platform == RuntimePlatform.IPhonePlayer || App.Recording)
+        {
+            string web = app.net != null ? app.net.HttpBase : "https://qimma-labs.com/boardbattles";
+            var links = new (string, Action)[] {
+                ("الشروط", () => Application.OpenURL(web + "/terms")),
+                ("الخصوصية", () => Application.OpenURL(web + "/privacy")),
+                ("رجّع مشترياتي", () => { Billing.RestoreNow(); app.Toast(Loc.T("بندوّر على مشترياتك…")); }),
+            };
+            for (int i = 0; i < links.Length; i++)
+            {
+                var (label, go) = links[i];
+                int k = Loc.En ? i : links.Length - 1 - i;
+                var b = Ui.Button(row, label, new Color(1, 1, 1, 0.06f), Ui.GoldLight, 12, () => { Sfx.Tap(); go(); });
+                ((RectTransform)b.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(130, 26), new Vector2((k - 1) * 140, -112));
+            }
         }
     }
 
@@ -1830,7 +1847,9 @@ public partial class Menus : MonoBehaviour
         Providers(body, -34, step);
     }
 
-    int ProviderCount => 1 + (PgShown ? 1 : 0) + (FbShown ? 1 : 0) + (appleOn ? 1 : 0);
+    int ProviderCount => 1 + (PgShown ? 1 : 0) + (FbShown ? 1 : 0) + (AppleShown ? 1 : 0);
+    /// Sign in with Apple: on the iPhone always (Apple's own sheet), elsewhere when the server has the web sign-in.
+    bool AppleShown => appleOn || Application.platform == RuntimePlatform.IPhonePlayer;
     bool shotAll;   // test pictures: every button, whatever the test server has
     bool PgShown => PlayGamesOn || shotAll;
     bool FbShown => facebookOn || shotAll;
@@ -1856,7 +1875,7 @@ public partial class Menus : MonoBehaviour
         Add("كمّل بجوجل", Color.white, Ui.Ink, "google", () => SignInWith("google"));
         if (PgShown) Add("كمّل بـ Play Games", new Color(0.004f, 0.53f, 0.37f), Color.white, "t_dice", () => StartCoroutine(PlayGamesIn(true)), true);
         if (FbShown) Add("كمّل بفيسبوك", new Color32(0x18, 0x77, 0xf2, 0xff), Color.white, "facebook", () => SignInWith("facebook"));
-        if (appleOn) Add("كمّل بأبل", Color.black, Color.white, null, () => SignInWith("apple")).gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
+        if (AppleShown) Add("كمّل بأبل", Color.black, Color.white, null, () => SignInWith("apple")).gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
         return y;
     }
 
@@ -1866,12 +1885,18 @@ public partial class Menus : MonoBehaviour
     {
         Sfx.Tap();
         if (provider == "google" && !googleOn) { app.Toast(Loc.T("تسجيل الدخول بجوجل مش متاح على السيرفر ده")); return; }
+#if UNITY_IOS && !UNITY_EDITOR
+        if (provider == "apple") { IOS.BBiOS_AppleSignIn(); return; }
+#endif
         if (provider == "apple" && !appleOn) { app.Toast(Loc.T("تسجيل الدخول بأبل مش متاح على السيرفر ده")); return; }
         if (provider == "facebook" && !facebookOn) { app.Toast(Loc.T("تسجيل الدخول بفيسبوك مش متاح على السيرفر ده")); return; }
         if (app.net == null) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
         // the web version: the sign-in page opens in this tab and comes back to the game with ?ticket=…
         WebGo(app.net.HttpBase + "/auth/" + provider + "/start?to=web");
+#elif UNITY_IOS && !UNITY_EDITOR
+        // the iPhone: the page opens in a sign-in sheet over the game and closes itself on the app link
+        IOS.BBiOS_OpenAuth(app.net.HttpBase + "/auth/" + provider + "/start?to=app", "ahwagames");
 #else
         Application.OpenURL(app.net.HttpBase + "/auth/" + provider + "/start?to=app");
 #endif
@@ -1894,6 +1919,22 @@ public partial class Menus : MonoBehaviour
 
     string pendingJoin;
     IEnumerator JoinSoon(string code) { yield return new WaitForSeconds(0.5f); app.JoinRoom(code); }
+    /// The iPhone's sign-in page came back with the app link (BBNative.mm).
+    public void OpenLink(string url) => OnLink(url);
+
+    /// The iPhone's own Sign in with Apple sheet answered: "<identity token>|<first name>", or "error:<why>".
+    public void OnAppleSignIn(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.StartsWith("error:"))
+        {
+            if (value != "error:cancelled") app.Toast(Loc.T("تسجيل الدخول بأبل ما تمش"));
+            return;
+        }
+        int bar = value.IndexOf('|');
+        string token = bar > 0 ? value.Substring(0, bar) : value, name = bar > 0 ? value.Substring(bar + 1) : "";
+        app.Send(new Dictionary<string, object> { ["t"] = "appleToken", ["idToken"] = token, ["name"] = name });
+    }
+
     void OnLink(string url)
     {
         if (string.IsNullOrEmpty(url)) return;

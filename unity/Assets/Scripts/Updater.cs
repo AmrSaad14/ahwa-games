@@ -107,9 +107,23 @@ public class Updater : MonoBehaviour
 #if UNITY_WEBGL && !UNITY_EDITOR
         BBWeb_Reload(); return;
 #endif
+        if (Application.platform == RuntimePlatform.IPhonePlayer) { Application.OpenURL(AppStoreUrl); return; }
         if (Application.platform != RuntimePlatform.Android) { Application.OpenURL("https://play.google.com/store/apps/details?id=" + Application.identifier); return; }
         flowOpen = true;
         Call("start");
+    }
+
+    /// The game's App Store page (its numeric id from Resources/StoreIds.json, written at build time; without it
+    /// a search for the game).
+    public static string AppStoreUrl
+    {
+        get
+        {
+            var t = Resources.Load<TextAsset>("StoreIds");
+            var d = t != null ? Json.Parse(t.text) as System.Collections.Generic.Dictionary<string, object> : null;
+            string id = d?.Str("ios") ?? "";
+            return string.IsNullOrEmpty(id) ? "https://apps.apple.com/search?term=Board%20Battles" : "itms-apps://apps.apple.com/app/id" + id;
+        }
     }
 
     static void Call(string method)

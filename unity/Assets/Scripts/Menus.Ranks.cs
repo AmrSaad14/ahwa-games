@@ -205,7 +205,7 @@ public partial class Menus
     const string LocPerm = "android.permission.ACCESS_COARSE_LOCATION";
     static bool CanLocate()
     {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         return true;
 #else
         return false;
@@ -215,6 +215,8 @@ public partial class Menus
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         return UnityEngine.Android.Permission.HasUserAuthorizedPermission(LocPerm);
+#elif UNITY_IOS && !UNITY_EDITOR
+        return Input.location.isEnabledByUser && PlayerPrefs.GetInt("loc.allowed", 0) == 1;
 #else
         return false;
 #endif
@@ -268,6 +270,20 @@ public partial class Menus
         if (state != 1) { placeNote = "شغّل الموقع في الموبايل عشان نعرف محافظتك"; PlaceFailed(); yield break; }
         Debug.Log("[place] location found");
         app.Send(new Dictionary<string, object> { ["t"] = "location", ["lat"] = System.Math.Round(lat, 2), ["lon"] = System.Math.Round(lon, 2) });
+#elif UNITY_IOS && !UNITY_EDITOR
+        // the iPhone: a rough fix (a few km) from Unity's location service; the first start asks for permission
+        if (!LocAllowed() && !ask) { placing = false; yield break; }
+        Input.location.Start(5000f, 5000f);
+        float start = Time.realtimeSinceStartup;
+        while ((Input.location.status == LocationServiceStatus.Initializing || Input.location.status == LocationServiceStatus.Stopped) && Time.realtimeSinceStartup - start < 60)
+            yield return new WaitForSeconds(0.5f);
+        placing = false;
+        if (Input.location.status != LocationServiceStatus.Running) { Input.location.Stop(); placeNote = "اسمح بالموقع عشان نعرف محافظتك"; PlaceFailed(); yield break; }
+        var d = Input.location.lastData;
+        Input.location.Stop();
+        PlayerPrefs.SetInt("loc.allowed", 1); PlayerPrefs.Save();
+        Debug.Log("[place] location found");
+        app.Send(new Dictionary<string, object> { ["t"] = "location", ["lat"] = System.Math.Round((double)d.latitude, 2), ["lon"] = System.Math.Round((double)d.longitude, 2) });
 #else
         yield break;
 #endif

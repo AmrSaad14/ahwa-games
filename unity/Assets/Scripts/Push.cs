@@ -1,4 +1,4 @@
-// Push reminders on the phone: asks for permission to show notifications (Android 13+), starts Firebase Cloud
+// Push reminders on the phone (iPhone: Apple's push service, Plugins/iOS/BBNative.mm): asks for permission to show notifications (Android 13+), starts Firebase Cloud
 // Messaging (Plugins/Android/BBPush.java) and keeps the phone's token, which App sends to the server.
 using UnityEngine;
 
@@ -16,6 +16,9 @@ public static class Push
             using (var c = new AndroidJavaClass("com.ahwa.push.BBPush")) c.CallStatic("init", "Board Battles", Loc.En ? "Reminders" : "تذكير");
         }
         catch (System.Exception e) { Debug.Log("[push] not available: " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+        // the iPhone: asks to show notifications, then Apple's push service gives the phone its token (BBNative.mm)
+        IOS.BBiOS_PushRegister();
 #endif
     }
 }
