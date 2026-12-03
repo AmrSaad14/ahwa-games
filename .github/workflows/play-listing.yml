@@ -1,0 +1,17 @@
+# Shows the Google Play store listing in every language (read only). Run by hand.
+name: Play listing
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          PACKAGE: com.ahwa.boardbattles
+        run: node tools/play/listings.mjs
