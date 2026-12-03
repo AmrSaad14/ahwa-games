@@ -23,6 +23,6 @@ const { listings = [] } = await call('GET', `${API}/edits/${edit.id}/listings`);
 for (const l of listings) {
   const shots = await call('GET', `${API}/edits/${edit.id}/listings/${l.language}/phoneScreenshots`);
   const feature = await call('GET', `${API}/edits/${edit.id}/listings/${l.language}/featureGraphic`);
-  console.log(`\n=== ${l.language}\ntitle: ${l.title}\nshort: ${l.shortDescription}\nfull (${(l.fullDescription || '').length} chars): ${(l.fullDescription || '').slice(0, 300).replace(/\n/g, ' / ')}\nphone screenshots: ${(shots.images || []).length}, feature graphic: ${(feature.images || []).length}`);
+  console.log(`\n=== ${l.language}\ntitle: ${l.title}\nshort: ${l.shortDescription}\nfull (${(l.fullDescription || '').length} chars): ${(process.env.FULL ? (l.fullDescription || '') : (l.fullDescription || '').slice(0, 300).replace(/\n/g, ' / '))}\nphone screenshots: ${(shots.images || []).length}, feature graphic: ${(feature.images || []).length}`);
 }
 await call('DELETE', `${API}/edits/${edit.id}`);

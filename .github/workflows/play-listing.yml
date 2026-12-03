@@ -14,4 +14,5 @@ jobs:
       - env:
           PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           PACKAGE: com.ahwa.boardbattles
+          FULL: "1"
         run: node tools/play/listings.mjs
