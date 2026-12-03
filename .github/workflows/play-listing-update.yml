@@ -1,0 +1,27 @@
+# Adds or updates one language of the Google Play store listing (text, phone screenshots, feature graphic). Run by hand.
+name: Play listing update
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: 'Language (design/store/listing-<lang>.json, screenshots/<lang>-*.png, feature-<lang>-1024x500.png)'
+        default: 'ar'
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          PACKAGE: com.ahwa.boardbattles
+          LANG_CODE: ${{ inputs.lang }}
+        run: |
+          export LISTING=design/store/listing-$LANG_CODE.json
+          export SHOTS="$(ls design/store/screenshots/$LANG_CODE-*.png | sort -V | tr '\n' ' ')"
+          [ -f design/store/feature-$LANG_CODE-1024x500.png ] && export FEATURE=design/store/feature-$LANG_CODE-1024x500.png
+          node tools/play/listing-update.mjs
