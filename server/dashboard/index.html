@@ -357,7 +357,7 @@ const NAV = [
   ['', [['log', 'Activity log']]],
 ];
 // the old Vodafone Cash money prizes: only listed while they are on or still have claims to settle
-const VIEWS = NAV.flatMap(x => x[1]).concat([['prizes', 'Money prizes (Vodafone Cash)']]);
+const VIEWS = NAV.flatMap(x => x[1]).concat([['prizes', 'Monthly money prize']]);
 const ALIAS = { settings: 'system' };
 function frame() {
   $('#root').innerHTML = '<div class="app"><nav class="side"><div class="brand">♛ Board Battles<small>Control room</small></div>' +
@@ -501,23 +501,23 @@ RENDER.prizes = async main => {
   const GN = GNAME;
   const monthName = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1, 15)).toLocaleString('en', { month: 'long', year: 'numeric' }); };
   const LABEL = { pending: 'To pay', unclaimed: 'Waiting for a number', paid: 'Paid', rejected: 'Rejected', expired: 'Expired', all: 'All' };
-  main.innerHTML = '<h1>Monthly prizes · Vodafone Cash</h1>' +
-    '<div class="sub">On the 1st of each month, the top player of each game\'s monthly leaderboard (at least ' + d.minGames + ' online games) wins <b>' + num(rules.egp) + ' EGP</b> and the "player of the month" title. ' +
-      'The winner enters a Vodafone Cash number (' + esc(rules.prefixes.join(', ')) + ') in the game within ' + rules.claimDays + ' days. Prizes are <b>' + (rules.enabled ? 'on' : 'off') + '</b> (<a href="#settings">change</a>) · this month\'s race is on the <a href="#titles">Titles</a> page.</div>' +
+  main.innerHTML = '<h1>Monthly money prize · Vodafone Cash / InstaPay</h1>' +
+    '<div class="sub">On the 1st of each month, the first of last month\'s prize race (matchmade online games only, at least ' + (rules.minGames ?? 30) + ' games; nothing bought counts) wins <b>' + num(rules.egp) + ' EGP</b>. ' +
+      'The winner enters a Vodafone Cash (010) or InstaPay number in the game within ' + rules.claimDays + ' days, and the game promises the money <b>within 24 hours</b> of that. Official rules: <a href="/prize-rules" target="_blank">/prize-rules</a>. Prizes are <b>' + (rules.enabled ? 'on' : 'off') + '</b> (<a href="#settings">change</a>) · this month\'s race is on the <a href="#titles">Titles</a> page.</div>' +
     '<div class="tabs">' + Object.keys(LABEL).map(s => '<button data-s="' + s + '" class="' + (s === status ? 'on' : '') + '">' + LABEL[s] + '</button>').join('') + '</div>' +
     (status === 'pending' && pend.length ? '<div class="card" style="margin-bottom:12px">To pay: <b>' + pend.length + '</b> · <b>' + num(pend.reduce((a, r) => a + r.egp, 0)) + ' EGP</b>. Send the money on Vodafone Cash, then press <b>Paid</b> (the winner gets a notification). <b>Ask again</b> if the number is wrong; <b>Reject</b> if the win broke the rules (cheating, several accounts).</div>' : '') +
-    (d.rows.length ? '<div class="tablewrap"><table><thead><tr><th>#</th><th>Month</th><th>Game</th><th>Winner</th><th>Vodafone Cash</th><th class="num">EGP</th><th>Status</th><th></th></tr></thead><tbody>' +
+    (d.rows.length ? '<div class="tablewrap"><table><thead><tr><th>#</th><th>Month</th><th>Game</th><th>Winner</th><th>Pay to</th><th class="num">EGP</th><th>Status</th><th></th></tr></thead><tbody>' +
       d.rows.map(r => '<tr><td class="mono">' + r.id + '</td><td>' + esc(monthName(r.month)) + '</td><td>' + esc(GN[r.game] || r.game) + '</td><td><a href="#players/' + esc(r.user_id) + '" data-player="' + esc(r.user_id) + '">' + esc(r.name || '—') + '</a><div class="sub">won ' + when(r.ts) + '</div></td>' +
-        '<td>' + (r.phone ? '<b class="mono" style="font-size:14px">' + esc(r.phone) + '</b> <button class="btn sm" data-copy="' + esc(r.phone) + '">Copy</button>' : '<span class="muted">not given yet</span>') + '</td><td class="num"><b>' + num(r.egp) + '</b></td>' +
+        '<td>' + (r.phone ? '<span class="tag">' + (r.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash') + '</span> <b class="mono" style="font-size:14px">' + esc(r.phone) + '</b> <button class="btn sm" data-copy="' + esc(r.phone) + '">Copy</button>' : '<span class="muted">not given yet</span>') + '</td><td class="num"><b>' + num(r.egp) + '</b></td>' +
         '<td><span class="tag ' + (r.status === 'unclaimed' ? '' : r.status === 'expired' ? 'rejected' : r.status) + '">' + (LABEL[r.status] || r.status) + '</span>' + (r.done_ts ? '<div class="sub">' + when(r.done_ts) + '</div>' : '') + (r.note ? '<div class="sub">' + esc(r.note) + '</div>' : '') + '</td>' +
-        '<td>' + (r.status === 'pending' ? '<div class="row"><button class="btn sm ok" data-pay="' + r.id + '" data-egp="' + r.egp + '" data-phone="' + esc(r.phone) + '">Paid</button><button class="btn sm" data-again="' + r.id + '">Ask again</button><button class="btn sm bad" data-rej="' + r.id + '">Reject</button></div>'
+        '<td>' + (r.status === 'pending' ? '<div class="row"><button class="btn sm ok" data-pay="' + r.id + '" data-egp="' + r.egp + '" data-phone="' + esc(r.phone) + '" data-method="' + (r.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash') + '">Paid</button><button class="btn sm" data-again="' + r.id + '">Ask again</button><button class="btn sm bad" data-rej="' + r.id + '">Reject</button></div>'
           : r.status === 'unclaimed' ? '<button class="btn sm bad" data-rej="' + r.id + '">Reject</button>' : '') + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="card empty">Nothing here</div>');
   main.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { location.hash = 'prizes/' + b.dataset.s; });
   main.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast('Copied ' + b.dataset.copy); });
   const settle = (id, action, note, ok) => act(() => api('/prizes/' + id, { body: { action, note } }), ok).then(() => go(true));
-  main.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => { const note = await ask({ title: 'Mark as paid?', text: 'You sent ' + b.dataset.egp + ' EGP to ' + b.dataset.phone + ' on Vodafone Cash. The winner gets a notification.', input: { label: 'Transaction number (optional)' }, ok: 'Mark paid' }); if (note !== null) settle(b.dataset.pay, 'paid', note, 'Marked paid · the winner was told'); });
-  main.querySelectorAll('[data-again]').forEach(b => b.onclick = async () => { const note = await ask({ title: 'Ask for the number again?', text: 'The winner is asked to enter their Vodafone Cash number again.', input: { label: 'What was wrong (they see it)', value: 'الرقم مش على فودافون كاش', rtl: true }, ok: 'Ask again' }); if (note !== null) settle(b.dataset.again, 'again', note, 'The winner was asked again'); });
+  main.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => { const note = await ask({ title: 'Mark as paid?', text: 'You sent ' + b.dataset.egp + ' EGP to ' + b.dataset.phone + ' (' + b.dataset.method + '). The winner gets a notification.', input: { label: 'Transaction number (optional)' }, ok: 'Mark paid' }); if (note !== null) settle(b.dataset.pay, 'paid', note, 'Marked paid · the winner was told'); });
+  main.querySelectorAll('[data-again]').forEach(b => b.onclick = async () => { const note = await ask({ title: 'Ask for the number again?', text: 'The winner is asked to enter their number again.', input: { label: 'What was wrong (they see it)', value: 'الرقم مش على فودافون كاش', rtl: true }, ok: 'Ask again' }); if (note !== null) settle(b.dataset.again, 'again', note, 'The winner was asked again'); });
   main.querySelectorAll('[data-rej]').forEach(b => b.onclick = async () => { const note = await ask({ title: 'Reject this prize?', text: 'This can’t be undone: the winner won’t be paid.', input: { label: 'Reason (the winner sees it)', rtl: true }, ok: 'Reject', danger: true }); if (note !== null) settle(b.dataset.rej, 'reject', note, 'Rejected'); });
   main.querySelectorAll('[data-player]').forEach(a => a.onclick = e => { e.preventDefault(); openPlayer(a.dataset.player); });
 };
@@ -1129,10 +1129,11 @@ RENDER.system = async main => {
       { path: 'login.facebook', type: 'bool', label: 'Show “Continue with Facebook”', on: 'Shown to players' }] },
     { title: 'Money prizes (Vodafone Cash)', help: 'The old monthly money prize for each game\'s best player. Off: the game gives coin prizes only.', fields: [
       { path: 'prizes.enabled', type: 'bool', label: 'Money prizes', on: 'On' },
-      { path: 'prizes.egp', type: 'int', label: 'EGP for each game\'s winner', min: 0 },
+      { path: 'prizes.egp', type: 'int', label: 'EGP for the month\'s winner (one winner)', min: 0 },
+      { path: 'prizes.minGames', type: 'int', label: 'Matchmade games needed in the month', min: 0 },
       { path: 'titles.minGames', type: 'int', label: 'Online games needed in the month (also for “player of the month”)', min: 0 }] },
   ], {
-    confirm: (v, o) => v.maintenance.on && !o.maintenance.on ? 'Switch maintenance on? No new games start until you switch it off.' : v.prizes.enabled && !o.prizes.enabled ? 'Switch money prizes on? Winners will ask you to pay them on Vodafone Cash.' : null,
+    confirm: (v, o) => v.maintenance.on && !o.maintenance.on ? 'Switch maintenance on? No new games start until you switch it off.' : v.prizes.enabled && !o.prizes.enabled ? 'Switch the monthly money prize on? The month\'s winner will ask you to pay them on Vodafone Cash or InstaPay within 24 hours.' : null,
     footer: () => '<div class="sec"><h2>Back to the defaults</h2><div class="card row" style="justify-content:space-between"><span class="sub">Every setting on every page back to what the game shipped with (events and titles stay).</span><button class="btn bad" id="rs">Reset all settings</button></div></div>',
     after: () => { $('#rs').onclick = async () => { if (await ask({ title: 'Reset every setting?', text: 'Every setting on every page goes back to what the game shipped with (events and titles stay).', type: 'RESET', ok: 'Reset all', danger: true })) { await act(() => api('/settings/reset', { body: {} }), 'Back to the defaults'); dirtyCheck = null; go(true); } }; },
   });

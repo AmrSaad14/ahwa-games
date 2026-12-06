@@ -18,12 +18,14 @@ import { EVENTS, cleanEvent, type EventDef } from '../shared/events';
 export type TourneyGame = 'rotate' | 'domino' | 'tawla' | 'chess' | 'ludo';
 
 export interface GameSettings {
-  /** Monthly prizes: the best player of each game (the "player of the month") wins money on Vodafone Cash. */
+  /** The monthly money prize: the overall first of the month's prize race (matchmade online games only; nothing
+   *  bought counts) wins EGP by Vodafone Cash or InstaPay, paid within 24 hours of giving the number. */
   prizes: {
     enabled: boolean;
-    egp: number;              // EGP for each game's winner (500)
-    claimDays: number;        // days the winner has to give their Vodafone Cash number
-    prefixes: string[];       // accepted mobile prefixes (Vodafone: 010)
+    egp: number;              // EGP for the month's winner (3000)
+    claimDays: number;        // days the winner has to give their number
+    prefixes: string[];       // accepted mobile prefixes for InstaPay (Vodafone Cash: 010 only)
+    minGames: number;         // matchmade games needed in the month to win
   };
   tourney: { enabled: boolean; weekday: number; hour: number; game: TourneyGame; prizes: number[]; played: number };
   season: { enabled: boolean; passCoins: number; passEgp: number; layout?: number; tiers: { free: Reward; prem: Reward }[] };   // passCoins: no longer used (premium is Google Play only)
@@ -61,7 +63,7 @@ export interface GameSettings {
 /** The settings the game ships with (read once, before anything is changed). */
 function defaults(): GameSettings {
   return {
-    prizes: { enabled: false, egp: 500, claimDays: 30, prefixes: ['010'] },   // off for now: switch on in the dashboard
+    prizes: { enabled: false, egp: 3000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 },   // off until switched on in the dashboard
     tourney: { enabled: true, weekday: TOURNEY.weekday, hour: TOURNEY.hour, game: 'rotate', prizes: [...TOURNEY.prizes], played: TOURNEY.played },
     season: { enabled: true, passCoins: 0, passEgp: SEASON_PASS.egp, layout: SEASON_LAYOUT, tiers: TIERS.map(t => ({ free: { ...t.free }, prem: { ...t.prem } })) },
     economy: { startCoins: ECONOMY.startCoins, adReward: ECONOMY.adReward, adsPerDay: ECONOMY.adsPerDay, skinAdsPerDay: ECONOMY.skinAdsPerDay, tutorialCoins: ECONOMY.tutorialCoins, comebackCoins: ECONOMY.comebackCoins, comebackDays: ECONOMY.comebackDays, streak: [...STREAK], weeklyPrizes: [...WEEKLY_PRIZES],
@@ -116,6 +118,7 @@ export function sanitize(input: unknown, cur: GameSettings): GameSettings {
       egp: int(c.egp, 0, 1_000_000, cur.prizes.egp),
       claimDays: int(c.claimDays, 1, 365, cur.prizes.claimDays),
       prefixes: Array.isArray(c.prefixes) ? c.prefixes.map(x => String(x).replace(/\D/g, '')).filter(x => /^01\d$/.test(x)).slice(0, 4) : cur.prizes.prefixes,
+      minGames: int(c.minGames, 0, 10_000, cur.prizes.minGames ?? 30),
     },
     tourney: {
       enabled: bool(t.enabled, cur.tourney.enabled),

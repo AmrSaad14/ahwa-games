@@ -143,7 +143,7 @@ export class Hub {
     this.ticker = setInterval(() => {
       this.matchmake(); this.sweep();
       try { this.tourney.tick(); } catch (e) { console.error('[tourney]', (e as Error).message); }
-      if (++this.ticks % 60 === 0) { this.weeklyPrizes(); try { this.monthlyTitles(); } catch (e) { console.error('[titles]', (e as Error).message); } try { this.monthlyEarners(); } catch (e) { console.error('[earners]', (e as Error).message); } }
+      if (++this.ticks % 60 === 0) { this.weeklyPrizes(); try { this.monthlyTitles(); } catch (e) { console.error('[titles]', (e as Error).message); } try { this.monthlyEarners(); } catch (e) { console.error('[earners]', (e as Error).message); } try { this.monthlyPrize(); } catch (e) { console.error('[prize]', (e as Error).message); } }
       if (this.ticks % 3600 === 0) { this.store.expirePrizes(this.prizeCfg.claimDays); this.nudgeAway(); }
     }, 1000);
   }
@@ -184,6 +184,41 @@ export class Hub {
       this.opts.onWeeklyPrize?.(p.uid, p.rank, p.coins);
     }
     return paid;
+  }
+
+  /** The month's money prize race as the app shows it (cached a minute: everyone opens it). */
+  private raceCache: { at: number; month: string; rows: ReturnType<Store['prizeRace']> } | null = null;
+  prizeRace(uid: string, now = Date.now()) {
+    const c = this.prizeCfg, month = seasonOf(now), min = c.minGames ?? 30;
+    if (!this.raceCache || this.raceCache.month !== month || now - this.raceCache.at > 60_000) this.raceCache = { at: now, month, rows: this.store.prizeRace(month, min, 10) };
+    const last = this.store.metaGet('prize_winner');
+    return {
+      month, endsAt: seasonEndsAt(now), egp: c.egp, minGames: min, on: c.enabled,
+      rows: this.raceCache.rows.map((r, i) => ({ rank: i + 1, pid: r.pid, name: r.name, ch: r.ch, photo: r.photo, points: r.points, games: r.games, wins: r.wins, me: r.id === uid })),
+      me: this.store.prizeRaceOf(uid, month, min),
+      winner: last ? JSON.parse(last) as { name: string; month: string } : null,
+    };
+  }
+
+  /** On the first day of a month (prizes on): last month's first in the prize race wins the money (once). They give
+   *  their Vodafone Cash or InstaPay number in the game; the team checks the games and pays within 24 hours. */
+  monthlyPrize(now = Date.now()): { uid: string; month: string; egp: number } | null {
+    const c = this.prizeCfg;
+    const [y, mo] = seasonOf(now).split('-').map(Number);
+    const prev = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+    if (this.store.metaGet('prize_' + prev)) return null;
+    this.store.metaSet('prize_' + prev, String(now));
+    if (!c.enabled) return null;
+    const top = this.store.prizeRace(prev, c.minGames ?? 30, 1)[0];
+    if (!top) return null;
+    const id = this.store.createPrize(top.id, prev, 'all', c.egp, now);
+    if (id == null) return null;
+    this.store.metaSet('prize_winner', JSON.stringify({ name: top.name, month: prev }));
+    console.log(`[prize] ${prev}: ${top.name} wins ${c.egp} EGP (#${id})`);
+    this.byUser.get(top.id)?.conn.send({ t: 'prizeWon', id, game: 'all', month: prev, egp: c.egp });
+    this.opts.push?.([top.id], ['مبروك! كسبت جايزة الشهر 🏆', `${c.egp} جنيه ليك! افتح اللعبة واكتب رقمك عشان نحولهولك`], ['You won the monthly prize! 🏆', `${c.egp} EGP is yours: open the game and enter your number to get it`]);
+    this.sendUser(top.id);
+    return { uid: top.id, month: prev, egp: c.egp };
   }
 
   /** On the first day of a month, the top of last month's ranking (with enough games) gets a title for 30 days:
@@ -943,17 +978,22 @@ export class Hub {
         const x = this.store.addXp(uid, r.xp); s.conn.send({ t: 'xp', ...x });
         return this.sendUser(uid);
       }
+      case 'prizeRace': {
+        // the month's money prize: the leaders, where the player stands, how long is left
+        return s.conn.send({ t: 'prizeRace', ...this.prizeRace(uid) });
+      }
       case 'prizeClaim': {
-        // the month's winner gives the Vodafone Cash number to pay the prize to
+        // the month's winner gives the number to pay the prize to: Vodafone Cash (010) or InstaPay (any Egyptian mobile)
         const u = this.store.get(uid); if (!u) return;
         // paid to a real wallet: only for accounts that can be got back (Google, Apple, mobile number or e-mail)
         if (!u.google_sub && !u.apple_sub && !u.fb_sub && !u.phone && !u.email) return err('sign_in_first');
-        const phone = walletNumber(String(m.phone || ''), this.prizeCfg.prefixes);
-        if (!phone) return err('bad_wallet');
-        const e = this.store.claimPrize(uid, Number(m.id), phone);
+        const method = m.method === 'instapay' ? 'instapay' : 'vf';
+        const phone = walletNumber(String(m.phone || ''), method === 'vf' ? ['010'] : this.prizeCfg.prefixes);
+        if (!phone) return err(method === 'vf' ? 'bad_wallet' : 'bad_phone');
+        const e = this.store.claimPrize(uid, Number(m.id), phone, Date.now(), method);
         if (e) return err(e);
         const p = this.store.prizeGet(Number(m.id))!;
-        console.log(`[prize] #${p.id} ${p.month} ${p.game}: ${p.egp} EGP asked for`);
+        console.log(`[prize] #${p.id} ${p.month} ${p.game}: ${p.egp} EGP asked for by ${method === 'vf' ? 'Vodafone Cash' : 'InstaPay'}`);
         this.opts.onPrize?.(p.id, p.egp);
         s.conn.send({ t: 'prizeClaimed', id: p.id });
         return this.sendUser(uid);
@@ -1166,7 +1206,7 @@ export class Hub {
   /** A player as the app sees them, with their monthly prizes and what the prizes are this month. */
   private pub(u: UserRow) {
     const c = this.prizeCfg;
-    return { ...this.store.publicUser(u), prizes: this.store.prizesOf(u.id), prize: { on: false, egp: c.egp, claimDays: c.claimDays }, adReward: ECONOMY.adReward, tutorialCoins: ECONOMY.tutorialCoins,
+    return { ...this.store.publicUser(u), prizes: this.store.prizesOf(u.id), prize: { on: c.enabled, egp: c.egp, claimDays: c.claimDays, minGames: c.minGames ?? 30, endsAt: seasonEndsAt(Date.now()), payHours: 24 }, adReward: ECONOMY.adReward, tutorialCoins: ECONOMY.tutorialCoins,
       // what the dashboard switched on: the tournament section and the season pass
       features: { tourney: TOURNEY.enabled !== false, season: SEASON_PASS.enabled },
       event: this.eventFor(u.id) };
@@ -1531,6 +1571,8 @@ export class Hub {
     const vsPeople = t.seats.filter(s => s && !s.bot).length >= 2 || !t.isPrivate;
     const humans = t.seats.filter(s => s && !s.bot).map(s => s!.uid);
     const xpFor = (uid: string, won: boolean) => {
+      // the month's money prize counts matchmade games only (never a room with friends)
+      if (!t.isPrivate && res.team >= 0) this.store.addPrizeRace(uid, won, seasonOf(Date.now()));
       const r = this.store.addXp(uid, won ? XP.win : XP.loss);
       this.byUser.get(uid)?.conn.send({ t: 'xp', ...r });
       // missions: a friend at the table, a big stake
@@ -1710,7 +1752,7 @@ export class Hub {
 const WEEKLY_ON = false;
 
 /** The monthly prizes when the dashboard hasn't changed anything (see server/settings.ts). */
-export const PRIZES: GameSettings['prizes'] = { enabled: false, egp: 500, claimDays: 30, prefixes: ['010'] };
+export const PRIZES: GameSettings['prizes'] = { enabled: false, egp: 3000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 };
 
 /** A Vodafone Cash number in any common form (Arabic digits, +20…) as 010xxxxxxxx, or null if it isn't one. */
 export function walletNumber(raw: string, prefixes: string[] = ['010']): string | null {

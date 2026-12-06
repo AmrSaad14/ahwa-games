@@ -193,8 +193,13 @@ export class Store {
         UNIQUE (month, game));
       CREATE INDEX IF NOT EXISTS prizes_user ON prizes(user_id, id DESC);
       CREATE INDEX IF NOT EXISTS prizes_status ON prizes(status, id);
+      CREATE TABLE IF NOT EXISTS prize_race (month TEXT NOT NULL, user_id TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0,
+        games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (month, user_id));
+      CREATE INDEX IF NOT EXISTS prize_race_rank ON prize_race(month, points DESC);
       CREATE TABLE IF NOT EXISTS support (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, name TEXT, contact TEXT, text TEXT NOT NULL,
         app TEXT, ts INTEGER NOT NULL, mailed INTEGER NOT NULL DEFAULT 0)`);
+    // how a monthly prize is paid (Vodafone Cash or InstaPay), added later
+    if (!(this.db.prepare("SELECT name FROM pragma_table_info('prizes') WHERE name = 'method'").get())) this.db.exec("ALTER TABLE prizes ADD COLUMN method TEXT");
     this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users(phone) WHERE phone IS NOT NULL; CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub) WHERE google_sub IS NOT NULL');
     // coins moved to stakes from 5K to 1M: older balances are scaled up once
     if (!this.db.prepare("SELECT v FROM meta WHERE k = 'coins_v2'").get()) {
@@ -1063,7 +1068,31 @@ export class Store {
   metaLike(prefix: string) { return this.db.prepare("SELECT k, v FROM meta WHERE k LIKE ? || '%' ORDER BY k DESC").all(prefix) as { k: string; v: string }[]; }
   metaSet(k: string, v: string) { this.db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, v); }
 
-  /* ---------- monthly prizes: the best player of each game wins money on Vodafone Cash, paid by hand ---------- */
+  /* ---------- the monthly money prize: the first of the month's prize race wins EGP, paid by hand ---------- */
+
+  /** A finished matchmade online game counts in the month's prize race: 3 points a win, 1 for playing. Rooms with
+   *  friends never count (no playing against yourself or a friend for the prize), and nothing bought changes it. */
+  addPrizeRace(uid: string, won: boolean, month: string, now = Date.now()) {
+    this.db.prepare(`INSERT INTO prize_race (month, user_id, points, games, wins, ts) VALUES (?, ?, ?, 1, ?, ?)
+      ON CONFLICT(month, user_id) DO UPDATE SET points = points + excluded.points, games = games + 1, wins = wins + excluded.wins, ts = excluded.ts`)
+      .run(month, uid, won ? 3 : 1, won ? 1 : 0, now);
+  }
+  /** The month's prize race: players with at least `minGames` games, best first (ties: more wins, then who got there first). */
+  prizeRace(month: string, minGames = 0, limit = 10) {
+    return this.db.prepare(`SELECT r.user_id AS id, u.pid, u.name, u.ch, u.photo, r.points, r.games, r.wins FROM prize_race r JOIN users u ON u.id = r.user_id
+      WHERE r.month = ? AND r.games >= ? AND u.banned = 0 ORDER BY r.points DESC, r.wins DESC, r.ts ASC LIMIT ?`)
+      .all(month, minGames, limit) as { id: string; pid: string; name: string; ch: number; photo: string | null; points: number; games: number; wins: number }[];
+  }
+  /** A player's place in the month's prize race (rank among those with enough games; 0 while short of them). */
+  prizeRaceOf(uid: string, month: string, minGames = 0): { rank: number; points: number; games: number; wins: number } {
+    const r = this.db.prepare('SELECT points, games, wins, ts FROM prize_race WHERE month = ? AND user_id = ?').get(month, uid) as { points: number; games: number; wins: number; ts: number } | undefined;
+    if (!r) return { rank: 0, points: 0, games: 0, wins: 0 };
+    if (r.games < minGames) return { rank: 0, points: r.points, games: r.games, wins: r.wins };
+    const above = this.db.prepare(`SELECT COUNT(*) AS c FROM prize_race p JOIN users u ON u.id = p.user_id WHERE p.month = ? AND p.games >= ? AND u.banned = 0
+      AND (p.points > ? OR (p.points = ? AND (p.wins > ? OR (p.wins = ? AND p.ts < ?))))`).get(month, minGames, r.points, r.points, r.wins, r.wins, r.ts) as { c: number };
+    return { rank: Number(above.c) + 1, points: r.points, games: r.games, wins: r.wins };
+  }
+
 
   /** The prize for a game's month (once): waiting for the winner's Vodafone Cash number. */
   createPrize(uid: string, month: string, game: string, egp: number, now = Date.now()): number | null {
@@ -1075,11 +1104,11 @@ export class Store {
     return (this.db.prepare('SELECT * FROM prizes WHERE user_id = ? ORDER BY id DESC LIMIT ?').all(uid, limit) as PrizeDb[]).map(toPrize);
   }
   /** The winner gives the number to pay to. Returns an error code, or null. */
-  claimPrize(uid: string, id: number, phone: string, now = Date.now()): string | null {
+  claimPrize(uid: string, id: number, phone: string, now = Date.now(), method: 'vf' | 'instapay' = 'vf'): string | null {
     const p = this.db.prepare('SELECT * FROM prizes WHERE id = ?').get(id) as PrizeDb | undefined;
     if (!p || p.user_id !== uid) return 'prize_gone';
     if (p.status !== 'unclaimed') return p.status === 'pending' ? 'prize_waiting' : 'prize_gone';
-    this.db.prepare("UPDATE prizes SET status = 'pending', phone = ?, claim_ts = ?, note = NULL WHERE id = ?").run(phone, now, id);
+    this.db.prepare("UPDATE prizes SET status = 'pending', phone = ?, method = ?, claim_ts = ?, note = NULL WHERE id = ?").run(phone, method, now, id);
     return null;
   }
   prizesAll(status: string | null, limit = 300): (PrizeDb & { name: string; pid: string })[] {
@@ -1463,5 +1492,5 @@ export const REFER_DAYS = 7, REFER_MAX = 20;
 /** The coins for an invited friend's first game (to both): the dashboard sets it (ECONOMY.referralBonus). */
 export const referBonus = () => ECONOMY.referralBonus;
 
-export interface PrizeDb { id: number; user_id: string; month: string; game: string; egp: number; status: PrizeRow['status']; phone: string | null; ts: number; claim_ts: number | null; done_ts: number | null; note: string | null }
-const toPrize = (p: PrizeDb): PrizeRow => ({ id: p.id, month: p.month, game: p.game, egp: p.egp, status: p.status, phone: p.phone, ts: p.ts, doneTs: p.done_ts, note: p.note });
+export interface PrizeDb { id: number; user_id: string; month: string; game: string; egp: number; status: PrizeRow['status']; phone: string | null; method?: string | null; ts: number; claim_ts: number | null; done_ts: number | null; note: string | null }
+const toPrize = (p: PrizeDb): PrizeRow => ({ id: p.id, month: p.month, game: p.game, egp: p.egp, status: p.status, phone: p.phone, method: p.method === 'instapay' ? 'instapay' : 'vf', ts: p.ts, doneTs: p.done_ts, note: p.note });

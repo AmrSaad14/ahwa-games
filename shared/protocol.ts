@@ -289,7 +289,8 @@ export type C2S =
   /** The phone's Firebase Cloud Messaging token, for the daily reminders. */
   | { t: 'pushToken'; token: string; lang?: string; platform?: string }
   /** Cash out: every 1,000,000 coins pays 10 EGP to a Vodafone Cash number, paid by hand within one working day. */
-  | { t: 'prizeClaim'; id: number; phone: string }
+  | { t: 'prizeClaim'; id: number; phone: string; method?: 'vf' | 'instapay' }
+  | { t: 'prizeRace' }
   | { t: 'tutorialDone' }
   | { t: 'prayerPush'; on: boolean }
   | { t: 'wheelSpin' }
@@ -355,6 +356,7 @@ export type S2C =
   | { t: 'notice'; text: string }
   | { t: 'mustUpdate'; min: number }
   | { t: 'prizeClaimed'; id: number }
+  | { t: 'prizeRace'; month: string; endsAt: number; egp: number; minGames: number; on: boolean; rows: { rank: number; pid: string; name: string; ch: number; photo: string | null; points: number; games: number; wins: number; me: boolean }[]; me: { rank: number; points: number; games: number; wins: number }; winner: { name: string; month: string } | null }
   | { t: 'chestOpened'; step: number; coins: number; xp: number }
   | { t: 'comeback'; coins: number; days: number }
   | { t: 'tutorialReward'; coins: number }
@@ -376,4 +378,4 @@ export type S2C =
   | { t: 'pong'; c: number; now: number };
 
 /** A monthly prize: unclaimed (the winner hasn't given a Vodafone Cash number), pending (to pay), paid, rejected, expired. */
-export interface PrizeRow { id: number; month: string; game: string; egp: number; status: 'unclaimed' | 'pending' | 'paid' | 'rejected' | 'expired'; phone: string | null; ts: number; doneTs: number | null; note: string | null }
+export interface PrizeRow { id: number; month: string; game: string; egp: number; status: 'unclaimed' | 'pending' | 'paid' | 'rejected' | 'expired'; phone: string | null; method?: 'vf' | 'instapay'; ts: number; doneTs: number | null; note: string | null }

@@ -13,13 +13,13 @@ button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;bac
 function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · Board Battles</title><style>${STYLE}</style></head><body><main>
-<nav><a href="privacy">Privacy</a><a href="terms">Terms</a><a href="delete-account">Delete account</a></nav>${body}</main></body></html>`;
+<nav><a href="privacy">Privacy</a><a href="terms">Terms</a><a href="prize-rules">Monthly prize</a><a href="delete-account">Delete account</a></nav>${body}</main></body></html>`;
 }
 
 const UPDATED = '19 November 2026';
 
 /** The monthly prizes right now (the dashboard's settings). */
-export interface PrizeTerms { enabled: boolean; egp: number; claimDays?: number }
+export interface PrizeTerms { enabled: boolean; egp: number; claimDays?: number; minGames?: number }
 const fmt = (n: number) => n.toLocaleString('en');
 
 export function privacyPage(c?: PrizeTerms): string {
@@ -33,7 +33,7 @@ export function privacyPage(c?: PrizeTerms): string {
 <li><b>Messages to support</b> and reports you send about other players, with your player id.</li>
 <li><b>Notifications:</b> your device's push token, if you allow reminders.</li>
 <li><b>Your governorate:</b> if you allow it, your phone's rough location (city-sized) is used once to find your governorate for its ranking; we keep the governorate, not the location.</li>
-${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash number you give us, the amount and the date, to pay you and keep a record.</li>' : ''}</ul>
+${c?.enabled ? '<li><b>Monthly prize:</b> if you win it, the Vodafone Cash or InstaPay number you give us, the amount and the date, to pay you and keep a record.</li>' : ''}</ul>
 <h2>What we don't keep</h2><ul><li>Voice chat goes directly between the players' phones (or through our relay when a direct route is blocked); it is never recorded.</li>
 <li>Table chat is quick phrases and emojis, not stored after the game.</li><li>We don't sell your data and don't use it for anything but running the game.</li></ul>
 <h2>Services we use</h2><ul>
@@ -47,7 +47,7 @@ ${c?.enabled ? '<li><b>Monthly prizes:</b> if you win one, the Vodafone Cash num
 <li>لو سجلت دخول: بجوجل (رقم الحساب والاسم والإيميل)، بأبل (رقم الحساب، والإيميل لو شاركته)، بفيسبوك (رقم حسابك في اللعبة واسمك الأول وصورة البروفايل اللي بتبقى صورتك في اللعبة، من غير إيميل ولا أصحاب ولا منشورات، وعمرنا ما بننشر حاجة)، بـ Play Games (رقم اللاعب واسمه)، أو برقم الموبايل.</li>
 <li>المشتريات من Google Play ورقم الطلب، عشان تتحسب مرة واحدة. عمرنا ما بنشوف بيانات الكارت.</li>
 <li>صورتك لو حطيت واحدة: الصورة اللي بتختارها من موبايلك. اللعبة بتصغرها وتحفظها من جديد، فمفيش أي حاجة تانية من الملف بتتبعت (زي مكان أو وقت التصوير). اللاعيبة بيشوفوها على كارتك وعلى الترابيزة وفي الترتيب. تقدر تشيلها في أي وقت، وبتتمسح مع حسابك، والصور اللي بيتبلغ عنها بتتشال. اللعبة مش بتشوف باقي صور موبايلك.</li>
-<li>رسايل الدعم والبلاغات، وتوكن الإشعارات لو سمحت بيها.</li>${c?.enabled ? '<li>لو كسبت جايزة الشهر: رقم فودافون كاش اللي بتكتبه، عشان نحولك ونحتفظ بسجل.</li>' : ''}</ul>
+<li>رسايل الدعم والبلاغات، وتوكن الإشعارات لو سمحت بيها.</li>${c?.enabled ? '<li>لو كسبت جايزة الشهر: رقم فودافون كاش أو إنستاباي اللي بتكتبه، عشان نحولك ونحتفظ بسجل.</li>' : ''}</ul>
 <h2>مش بنحتفظ بـ</h2><ul><li>الكلام الصوتي مش بيتسجل. شات الترابيزة مش بيتخزن. مش بنبيع بياناتك.</li></ul>
 <h2>خدمات بنستخدمها</h2><ul><li>Google Play، Unity Ads للإعلانات (ممكن تبقى مخصصة: Unity بتستخدم معرّف الإعلانات بتاع موبايلك ومعلومات الجهاز والمكان التقريبي من الـ IP عشان تختار الإعلانات؛ تقدر تمسح المعرّف أو توقف الإعلانات المخصصة من إعدادات جوجل في موبايلك ← الإعلانات)، Firebase للإشعارات، أحداث تطبيقات Meta عشان نقيس إعلاناتنا على فيسبوك وإنستجرام (تثبيت اللعبة وفتحها، والشراء من Google Play، وإنجازات زي خلصت الشرح أو مستوى جديد، مع نوع الموبايل ونظامه، من غير اسمك أو إيميلك أو رسايلك أو معرّف الإعلانات)، وتسجيل الدخول بجوجل أو Play Games أو فيسبوك أو أبل أو الموبايل لو اخترته.</li>
 <li>لو سمحت: موقعك التقريبي مرة واحدة عشان نعرف محافظتك (بنحتفظ بالمحافظة بس).</li></ul>
@@ -60,7 +60,7 @@ export function termsPage(c?: PrizeTerms): string {
 <h1>Terms of use</h1><div class="sub">Board Battles, by Qimma Labs · last updated ${UPDATED}</div>
 <ul><li>Board Battles is a game for fun. Coins can't be sold or traded between players.</li>
 <li><b>Coins have no money value</b>: they can't be bought, sold or cashed out.</li>
-${c?.enabled ? `<li><b>Monthly prizes:</b> each month, the player with the most points in each game's monthly leaderboard (3 points a win, 1 a game, online games against people or matchmade tables, with a minimum number of games) wins ${fmt(c.egp)} EGP by Vodafone Cash. Winners must be 18 or over, live in Egypt, be signed in (Google, Apple or mobile number) and give their Vodafone Cash number in the game within ${c.claimDays ?? 30} days. Winners are checked by hand before paying; cheating, several accounts or playing against yourself make a prize void. Playing is free: nothing needs to be bought to win. The amount and the rules can change. Google and Apple are not sponsors of the prizes and are not involved in them in any way.</li>` : ''}
+${c?.enabled ? `<li><b>Monthly prize:</b> each month the first player of the month's prize race wins ${fmt(c.egp)} EGP, paid by Vodafone Cash or InstaPay within 24 hours of giving the number in the game. Free to enter; nothing bought counts. The full official rules are on the <a href="prize-rules">monthly prize page</a>. Google and Apple are not sponsors of the prize and are not involved in it in any way.</li>` : ''}
 <li>Coins can't be bought. Purchases (the season pass, which unlocks skins, and the no-ads plan, a monthly subscription you can cancel any time in Google Play) are digital items for the game, sold through Google Play under its refund rules.</li>
 <li>Be decent: no cheating, no abuse in names, pictures or chat, no harassment. Your picture must be one you're allowed to use, with nothing offensive, sexual, violent or someone else's private details. Players others report are muted automatically, and we may close accounts that break these rules.</li>
 <li>One account per player. Don't use bots or modified apps.</li>
@@ -69,11 +69,52 @@ ${c?.enabled ? `<li><b>Monthly prizes:</b> each month, the player with the most 
 <div class="ar"><h1>شروط الاستخدام</h1><ul>
 <li>بورد باتلز لعبة للتسلية. الكوينز مش بتتباع ولا بتتبادل بين اللاعيبة.</li>
 <li><b>الكوينز ملهاش قيمة فلوس</b>: مش بتتشترى ولا بتتباع ولا بتتسحب.</li>
-${c?.enabled ? `<li><b>جوايز الشهر:</b> كل شهر، الأول في ترتيب الشهر لكل لعبة (٣ نقط للمكسب ونقطة للعب، ماتشات أونلاين، وبحد أدنى من الماتشات) بيكسب ${fmt(c.egp)} جنيه على فودافون كاش. لازم يكون عندك ١٨ سنة، ساكن في مصر، حسابك متسجل، وتكتب رقم فودافون كاش في اللعبة خلال ${c.claimDays ?? 30} يوم. بنراجع الكسبانين قبل الدفع، والغش أو أكتر من حساب بيلغي الجايزة. اللعب ببلاش ومش محتاج تشتري حاجة عشان تكسب.</li>` : ''}
+${c?.enabled ? `<li><b>جايزة الشهر:</b> كل شهر الأول في سباق جايزة الشهر بيكسب ${fmt(c.egp)} جنيه على فودافون كاش أو إنستاباي، بتتحول خلال ٢٤ ساعة من كتابة الرقم في اللعبة. الاشتراك ببلاش ومفيش حاجة بتتشترى بتفرق. القواعد الكاملة في <a href="prize-rules">صفحة جايزة الشهر</a>. جوجل وأبل مش راعيين للجايزة ومالهمش أي علاقة بيها.</li>` : ''}
 <li>الكوينز مش بتتباع. المشتريات (الموسم المميز بيفتح سكينز، واشتراك "بدون إعلانات" الشهري اللي تقدر تلغيه في أي وقت من Google Play) حاجات رقمية جوه اللعبة، بتتباع من خلال Google Play وبقواعد الاسترجاع بتاعته.</li>
 <li>خليك محترم: ممنوع الغش والشتيمة والمضايقة، والصورة لازم تكون من حقك ومفيهاش حاجة مسيئة أو خادشة أو عنيفة أو بيانات حد تاني. اللي بيتبلغ عنه بيتكتم، وممكن نقفل الحساب اللي بيكسر القواعد.</li>
 <li>حساب واحد لكل لاعب، وممنوع البوتات والنسخ المعدلة. لازم يكون عندك ١٦ سنة أو أكتر.</li></ul></div>`);
 }
+
+/** The monthly money prize's official rules (Arabic and English), linked from the game and the terms. */
+export function prizeRulesPage(c?: PrizeTerms): string {
+  const egp = fmt(c?.egp ?? 3000), days = c?.claimDays ?? 30, min = c?.minGames ?? 30;
+  return page('Monthly prize rules', `
+<h1>Monthly prize: official rules</h1><div class="sub">Board Battles, by Qimma Labs · last updated ${UPDATED_PRIZE}${c?.enabled ? '' : ' · <b>the prize is paused right now</b>'}</div>
+<h2>The prize</h2><ul><li>Every calendar month (Cairo time), <b>one player</b> wins <b>${egp} EGP</b>: the first of that month's prize race.</li>
+<li>Paid by <b>Vodafone Cash</b> or <b>InstaPay</b> to the mobile number the winner gives in the game, <b>within 24 hours</b> of giving it.</li></ul>
+<h2>Free to enter: nothing bought counts</h2><ul><li>Everyone who plays online is in the race automatically. There is no entry fee.</li>
+<li>Points come only from playing: <b>3 points for a win, 1 point for a finished game</b>, in online matchmade games (Play now, and tournaments).</li>
+<li>Coins, coin doublers, the season pass, VIP, skins and every other purchase add no points and give no advantage in the race.</li>
+<li>Games in private rooms with friends don't count, and neither do practice games against the computer.</li></ul>
+<h2>Who wins</h2><ul><li>The player with the most points at the end of the month, among players with at least <b>${min} games</b> that month.</li>
+<li>Ties: more wins first, then whoever reached that score first.</li>
+<li>The race and your place in it are in the game (Rankings → Monthly prize).</li></ul>
+<h2>Who can win</h2><ul><li>Players 18 or over who live in Egypt and have an Egyptian mobile number for Vodafone Cash or InstaPay. A player under 18 can win only if a parent or guardian receives the prize.</li>
+<li>One account per person, signed in (Google, Apple, Facebook or mobile number).</li></ul>
+<h2>Getting the prize</h2><ul><li>The winner gets a notification on the 1st of the next month and enters the number in the game (Rankings → Monthly prize) within ${days} days; after that the prize expires.</li>
+<li>We check the winner's games, then pay within 24 hours of the number being given. If we can't pay that number, we ask for it again in the game.</li></ul>
+<h2>Fair play</h2><ul><li>Cheating, more than one account, playing against yourself, arranging results with other players or using automation makes the prize void, and the account may be closed. A voided prize goes to the next eligible player.</li></ul>
+<h2>Other</h2><ul><li>The organizer is Qimma Labs, the maker of Board Battles. We may change or end the prize for future months; changes are shown in the game first.</li>
+<li><b>Google and Apple are not sponsors of this prize and are not involved in it in any way.</b></li>
+<li>Questions: in the game, Settings → Contact support.</li></ul>
+<div class="ar"><h1>جايزة الشهر: القواعد الرسمية</h1>
+<h2>الجايزة</h2><ul><li>كل شهر (بتوقيت القاهرة) <b>لاعب واحد</b> بيكسب <b>${egp} جنيه</b>: الأول في سباق جايزة الشهر.</li>
+<li>بتتحول على <b>فودافون كاش</b> أو <b>إنستاباي</b> على الرقم اللي بيكتبه الفايز في اللعبة، <b>خلال ٢٤ ساعة</b> من كتابته.</li></ul>
+<h2>الاشتراك ببلاش ومفيش حاجة بتتشترى بتفرق</h2><ul><li>أي حد بيلعب أونلاين داخل السباق لوحده. مفيش رسوم.</li>
+<li>النقط من اللعب بس: <b>٣ نقط للمكسب ونقطة لكل دور بيخلص</b>، في الماتشات الأونلاين (العب دلوقتي والبطولات).</li>
+<li>الكوينز ومضاعف الكوينز والموسم المميز وVIP والسكينز وأي مشتريات تانية مش بتزود نقط ومش بتديك أي ميزة في السباق.</li>
+<li>الأوض الخاصة مع صحابك واللعب ضد الكمبيوتر مش بيتحسبوا.</li></ul>
+<h2>مين بيكسب</h2><ul><li>صاحب أكتر نقط في آخر الشهر، من اللي لعبوا <b>${min} دور</b> على الأقل في الشهر.</li>
+<li>لو في تعادل: الأكتر مكسب، وبعدين اللي وصل للنقط دي الأول.</li><li>السباق ومكانك فيه موجودين في اللعبة (الترتيب ← جايزة الشهر).</li></ul>
+<h2>مين يقدر يكسب</h2><ul><li>اللي عنده ١٨ سنة أو أكتر وساكن في مصر ومعاه رقم موبايل مصري لفودافون كاش أو إنستاباي. اللي أقل من ١٨ يكسب بس لو ولي أمره هو اللي يستلم.</li>
+<li>حساب واحد لكل شخص، ومسجّل دخول (جوجل أو أبل أو فيسبوك أو رقم الموبايل).</li></ul>
+<h2>استلام الجايزة</h2><ul><li>الفايز بيجيله إشعار يوم ١ في الشهر اللي بعده، ويكتب رقمه في اللعبة (الترتيب ← جايزة الشهر) خلال ${days} يوم، وبعدها الجايزة بتنتهي.</li>
+<li>بنراجع أدوار الفايز وبنحوّل خلال ٢٤ ساعة من كتابة الرقم. لو الرقم ما ينفعش، بنطلب رقم تاني في اللعبة.</li></ul>
+<h2>اللعب النضيف</h2><ul><li>الغش، أو أكتر من حساب، أو اللعب ضد نفسك، أو الاتفاق على النتايج مع لاعيبة تانيين، أو أي برامج بتلعب لوحدها: الجايزة بتتلغي وممكن الحساب يتقفل، والجايزة بتروح للي بعده.</li></ul>
+<h2>حاجات تانية</h2><ul><li>المنظّم هو Qimma Labs، صانع بورد باتلز. ممكن نغيّر الجايزة أو نوقفها في الشهور الجاية، وأي تغيير بيظهر في اللعبة الأول.</li>
+<li><b>جوجل وأبل مش راعيين للجايزة ومالهمش أي علاقة بيها.</b></li><li>أسئلة: من اللعبة، الإعدادات ← كلّم الدعم.</li></ul></div>`);
+}
+const UPDATED_PRIZE = '6 December 2026';
 
 export function deletePage(_?: PrizeTerms): string {
   return page('Delete your account', `

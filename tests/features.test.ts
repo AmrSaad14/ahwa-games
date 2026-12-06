@@ -209,6 +209,9 @@ test('rematch in a room with friends: the next match starts in the same room, wi
   a.autoplay = b.autoplay = true;
   a.send({ t: 'start' });
   await a.until(() => a.view?.phase === 'mend', 60_000);
+  // a room with friends never counts for the monthly money prize
+  const { seasonOf } = await import('../shared/season');
+  assert.equal(app.store.prizeRaceOf(a.uid, seasonOf(Date.now())).games, 0);
   b.send({ t: 'rematch' });
   await a.until(() => a.last('rematch')?.seats.length === 1);
   a.send({ t: 'rematch' });
