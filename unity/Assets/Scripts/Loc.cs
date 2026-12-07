@@ -347,6 +347,7 @@ public static class Loc
         ["المكافآت"] = "Rewards",
         ["تسجيل الدخول بأبل ما تمش"] = "Signing in with Apple didn't work",
         ["رجّع مشترياتي"] = "Restore purchases",
+        ["شوف السباق"] = "See the race",
         ["بندوّر على مشترياتك…"] = "Looking for your purchases…",
         ["شهر كامل من غير إعلانات بـ ١٩٩ جنيه بس. بيتجدد كل شهر وتقدر تلغيه في أي وقت من إعدادات الآيفون"] = "A whole month without ads for just 199 EGP. Renews monthly; cancel any time in your iPhone's Settings",
         ["مفيش إعلانات بين الأدوار لمدة شهر، وبيتجدد كل شهر. تقدر تلغيه في أي وقت من إعدادات الآيفون"] = "No ads between games for a month, renewed monthly. Cancel any time in your iPhone's Settings",

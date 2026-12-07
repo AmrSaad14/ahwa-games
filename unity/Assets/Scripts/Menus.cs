@@ -86,6 +86,8 @@ public partial class Menus : MonoBehaviour
         eventIcon.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(24, 24), new Vector2(Loc.En ? 10 : -10, 0));
         eventText = evb.GetComponentInChildren<Text>(); eventText.rectTransform.offsetMin = new Vector2(30, 0); eventText.rectTransform.offsetMax = new Vector2(-30, 0);
         eventChip.gameObject.SetActive(false);
+        // the monthly money prize: a red banner with a gold edge, under the top row (Menus.Prize.cs)
+        BuildPrizeBanner(extras);
 
         // along the top, left of your name and coins: watch an ad, sign in, language
         var ad = Tile(extras, "video", "+2K", new Color32(0x2f, 0x6b, 0x3a, 0xf0), Color.white, WatchAd, out adText);
@@ -150,6 +152,7 @@ public partial class Menus : MonoBehaviour
     {
         simple = on;
         if (extras != null) extras.gameObject.SetActive(!on);
+        UpdatePrizeBanner();
         foreach (var b in meButtons) if (b != null) b.gameObject.SetActive(!on);
     }
 
@@ -324,6 +327,7 @@ public partial class Menus : MonoBehaviour
         }
         var pz = u.Obj("prize");
         if (pz != null) { prizeOn = pz.Bool("on"); prizeEgp = (int)pz.Num("egp", prizeEgp); }
+        UpdatePrizeBanner(); AskRace();
         // a prize to claim (or one on its way): the red chip on the home screen
         int waiting = 0, coming = 0;
         foreach (var o in u.Arr("prizes") ?? new List<object>()) if (o is Dictionary<string, object> p) { if (p.Str("status") == "unclaimed") waiting++; else if (p.Str("status") == "pending") coming++; }
@@ -358,6 +362,8 @@ public partial class Menus : MonoBehaviour
             int done = PlayerPrefs.GetInt("matchesDone", 0), shown = PlayerPrefs.GetInt("starterShown", 0);
             if (done >= 3 && shown == 0 || done >= 10 && shown == 1) { PlayerPrefs.SetInt("starterShown", shown + 1); ShowStarterPromo(); return; }
         }
+        // once a day when the game opens: the monthly prize (then the daily rewards when it closes)
+        if (MaybeShowPrizePromo()) return;
         // each time the game opens, the daily rewards first (collect today's, or see when tomorrow's comes),
         // then the season pass card when it's closed
         if (app.SignedIn && !dailyShown && app.view == null && !IsOpen && !App.Recording) { dailyShown = true; OpenDaily(); return; }
@@ -444,16 +450,20 @@ public partial class Menus : MonoBehaviour
                 app.Toast(Loc.T("وصلتنا رسالتك، شكراً! هنرد عليك قريب"));
                 Sfx.Chime();
                 break;
+            case "prizeRace":
+                OnRace(m);
+                break;
             case "prizeClaimed":
-                app.Toast(Loc.T("وصلنا رقمك! هنحولك الجايزة خلال ٧ أيام شغل"), 6f);
+                app.Toast(L("وصلنا رقمك! الجايزة هتوصلك خلال ٢٤ ساعة", "We got your number! The prize will reach you within 24 hours"), 6f);
                 Sfx.Coins(); Sfx.Buzz();
                 break;
             case "prizeWon":
                 // you were the best of a game last month: the money, and where to put your number
                 {
                     var tt = Titles.List.Find(x => x.monthly == m.Str("game"));
-                    string head = Loc.T("كسبت") + " " + (int)m.Num("egp") + " " + Loc.T("جنيه") + "!";
-                    if (app.view == null) ShowCard(head, (tt != null ? tt.Name + ". " : "") + Loc.T("دوس على «جايزتك» واكتب رقم فودافون كاش"), tt?.id, true, head + " " + (tt != null ? tt.Name : ""));
+                    string head = Loc.T("كسبت") + " " + Money((int)m.Num("egp")) + " " + Loc.T("جنيه") + "!";
+                    string how = L("انت الأول في سباق الشهر! دوس على «جايزتك» واكتب رقم فودافون كاش أو إنستاباي، والفلوس توصلك خلال ٢٤ ساعة", "You finished first in the monthly race! Tap \"Your prize\" and enter a Vodafone Cash or InstaPay number: the money arrives within 24 hours");
+                    if (app.view == null) ShowCard(head, (tt != null ? tt.Name + ". " : "") + how, tt?.id, true, head + " " + (tt != null ? tt.Name : L("جايزة الشهر في بورد باتلز", "the monthly prize in Board Battles")));
                     else app.Toast(head + " ★", 6f);
                     Sfx.Coins();
                 }
@@ -504,6 +514,7 @@ public partial class Menus : MonoBehaviour
             case "ticket_expired": app.Toast(Loc.T("انتهت مهلة تسجيل الدخول، جرّب تاني")); return true;
             case "sign_in_first": app.Toast(Loc.T("سجّل دخول الأول عشان تقدر تسحب")); return true;
             case "bad_wallet": app.Toast(Loc.T("اكتب رقم فودافون صحيح يبدأ بـ 010")); return true;
+            case "bad_phone": app.Toast(L("اكتب رقم موبايل مصري صحيح (010، 011، 012 أو 015)", "Enter a valid Egyptian mobile number (010, 011, 012 or 015)")); return true;
             case "prize_gone": app.Toast(Loc.T("الجايزة دي مش متاحة")); return true;
             case "prize_waiting": app.Toast(Loc.T("رقمك وصلنا، الجايزة في الطريق")); return true;
             case "bad_amount": app.Toast(Loc.T("المبلغ مش مظبوط")); return true;
@@ -579,9 +590,12 @@ public partial class Menus : MonoBehaviour
     {
         // the daily rewards were up when the game opened: the season pass card comes next
         bool afterDaily = refreshOpen != null && refreshOpen == refreshDaily && !seasonPromoShown;
+        // the monthly prize was up when the game opened: the daily rewards come next
+        bool afterPrize = refreshOpen != null && refreshPrizePromo != null && refreshOpen == refreshPrizePromo;
         if (open != null) Destroy(open.gameObject);
-        open = null; refreshOpen = null;
+        open = null; refreshOpen = null; raceRefresh = null;
         SkinPreview.Hide();
+        if (afterPrize && !dailyShown && user != null && app.SignedIn && app.view == null) { dailyShown = true; OpenDaily(); return; }
         if (afterDaily && user != null && app.SignedIn) StartCoroutine(SeasonAfterDaily());
     }
     public bool IsOpen => open != null;
@@ -926,6 +940,8 @@ public partial class Menus : MonoBehaviour
     void Update()
     {
         if (homeRect != null && Mathf.Abs(homeRect.rect.width - lastWidth) > 1) LayoutTop();
+        bannerTick += Time.unscaledDeltaTime;
+        if (bannerTick > 1f) { bannerTick = 0; UpdatePrizeBanner(); }
         UpdateRewards();
         UpdateSeasonButton();
         if (dailyCountdown == null) return;
@@ -1019,7 +1035,7 @@ public partial class Menus : MonoBehaviour
 
     public void OpenPrizes()
     {
-        Panel(Loc.T("جوايز الشهر"), out var body, new Vector2(640, 350));
+        Panel(L("جايزة الشهر", "Monthly prize"), out var body, new Vector2(660, 360));
         refreshOpen = () =>
         {
             foreach (Transform c in body) Destroy(c.gameObject);
@@ -1029,7 +1045,7 @@ public partial class Menus : MonoBehaviour
             top.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(600, 50), new Vector2(0, 0));
             At(Ui.Picture(top, "Cup", Icon("trophy")).rectTransform, 12, 30, 30).GetComponent<RawImage>().color = Ui.Gold;
             var how = Ui.Label(top, "", 13, Ui.Gold, StartAlign, Ui.Bold);
-            how.Set(prizeOn ? Loc.T("كل شهر، الأول في الترتيب الشهري بيكسب") + " " + prizeEgp + " " + Loc.T("جنيه على فودافون كاش + لقب لاعب الشهر") : Loc.T("جوايز الشهر متوقفة دلوقتي"));
+            how.Set(prizeOn ? L("كل شهر، الأول في سباق الشهر بيكسب " + Money(prizeEgp) + " جنيه على فودافون كاش أو إنستاباي، بتوصل خلال ٢٤ ساعة من كتابة الرقم", "Every month the first of the monthly race wins " + Money(prizeEgp) + " EGP by Vodafone Cash or InstaPay, within 24 hours of entering the number") : L("جايزة الشهر متوقفة دلوقتي", "The monthly prize is paused right now"));
             how.horizontalOverflow = HorizontalWrapMode.Wrap; how.resizeTextForBestFit = true; how.resizeTextMinSize = 9; how.resizeTextMaxSize = 13;
             At(how.rectTransform, 50, 540, 44);
 
@@ -1037,19 +1053,25 @@ public partial class Menus : MonoBehaviour
             var rows = Scroll(listArea, 6);
             var mine = user?.Arr("prizes") ?? new List<object>();
             if (mine.Count == 0)
-                Ui.Label(Row(rows, 60), "لسه مكسبتش جايزة. العب أونلاين واطلع الأول في ترتيب الشهر!", 14, Ui.GoldLight).rectTransform.Fill();
+            {
+                var none = Row(rows, 60);
+                var nl = Ui.Label(none, "", 14, Ui.GoldLight); nl.Set(L("لسه مكسبتش جايزة. العب أونلاين واطلع الأول في سباق الشهر!", "No prize yet. Play online and finish first in the monthly race!")); nl.rectTransform.Fill(6);
+                var rb = Ui.Button(Row(rows, 44, new Color(0, 0, 0, 0)), "", Ui.Gold, Ui.Ink, 15, () => { Sfx.Tap(); OpenPrizeRace(); });
+                ((RectTransform)rb.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(200, 40), Vector2.zero);
+                rb.GetComponentInChildren<Text>().Set(L("شوف السباق", "See the race"));
+            }
             foreach (var o in mine)
             {
                 if (!(o is Dictionary<string, object> p)) continue;
                 string st = p.Str("status"), game = p.Str("game");
                 int id = (int)p.Num("id"), egp = (int)p.Num("egp");
                 bool open = st == "unclaimed";
-                var row = Row(rows, open ? 130 : 40, open ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.16f) : Card);
+                var row = Row(rows, open ? 172 : 40, open ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.16f) : Card);
                 var what = Ui.Label(row, "", 15, Color.white, StartAlign, Ui.Bold);
                 var tt = Titles.List.Find(x => x.monthly == game);
-                what.Set(egp + " " + Loc.T("جنيه") + "  ·  " + (tt != null ? tt.Name : game) + "  ·  " + p.Str("month"));
+                what.Set(Money(egp) + " " + Loc.T("جنيه") + "  ·  " + (tt != null ? tt.Name : game == "all" ? L("جايزة الشهر", "Monthly prize") : game) + "  ·  " + p.Str("month"));
                 what.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 1), new Vector2(Loc.En ? 0 : 1, 1), new Vector2(420, 36), new Vector2(Loc.En ? 12 : -12, -2));
-                string stText = st == "pending" ? Loc.T("بيتحول…") + " " + p.Str("phone") : st == "paid" ? Loc.T("اتحولت") + " ✓" : st == "rejected" ? Loc.T("اترفضت") : st == "expired" ? Loc.T("انتهى وقتها") : Loc.T("اكتب رقمك");
+                string stText = st == "pending" ? L("بيتحول خلال ٢٤ ساعة · ", "Paying within 24h · ") + p.Str("phone") : st == "paid" ? Loc.T("اتحولت") + " ✓" : st == "rejected" ? Loc.T("اترفضت") : st == "expired" ? Loc.T("انتهى وقتها") : Loc.T("اكتب رقمك");
                 var stl = Ui.Label(row, "", 13, st == "paid" ? new Color(0.5f, 0.95f, 0.5f) : st == "rejected" || st == "expired" ? new Color(1f, 0.55f, 0.5f) : Ui.Gold, Loc.En ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, Ui.Bold);
                 stl.Set(stText);
                 stl.rectTransform.Place(new Vector2(Loc.En ? 1 : 0, 1), new Vector2(Loc.En ? 1 : 0, 1), new Vector2(170, 36), new Vector2(Loc.En ? -10 : 10, -2));
@@ -1063,8 +1085,27 @@ public partial class Menus : MonoBehaviour
                     ((RectTransform)sb.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(210, 40), new Vector2(Loc.En ? 180 : -180, 8));
                     continue;
                 }
+                // how to be paid: Vodafone Cash (010) or InstaPay (any Egyptian mobile)
+                string method = PlayerPrefs.GetString("wallet.method", "vf");
                 var field = WalletField(row);
                 ((RectTransform)field.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(300, 42), new Vector2(Loc.En ? -90 : 90, 8));
+                var vfB = Ui.Button(row, "", Card, Color.white, 14, null); var ipB = Ui.Button(row, "", Card, Color.white, 14, null);
+                ((RectTransform)vfB.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 34), new Vector2(Loc.En ? -104 : 104, 86));
+                ((RectTransform)ipB.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 34), new Vector2(Loc.En ? 104 : -104, 86));
+                vfB.GetComponentInChildren<Text>().Set(L("فودافون كاش", "Vodafone Cash")); ipB.GetComponentInChildren<Text>().Set(L("إنستاباي", "InstaPay"));
+                var vfRing = Ui.Ring(vfB.transform, Ui.Gold); var ipRing = Ui.Ring(ipB.transform, Ui.Gold);
+                var hintText = field.placeholder as Text;
+                void Pick(string m)
+                {
+                    method = m;
+                    vfRing.enabled = m == "vf"; ipRing.enabled = m == "instapay";
+                    vfB.GetComponent<Image>().color = m == "vf" ? new Color(0.9f, 0.1f, 0.1f, 0.55f) : Card;
+                    ipB.GetComponent<Image>().color = m == "instapay" ? new Color(0.36f, 0.18f, 0.56f, 0.75f) : Card;
+                    if (hintText != null) hintText.Set(m == "vf" ? L("رقم فودافون كاش 010xxxxxxxx", "Vodafone Cash number 010xxxxxxxx") : L("رقم موبايلك على إنستاباي 01xxxxxxxxx", "Your InstaPay mobile 01xxxxxxxxx"));
+                }
+                vfB.onClick.AddListener(() => { Sfx.Tap(); Pick("vf"); });
+                ipB.onClick.AddListener(() => { Sfx.Tap(); Pick("instapay"); });
+                Pick(method);
                 // a phone number is personal data: only from a grown-up (Google Play's Families policy, COPPA)
                 var adult = Ui.Button(row, "☐ " + Loc.T("عندي ١٨ سنة أو أكتر، أو ولي أمري بيكتب الرقم"), new Color(1, 1, 1, 0.06f), Color.white, 11, null);
                 ((RectTransform)adult.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(580, 22), new Vector2(0, 54));
@@ -1076,14 +1117,14 @@ public partial class Menus : MonoBehaviour
                     Sfx.Tap();
                     if (!grown) { app.Toast(Loc.T("الجوايز الفلوس لازم يستلمها حد عنده ١٨ سنة أو ولي الأمر")); return; }
                     var phone = field.text.Trim();
-                    if (phone.Length < 10) { app.Toast(Loc.T("اكتب رقم فودافون صحيح يبدأ بـ 010")); return; }
-                    PlayerPrefs.SetString("wallet", phone);
-                    app.Send(new Dictionary<string, object> { ["t"] = "prizeClaim", ["id"] = (double)id, ["phone"] = phone });
+                    if (phone.Length < 10) { app.Toast(method == "vf" ? Loc.T("اكتب رقم فودافون صحيح يبدأ بـ 010") : L("اكتب رقم موبايل مصري صحيح", "Enter a valid Egyptian mobile number")); return; }
+                    PlayerPrefs.SetString("wallet", phone); PlayerPrefs.SetString("wallet.method", method);
+                    app.Send(new Dictionary<string, object> { ["t"] = "prizeClaim", ["id"] = (double)id, ["phone"] = phone, ["method"] = method });
                 });
                 ((RectTransform)go.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(150, 42), new Vector2(Loc.En ? 160 : -160, 8));
             }
             var terms = Ui.Label(body, "", 10, new Color(1, 1, 1, 0.5f), TextAnchor.MiddleCenter);
-            terms.Set(Loc.T("لازم يكون عندك ١٨ سنة وساكن في مصر. اللعب ببلاش، ومفيش حاجة بتتشترى عشان تكسب"));
+            terms.Set(L("١٨+ وساكن في مصر · الاشتراك ببلاش ومفيش مشتريات بتفرق · جوجل وأبل مش راعيين للجايزة", "18+, living in Egypt · free to enter, purchases don't count · Google and Apple are not sponsors"));
             terms.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(600, 20), new Vector2(0, 2));
         };
         refreshOpen();

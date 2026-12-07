@@ -22,7 +22,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # (ubuntu-24.04: on the 26.04 image the desktop test player freezes in the virtual screen, XSync)
+    runs-on: ubuntu-24.04
     timeout-minutes: 200
     env:
       GH_TOKEN: ${{ github.token }}
@@ -310,3 +311,10 @@ jobs:
             grep -E '^\[(facebook|ads|billing|push|shots|menus|referrer)\]' logs/player.log | head -40
             tail -15 logs/player.log
           fi
+          # a few screens as small pictures in this log (base64 JPEG between markers), to check them without
+          # downloading anything: the home screen and the monthly prize's screens
+          for f in m0-home p0-home-prize p1-prize-promo p2-prize-race p3-prize-claim; do
+            [ -f "shots/$f.png" ] || continue
+            convert "shots/$f.png" -resize 1100x -quality 72 "/tmp/$f.jpg" 2>/dev/null || continue
+            echo "=====SHOT $f"; base64 -w 0 "/tmp/$f.jpg"; echo; echo "=====END $f"
+          done

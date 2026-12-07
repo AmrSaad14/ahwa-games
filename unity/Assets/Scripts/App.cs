@@ -776,6 +776,8 @@ public class App : MonoBehaviour
     }
 
     bool launching;
+    /// The big button's game, from a menu (the monthly prize's "play now").
+    public void PlayNowFromMenus() => PlayNow();
     void PlayNow()
     {
         if (launching) return;
@@ -1349,6 +1351,12 @@ public class App : MonoBehaviour
             Send(new Dictionary<string, object> { ["t"] = "daily" }); yield return new WaitForSeconds(1.2f); Still("d2-daily-got.png");
             menus.Close();
             menus.ShowSeasonPromo(); yield return new WaitForSeconds(0.8f); Still("x17-season-promo.png");
+            // the monthly money prize: the banner, the promo, the race, claiming it (made-up players)
+            menus.Close(); menus.FakeRace(); yield return new WaitForSeconds(1.2f); Still("p0-home-prize.png");
+            menus.ShowPrizePromo(); menus.FakeRace(); yield return new WaitForSeconds(0.8f); Still("p1-prize-promo.png");
+            menus.OpenPrizeRace(); menus.FakeRace(); yield return new WaitForSeconds(0.8f); Still("p2-prize-race.png");
+            menus.FakeClaim(); yield return new WaitForSeconds(0.8f); Still("p3-prize-claim.png");
+            menus.Close();
             menus.OpenMissions(); yield return new WaitForSeconds(0.8f); Still("x1-missions.png");
             menus.OpenSeason(); yield return new WaitForSeconds(0.8f); Still("x2-season.png");
             menus.OpenFriends(); yield return new WaitForSeconds(1.2f); Still("x3-friends.png");
