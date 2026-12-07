@@ -77,7 +77,7 @@ ${c?.enabled ? `<li><b>جايزة الشهر:</b> كل شهر الأول في س
 
 /** The monthly money prize's official rules (Arabic and English), linked from the game and the terms. */
 export function prizeRulesPage(c?: PrizeTerms): string {
-  const egp = fmt(c?.egp ?? 3000), days = c?.claimDays ?? 30, min = c?.minGames ?? 30;
+  const egp = fmt(c?.egp ?? 1000), days = c?.claimDays ?? 30, min = c?.minGames ?? 30;
   return page('Monthly prize rules', `
 <h1>Monthly prize: official rules</h1><div class="sub">Board Battles, by Qimma Labs · last updated ${UPDATED_PRIZE}${c?.enabled ? '' : ' · <b>the prize is paused right now</b>'}</div>
 <h2>The prize</h2><ul><li>Every calendar month (Cairo time), <b>one player</b> wins <b>${egp} EGP</b>: the first of that month's prize race.</li>

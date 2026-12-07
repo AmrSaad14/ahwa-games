@@ -20,7 +20,7 @@ public partial class Menus : MonoBehaviour
     bool googleOn = true, appleOn, facebookOn;
     string pendingTicket;
     // the monthly prizes: what a winner gets, and the chip that shows when you won one
-    int prizeEgp = 500; bool prizeOn = true;
+    int prizeEgp = 1000; bool prizeOn = true;
     GameObject prizeChip; Text prizeChipText;
     RectTransform eventChip; RawImage eventIcon; Text eventText;
     bool seasonPromoShown;

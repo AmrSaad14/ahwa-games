@@ -341,11 +341,11 @@ public partial class Menus
             rows.Add(new Dictionary<string, object> { ["rank"] = (double)(i + 1), ["name"] = names[i], ["ch"] = (double)i, ["points"] = (double)(412 - i * 31), ["games"] = (double)(162 - i * 12), ["wins"] = (double)(83 - i * 6), ["me"] = false });
         race = new Dictionary<string, object>
         {
-            ["endsAt"] = (double)(App.LocalMs() + 24.3 * 86_400_000), ["egp"] = 3000.0, ["minGames"] = 30.0, ["on"] = true, ["rows"] = rows,
+            ["endsAt"] = (double)(App.LocalMs() + 24.3 * 86_400_000), ["egp"] = 1000.0, ["minGames"] = 30.0, ["on"] = true, ["rows"] = rows,
             ["me"] = new Dictionary<string, object> { ["rank"] = 17.0, ["points"] = 139.0, ["games"] = 52.0, ["wins"] = 29.0 },
             ["winner"] = new Dictionary<string, object> { ["name"] = "أبو يوسف", ["month"] = "2026-11" },
         };
-        prizeOn = true; prizeEgp = 3000;
+        prizeOn = true; prizeEgp = 1000;
         UpdatePrizeBanner();
         raceRefresh?.Invoke();
     }
@@ -355,7 +355,7 @@ public partial class Menus
     {
         if (user == null) return;
         var keep = new Dictionary<string, object>(user);
-        user["prizes"] = new List<object> { new Dictionary<string, object> { ["id"] = 1.0, ["month"] = "2026-11", ["game"] = "all", ["egp"] = 3000.0, ["status"] = "unclaimed" } };
+        user["prizes"] = new List<object> { new Dictionary<string, object> { ["id"] = 1.0, ["month"] = "2026-11", ["game"] = "all", ["egp"] = 1000.0, ["status"] = "unclaimed" } };
         user["google"] = "shot";
         OpenPrizes();
         user = keep;

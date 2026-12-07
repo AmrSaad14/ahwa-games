@@ -168,7 +168,7 @@ test('titles: the designs, giving one, wearing it, and player of the month', asy
   assert.equal((await adm('POST', '/prizes/' + pz.id, { action: 'paid' })).status, 409, 'paid once');
   assert.equal((await adm('GET', '/overview')).json.prizePaidEgp, 500);
   // the monthly money prize: one winner, the first of last month's prize race (matchmade games, enough of them)
-  await adm('PUT', '/settings', { prizes: { enabled: true, egp: 3000, minGames: 10 } });
+  await adm('PUT', '/settings', { prizes: { enabled: true, egp: 1000, minGames: 10 } });
   app.store.metaSet('prize_' + prev, '');   // not given yet
   const r1 = { user: app.store.createGuest('Race Winner', 1) }, r2 = { user: app.store.createGuest('Race Second', 2) }, r3 = { user: app.store.createGuest('Race Short', 3) };
   for (let i = 0; i < 12; i++) app.store.addPrizeRace(r1.user.id, i % 3 !== 0, prev);     // 8 wins, 4 losses: 28 points
@@ -177,11 +177,11 @@ test('titles: the designs, giving one, wearing it, and player of the month', asy
   assert.deepEqual(app.store.prizeRaceOf(r1.user.id, prev, 10), { rank: 1, points: 28, games: 12, wins: 8 });
   assert.equal(app.store.prizeRaceOf(r3.user.id, prev, 10).rank, 0, 'short of games: not ranked');
   const prize = app.hub.monthlyPrize()!;
-  assert.deepEqual([prize.uid, prize.month, prize.egp], [r1.user.id, prev, 3000]);
+  assert.deepEqual([prize.uid, prize.month, prize.egp], [r1.user.id, prev, 1000]);
   assert.equal(app.hub.monthlyPrize(), null, 'once a month');
   assert.equal(app.store.prizesOf(r2.user.id).length, 0, 'only one winner');
   const won1 = app.store.prizesOf(r1.user.id)[0];
-  assert.deepEqual([won1.egp, won1.game, won1.status], [3000, 'all', 'unclaimed']);
+  assert.deepEqual([won1.egp, won1.game, won1.status], [1000, 'all', 'unclaimed']);
   // paid by InstaPay to any Egyptian mobile, or Vodafone Cash (010 only)
   const { walletNumber } = await import('../server/hub');
   assert.equal(walletNumber('01112345678', ['010']), null);
@@ -192,10 +192,10 @@ test('titles: the designs, giving one, wearing it, and player of the month', asy
   assert.equal(app.store.prizesOf(r1.user.id)[0].method, 'instapay');
   // the race the app shows: this month, the player's place, the last winner, the 24-hour promise
   const race = app.hub.prizeRace(r1.user.id);
-  assert.deepEqual([race.egp, race.on, race.minGames, race.winner?.name], [3000, true, 10, 'Race Winner']);
+  assert.deepEqual([race.egp, race.on, race.minGames, race.winner?.name], [1000, true, 10, 'Race Winner']);
   // the official rules page, in both languages, says Google and Apple aren't sponsors
   const rules = await fetch(base + '/prize-rules').then(r => r.text());
-  assert.match(rules, /3,000 EGP/); assert.match(rules, /not sponsors/); assert.match(rules, /جوجل وأبل مش راعيين/);
+  assert.match(rules, /1,000 EGP/); assert.match(rules, /not sponsors/); assert.match(rules, /جوجل وأبل مش راعيين/);
   assert.match(rules, /within 24 hours/);
 
   // the whole game's top three earners of last month get coins, once

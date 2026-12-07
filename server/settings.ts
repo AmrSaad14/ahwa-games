@@ -22,7 +22,7 @@ export interface GameSettings {
    *  bought counts) wins EGP by Vodafone Cash or InstaPay, paid within 24 hours of giving the number. */
   prizes: {
     enabled: boolean;
-    egp: number;              // EGP for the month's winner (3000)
+    egp: number;              // EGP for the month's winner (1000)
     claimDays: number;        // days the winner has to give their number
     prefixes: string[];       // accepted mobile prefixes for InstaPay (Vodafone Cash: 010 only)
     minGames: number;         // matchmade games needed in the month to win
@@ -63,7 +63,7 @@ export interface GameSettings {
 /** The settings the game ships with (read once, before anything is changed). */
 function defaults(): GameSettings {
   return {
-    prizes: { enabled: false, egp: 3000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 },   // off until switched on in the dashboard
+    prizes: { enabled: false, egp: 1000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 },   // off until switched on in the dashboard
     tourney: { enabled: true, weekday: TOURNEY.weekday, hour: TOURNEY.hour, game: 'rotate', prizes: [...TOURNEY.prizes], played: TOURNEY.played },
     season: { enabled: true, passCoins: 0, passEgp: SEASON_PASS.egp, layout: SEASON_LAYOUT, tiers: TIERS.map(t => ({ free: { ...t.free }, prem: { ...t.prem } })) },
     economy: { startCoins: ECONOMY.startCoins, adReward: ECONOMY.adReward, adsPerDay: ECONOMY.adsPerDay, skinAdsPerDay: ECONOMY.skinAdsPerDay, tutorialCoins: ECONOMY.tutorialCoins, comebackCoins: ECONOMY.comebackCoins, comebackDays: ECONOMY.comebackDays, streak: [...STREAK], weeklyPrizes: [...WEEKLY_PRIZES],

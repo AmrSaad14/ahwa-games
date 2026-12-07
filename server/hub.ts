@@ -1752,7 +1752,7 @@ export class Hub {
 const WEEKLY_ON = false;
 
 /** The monthly prizes when the dashboard hasn't changed anything (see server/settings.ts). */
-export const PRIZES: GameSettings['prizes'] = { enabled: false, egp: 3000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 };
+export const PRIZES: GameSettings['prizes'] = { enabled: false, egp: 1000, claimDays: 30, prefixes: ['010', '011', '012', '015'], minGames: 30 };
 
 /** A Vodafone Cash number in any common form (Arabic digits, +20…) as 010xxxxxxxx, or null if it isn't one. */
 export function walletNumber(raw: string, prefixes: string[] = ['010']): string | null {
