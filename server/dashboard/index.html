@@ -1127,8 +1127,8 @@ RENDER.system = async main => {
       { path: 'update.minBuild', type: 'int', label: 'Oldest app build allowed (0: any)', min: 0 }] },
     { title: 'Facebook login', help: 'The “Continue with Facebook” button on the sign-in card. Leave it off until the Facebook app is published on developers.facebook.com: before that, only the app\'s own people can log in and everyone else gets an error. It also needs FACEBOOK_APP_SECRET on the server.', fields: [
       { path: 'login.facebook', type: 'bool', label: 'Show “Continue with Facebook”', on: 'Shown to players' }] },
-    { title: 'Money prizes (Vodafone Cash)', help: 'The old monthly money prize for each game\'s best player. Off: the game gives coin prizes only.', fields: [
-      { path: 'prizes.enabled', type: 'bool', label: 'Money prizes', on: 'On' },
+    { title: 'Monthly money prize (Vodafone Cash / InstaPay)', help: 'One winner a month: the first of the month\'s prize race (matchmade online games only; nothing bought counts). On: players see the prize banner, the promo and the race in the game. Off: none of it shows.', fields: [
+      { path: 'prizes.enabled', type: 'bool', label: 'Monthly money prize', on: 'On' },
       { path: 'prizes.egp', type: 'int', label: 'EGP for the month\'s winner (one winner)', min: 0 },
       { path: 'prizes.minGames', type: 'int', label: 'Matchmade games needed in the month', min: 0 },
       { path: 'titles.minGames', type: 'int', label: 'Online games needed in the month (also for “player of the month”)', min: 0 }] },
