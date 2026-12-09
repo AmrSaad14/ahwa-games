@@ -34,7 +34,11 @@ export interface LastAction {
   k: number;           // unique key so clients can animate once
   auto?: boolean;      // the move was made for the player because their time ran out
   forced?: boolean;    // the player had no tile that fits, so the game drew or passed for them
+  from?: YardEnd;      // a draw: which end of the boneyard's line it came from
 }
+/** The boneyard lies in one line; you draw from its top or its bottom. Once a drawn tile fits, that end is the
+ *  one everybody draws from for the rest of the round. */
+export type YardEnd = 'top' | 'bottom';
 
 export interface RoundResult {
   winner: number;      // seat that won the round, -1 on a tied block
@@ -76,6 +80,7 @@ export interface TableView {
   hand: number[];
   line: Line;
   yard: number;
+  yardEnd?: YardEnd | null;   // the end everybody draws from this round (null: either, until a drawn tile fits)
   block?: boolean;     // the block game: no drawing (a room's house rule)
   /** Tile that must open the round (heaviest double), while the line is empty. */
   open: number | null;
@@ -126,7 +131,7 @@ export type AnyView = TableView | BoardView;
 export interface RtcSignal { type: 'offer' | 'answer'; sdp: string; table: string }
 export interface IceServer { urls: string | string[]; username?: string; credential?: string }
 
-export type Action = { t: 'play'; id: number; e?: End } | { t: 'draw' } | { t: 'pass' };
+export type Action = { t: 'play'; id: number; e?: End } | { t: 'draw'; from?: YardEnd } | { t: 'pass' };
 
 export const EMOTES = ['hi', 'gg', 'nice', 'lol', 'wow', 'clap', 'fire', 'hurry', 'oops', 'think', 'angry', 'love',
   // drawn Egyptian stickers (unity/Assets/Resources/UI/Stickers)

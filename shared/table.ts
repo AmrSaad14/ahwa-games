@@ -4,10 +4,12 @@ import {
   shuffled, teamCount, teamOf,
   defaultTarget, targetOptions,
 } from './engine';
-import type { Action, Emote, LastAction, MatchResult, RoundResult, TableView } from './protocol';
+import type { Action, Emote, LastAction, MatchResult, RoundResult, TableView, YardEnd } from './protocol';
 import { EMOTES } from './protocol';
 
-export interface Player { uid: string; name: string; ch: number; photo?: string | null; bot: boolean; rating: number; hat?: string; drink?: string; served?: string; muted?: boolean; title?: string; win?: string; ludoColor?: number }
+export interface Player { uid: string; name: string; ch: number; photo?: string | null; bot: boolean; rating: number; hat?: string; drink?: string; served?: string; muted?: boolean; title?: string; win?: string; ludoColor?: number;
+  /** Their app lets them pick the boneyard's end (older apps: the game draws for them, from either end). */
+  yardPick?: boolean }
 interface Seat extends Player { online: boolean; away: boolean; timeouts: number; lastEmote: number; mic?: boolean; offAt?: number }
 /** A computer player's name and looks when it fills a seat (matchmaking gives them people's names). */
 export type BotMaker = (seat: number, usedCh: number[]) => { name: string; ch: number; rating: number };
@@ -62,7 +64,10 @@ export class Table {
   seats: (Seat | null)[];
   phase: TableView['phase'] = 'lobby';
   hands: number[][] = [];
+  /** The boneyard as a line: the top is its last tile, the bottom its first. */
   yard: number[] = [];
+  /** The end everybody draws from this round, once a drawn tile has fitted (null: either end). */
+  yardEnd: YardEnd | null = null;
   line: Line = newLine();
   turn = -1;
   passes = 0;
@@ -117,7 +122,7 @@ export class Table {
 
   join(p: Player): number | string {
     const cur = this.seatOf(p.uid);
-    if (cur >= 0) { const s = this.seats[cur]!; s.online = true; s.offAt = undefined; s.name = p.name; s.ch = p.ch; s.hat = p.hat; s.drink = p.drink; s.muted = p.muted; s.title = p.title; s.win = p.win; this.bump(); return cur; }
+    if (cur >= 0) { const s = this.seats[cur]!; s.online = true; s.offAt = undefined; s.name = p.name; s.ch = p.ch; s.hat = p.hat; s.drink = p.drink; s.muted = p.muted; s.title = p.title; s.win = p.win; s.yardPick = p.yardPick; this.bump(); return cur; }
     if (this.phase !== 'lobby') return 'in_progress';
     // a seat kept for you (a partner's invitation), else the first free one not kept for someone else
     const want = this.reserved.get(p.uid);
@@ -274,6 +279,7 @@ export class Table {
     }
     this.hands = this.hands.map(h => spreadHand(h));   // tiles with the same number are not handed out side by side
     this.yard = deck;
+    this.yardEnd = null;
     this.line = newLine();
     this.passes = 0;
     this.result = null;
@@ -335,8 +341,13 @@ export class Table {
       if (this.block) return 'no_draw';
       if (canPlay(this.line, hand)) return 'can_play';
       if (!this.yard.length) return 'yard_empty';
-      insertSpread(hand, this.yard.pop()!);   // a drawn tile goes where it doesn't sit beside a tile of the same number
-      this.last = { t: 'draw', s: seat, k: ++this.v };
+      if (this.yardEnd && a.from && a.from !== this.yardEnd) return 'yard_locked';
+      // the end: the round's end once one is set; else the player's pick (the computer picks either)
+      const from: YardEnd = this.yardEnd ?? a.from ?? (Math.random() < 0.5 ? 'top' : 'bottom');
+      insertSpread(hand, from === 'top' ? this.yard.pop()! : this.yard.shift()!);   // a drawn tile goes where it doesn't sit beside a tile of the same number
+      // a tile that fits: this end is everybody's end until the round is over
+      if (!this.yardEnd && canPlay(this.line, hand)) this.yardEnd = from;
+      this.last = { t: 'draw', s: seat, k: ++this.v, from };
       // drawing gives a little time back so the player can look at the new tile
       if (this.turnEndsAt) this.turnEndsAt = Math.max(this.turnEndsAt, Date.now() + Math.min(5000, this.opts.turnMs));
       return null;
@@ -460,7 +471,9 @@ export class Table {
           if (!s.away) s.timeouts++;
           this.botPlay(seat, !s.away);
         });
-      } else if (!canPlay(this.line, this.hands[seat])) {
+      } else if (!canPlay(this.line, this.hands[seat]) && (this.yardEnd || !this.yard.length || this.block || !s.yardPick || (drawing && this.last?.auto))) {
+        // (with both ends of the boneyard still open, the player picks one: their turn runs as usual; once their
+        // time ran out and the game drew for them, it goes on drawing for them)
         // nothing fits: draw for them (one tile at a time, so they can see it) or pass when the boneyard is empty
         const pause = this.opts.autoMoveMs ?? 900;
         at(drawing ? pause * 0.72 : pause, () => {
@@ -518,7 +531,7 @@ export class Table {
         hat: s.hat, drink: s.drink, served: s.served, muted: s.muted || undefined, title: s.title || undefined, win: s.win || undefined,
       }),
       hand: you >= 0 && this.hands[you] ? this.hands[you].slice() : [],
-      line: this.line, yard: this.block ? 0 : this.yard.length, block: this.block || undefined, open: this.line.f === null ? this.opening : null, turn: this.turn, turnEndsAt: this.turnEndsAt, turnMs: this.opts.turnMs,
+      line: this.line, yard: this.block ? 0 : this.yard.length, yardEnd: this.block ? null : this.yardEnd, block: this.block || undefined, open: this.line.f === null ? this.opening : null, turn: this.turn, turnEndsAt: this.turnEndsAt, turnMs: this.opts.turnMs,
       round: this.round, scores: this.scores.slice(), last: this.last,
       result: reveal ? this.result : null, match: this.match, nextAt: this.nextAt, now: Date.now(), v: this.v,
     };

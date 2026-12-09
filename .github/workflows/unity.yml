@@ -127,6 +127,18 @@ jobs:
         with:
           node-version: 22
 
+      # Build artifacts work in the private repository (releases may be refused there). Play release
+      # (play-release.yml) takes the app bundle from here.
+      - name: Keep the app bundle (artifact "aab")
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: build/android/BoardBattles.aab
+          if-no-files-found: ignore
+          retention-days: 30
+          compression-level: 0
+
       - name: A local game server for the test run
         if: always()
         run: |
@@ -151,7 +163,7 @@ jobs:
             echo "apt exit $?" >> logs/shots-step.txt
             chmod +x build/linux/BoardBattles.x86_64
             cd build/linux
-            timeout 6600 xvfb-run -a -s "-screen 0 1280x720x24" ./BoardBattles.x86_64 -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -force-glcore -logFile "$GITHUB_WORKSPACE/logs/player.log" -shots -server ws://127.0.0.1:8080/ws >> "$GITHUB_WORKSPACE/logs/shots-step.txt" 2>&1
+            timeout 3000 xvfb-run -a -s "-screen 0 1280x720x24" ./BoardBattles.x86_64 -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -force-glcore -logFile "$GITHUB_WORKSPACE/logs/player.log" -shots -server ws://127.0.0.1:8080/ws >> "$GITHUB_WORKSPACE/logs/shots-step.txt" 2>&1
             echo "player exit $?" >> "$GITHUB_WORKSPACE/logs/shots-step.txt"
             cp shots/*.png "$GITHUB_WORKSPACE/shots/" 2>/dev/null
             # the recorded frames → a short video of the run
@@ -274,17 +286,6 @@ jobs:
             publish unity-aab "App bundle for Google Play (version code ${{ github.run_number }})" board-battles-${{ github.run_number }}.aab
           fi
 
-      # Build artifacts work in the private repository (releases may be refused there). Play release
-      # (play-release.yml) takes the app bundle from here.
-      - name: Keep the app bundle (artifact "aab")
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aab
-          path: build/android/BoardBattles.aab
-          if-no-files-found: ignore
-          retention-days: 30
-          compression-level: 0
 
       - name: Keep the logs and screenshots (artifact "logs")
         if: always()
@@ -313,7 +314,7 @@ jobs:
           fi
           # a few screens as small pictures in this log (base64 JPEG between markers), to check them without
           # downloading anything: the home screen and the monthly prize's screens
-          for f in m0-home p0-home-prize p1-prize-promo p2-prize-race p3-prize-claim; do
+          for f in g-domino-1v1 g-chess-1 g-chess-3 g-mahbousa-1 g-ludo-1 g-tawla-1 m0-home p0-home-prize; do
             [ -f "shots/$f.png" ] || continue
             convert "shots/$f.png" -resize 1100x -quality 72 "/tmp/$f.jpg" 2>/dev/null || continue
             echo "=====SHOT $f"; base64 -w 0 "/tmp/$f.jpg"; echo; echo "=====END $f"

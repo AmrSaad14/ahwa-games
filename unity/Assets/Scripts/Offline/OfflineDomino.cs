@@ -10,7 +10,8 @@ public class OfflineDomino : OfflineGame
     readonly int n, target;
     string phase = "lobby";
     List<int>[] hands;
-    List<int> yard = new List<int>();
+    List<int> yard = new List<int>();        // a line: the top is the last tile, the bottom the first
+    string yardEnd = null;                   // the end everybody draws from this round, once a drawn tile fitted
     Domino.Line line = new Domino.Line();
     int turn = -1, passes, round, starter = -1, opening = -1;
     int[] scores;
@@ -93,7 +94,7 @@ public class OfflineDomino : OfflineGame
             if (!hands.Any(Crowded) || tries > 200) break;
         }
         for (int s = 0; s < n; s++) hands[s] = Spread(hands[s]);   // tiles with the same number are not handed out side by side
-        yard = deck;
+        yard = deck; yardEnd = null;
         line = new Domino.Line();
         passes = 0; result = null;
         lastPlayedValue = Enumerable.Repeat(-1, n).ToArray();
@@ -169,8 +170,13 @@ public class OfflineDomino : OfflineGame
         {
             if (Domino.CanPlay(line, hand)) return "can_play";
             if (yard.Count == 0) return "yard_empty";
-            InsertSpread(hand, yard[yard.Count - 1]); yard.RemoveAt(yard.Count - 1);
-            last = new Dictionary<string, object> { ["t"] = "draw", ["s"] = seat, ["k"] = ++v };
+            var want = S(a, "from");
+            if (yardEnd != null && want != "" && want != yardEnd) return "yard_locked";
+            string from = yardEnd ?? (want == "top" || want == "bottom" ? want : Rand() < 0.5 ? "top" : "bottom");
+            int k = from == "top" ? yard.Count - 1 : 0;
+            InsertSpread(hand, yard[k]); yard.RemoveAt(k);
+            if (yardEnd == null && Domino.CanPlay(line, hand)) yardEnd = from;   // it fits: this end for everybody, this round
+            last = new Dictionary<string, object> { ["t"] = "draw", ["s"] = seat, ["k"] = ++v, ["from"] = from };
             if (turnEndsAt > 0) turnEndsAt = Math.Max(turnEndsAt, Now + Math.Min(5000, DominoTurnMs));
             return null;
         }
@@ -307,8 +313,9 @@ public class OfflineDomino : OfflineGame
             int seat = turn; var s = seats[seat];
             bool drawing = last != null && S(last, "t") == "draw" && N(last, "s") == seat;
             if (s.bot) At(drawing ? BotLo * 0.5 : BotLo + Rand() * (BotHi - BotLo), () => BotPlay(seat));
-            else if (!Domino.CanPlay(line, hands[seat]))
+            else if (!Domino.CanPlay(line, hands[seat]) && (yardEnd != null || yard.Count == 0 || (drawing && last.TryGetValue("auto", out var au) && au is bool ab && ab)))
             {
+                // (with both ends of the boneyard open you pick one yourself, in your turn's time)
                 // nothing fits: draw for you (one tile at a time, so you see it) or pass when the boneyard is empty
                 At(drawing ? AutoMoveMs * 0.72 : AutoMoveMs, () =>
                 {
@@ -340,7 +347,7 @@ public class OfflineDomino : OfflineGame
         {
             ["game"] = "domino", ["id"] = id, ["mode"] = mode, ["target"] = target, ["private"] = true, ["stake"] = 0, ["phase"] = phase, ["you"] = 0,
             ["seats"] = sv, ["hand"] = hands != null ? new List<int>(hands[0]) : new List<int>(),
-            ["line"] = lv, ["yard"] = yard.Count, ["turn"] = turn, ["turnEndsAt"] = turnEndsAt, ["turnMs"] = DominoTurnMs,
+            ["line"] = lv, ["yard"] = yard.Count, ["yardEnd"] = yardEnd, ["turn"] = turn, ["turnEndsAt"] = turnEndsAt, ["turnMs"] = DominoTurnMs,
             ["round"] = round, ["scores"] = scores.ToList(), ["last"] = last, ["result"] = reveal ? result : null, ["match"] = match,
             ["nextAt"] = nextAt, ["now"] = Now, ["v"] = v,
         };

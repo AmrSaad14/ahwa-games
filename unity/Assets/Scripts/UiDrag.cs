@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public Action<Vector2> onDrop;
+    public Action<Vector2> onHome;   // let go over `home` (the hand) instead: e.g. to put the tile somewhere else in it
     public Action onBegin, onEnd;   // (the table shows where the tile can go while you drag it)
     public RectTransform home;
     RectTransform rt;
@@ -40,7 +41,7 @@ public class UiDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
         rt.position = startPos; rt.localScale = Vector3.one; rt.SetSiblingIndex(startIndex);
         dragging = false; if (Active == this) Active = null;
         onEnd?.Invoke();
-        if (home != null && RectTransformUtility.RectangleContainsScreenPoint(home, e.position, null)) return;   // put back
+        if (home != null && RectTransformUtility.RectangleContainsScreenPoint(home, e.position, null)) { onHome?.Invoke(e.position); return; }   // put back (or moved within)
         onDrop?.Invoke(e.position);
     }
 }

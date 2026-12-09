@@ -15,7 +15,6 @@ public partial class Menus
     Dictionary<string, object> race;          // the last "prizeRace" from the server
     float raceAskedAt = -999;
     Action raceRefresh;                       // redraws the open promo or race with new numbers
-    RectTransform prizeBanner; Text prizeBannerText;
     bool prizePromoShown, prizePromoUp;   // (up: the promo is the open panel; closing it brings the daily rewards)
 
     static string L(string ar, string en) => Loc.En ? en : ar;
@@ -54,36 +53,63 @@ public partial class Menus
 
     static string Money(int egp) => egp.ToString("#,0");
 
-    /* ---------- the banner on the home screen ---------- */
+    /* ---------- the button on the home screen's left rail, under the season ---------- */
 
-    void BuildPrizeBanner(RectTransform parent)
+    RectTransform prizeHolder; RawImage prizeIcon, prizeGlow; Text prizeLine1, prizeLine2;
+
+    /// Red with a gold edge and a soft glow: the prize and a live countdown to the month's end; for the first
+    /// days of a month, last month's winner instead. Tap: the race (and last month's winner in it).
+    void PrizeRailButton(RectTransform rail, int i)
     {
-        var b = Ui.Button(parent, "", PrizeRed, Color.white, 13, () => { Sfx.Tap(); OpenPrizeRace(); });
-        prizeBanner = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 40), new Vector2(0, -112));
-        Ui.NavyDress(b.GetComponent<Image>(), PrizeRed);
-        Ui.Ring(prizeBanner, Ui.Gold);
-        var cup = Ui.Picture(prizeBanner, "Cup", Icon("trophy")); cup.color = Ui.Gold;
-        cup.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 26), new Vector2(Loc.En ? 22 : -22, 0));
-        prizeBannerText = b.GetComponentInChildren<Text>();
-        prizeBannerText.font = Ui.Bold; prizeBannerText.color = Ui.GoldLight;
-        prizeBannerText.rectTransform.offsetMin = new Vector2(Loc.En ? 40 : 10, 0); prizeBannerText.rectTransform.offsetMax = new Vector2(Loc.En ? -10 : -40, 0);
-        FitText.OneLine(prizeBannerText);
-        prizeBanner.gameObject.SetActive(false);
+        var holder = Ui.Rect("Prize", rail).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + RailGap)));
+        prizeHolder = holder;
+        prizeGlow = Ui.Picture(holder, "Glow", Ui.Glow(128)); prizeGlow.color = new Color(1f, 0.72f, 0.25f, 0.45f); prizeGlow.raycastTarget = false;
+        prizeGlow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Btn.x + 34, Btn.y + 34), Vector2.zero);
+        var b = Ui.Button(holder, "", PrizeRed, Color.white, 10, () => { Sfx.Tap(); OpenPrizeRace(); });
+        var r = (RectTransform)b.transform; r.Fill();
+        Ui.Glass(b.transform, 0.35f);
+        Ui.Ring(r, Ui.Gold);
+        prizeIcon = Ui.Picture(r, "Icon", Icon("trophy")); prizeIcon.color = Ui.Gold;
+        prizeIcon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -3));
+        prizeLine1 = Ui.Label(r, "", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        prizeLine1.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 4, 13), new Vector2(0, 16));
+        FitText.OneLine(prizeLine1);
+        var cd = Ui.Box(r, "Count", new Color(0, 0, 0, 0.32f)); cd.raycastTarget = false;
+        cd.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 8, 13), new Vector2(0, 3));
+        prizeLine2 = Ui.Label(cd.transform, "", 8, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
+        prizeLine2.rectTransform.Fill(1);
+        FitText.OneLine(prizeLine2);
+        holder.gameObject.SetActive(false);
     }
 
     float bannerTick;
+    /// Every second: the countdown, or (the first three days of a month) the winner of the month before.
     void UpdatePrizeBanner()
     {
-        if (prizeBanner == null) return;
+        if (prizeHolder == null) return;
         bool show = prizeOn && !simple && PrizeEndsAt > 0;
-        if (prizeBanner.gameObject.activeSelf != show) prizeBanner.gameObject.SetActive(show);
-        // (the event's banner, when there is one, goes under it)
-        if (eventChip != null) eventChip.anchoredPosition = new Vector2(0, show ? -158 : -112);
+        if (prizeHolder.gameObject.activeSelf != show) prizeHolder.gameObject.SetActive(show);
         if (!show) return;
-        int rank = MyRaceRank;
-        string s = L("جايزة الشهر " + Money(prizeEgp) + " ج.م", "Monthly prize " + Money(prizeEgp) + " EGP") + "  ·  " + TimeLeft(false)
-                   + (rank > 0 ? "  ·  " + L("ترتيبك #" + rank, "you're #" + rank) : "");
-        if (prizeBannerText.text != Arabic.Fix(s)) prizeBannerText.Set(s);
+        // right under the season (or in its place when there's no season)
+        int i = seasonButton != null && seasonButton.gameObject.activeSelf ? 3 : 2;
+        var want = new Vector2(0, -i * (Btn.y + RailGap));
+        if (prizeHolder.anchoredPosition != want) prizeHolder.anchoredPosition = want;
+        var c = prizeGlow.color; c.a = 0.25f + 0.2f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.1f)); prizeGlow.color = c;
+        var w = race?.Obj("winner");
+        bool winner = w != null && !string.IsNullOrEmpty(w.Str("name")) && DateTime.Now.Day <= 3;
+        string l1, l2;
+        if (winner) { l1 = L("الفايز", "Winner"); l2 = w.Str("name"); }
+        else
+        {
+            l1 = Money(prizeEgp) + L(" ج.م", " EGP");
+            double left = Math.Max(0, PrizeEndsAt - App.LocalMs());
+            int d = (int)(left / 86_400_000), h = (int)(left % 86_400_000 / 3_600_000), mi = (int)(left % 3_600_000 / 60_000), se = (int)(left % 60_000 / 1000);
+            l2 = d > 0 ? (Loc.En ? $"{d}d {h:00}:{mi:00}" : $"{d}ي {h:00}:{mi:00}") : $"{h:00}:{mi:00}:{se:00}";
+        }
+        var tex = Icon(winner ? "t_crown" : "trophy");
+        if (prizeIcon.texture != tex) prizeIcon.texture = tex;
+        if (prizeLine1.text != Arabic.Fix(l1)) prizeLine1.Set(l1);
+        if (prizeLine2.text != Arabic.Fix(l2)) prizeLine2.Set(l2);
     }
 
     /* ---------- the promo when the game opens ---------- */

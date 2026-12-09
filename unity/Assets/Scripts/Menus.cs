@@ -59,6 +59,8 @@ public partial class Menus : MonoBehaviour
         railButtons.Add(RailButton(rail, 1, "shop", "المتجر", () => OpenShop(0)));
         // the season pass: right under the shop, gold and glowing so it stands apart from the glass buttons
         railButtons.Add(seasonButton = SeasonRailButton(rail, 2)); seasonDot = Dot(seasonButton.GetChild(seasonButton.childCount - 1) as RectTransform);
+        // the month's money prize: a countdown under the season (then, for a few days, last month's winner)
+        PrizeRailButton(rail, 3);
         // the rewards' own buttons are kept out of sight: their red dots light the rewards button and its rows
         var kept = Ui.Rect("Kept", extras); kept.gameObject.SetActive(false);
         dailyDot = Dot(RailButton(kept, 0, "gift", "يومي", OpenDaily));
@@ -86,8 +88,6 @@ public partial class Menus : MonoBehaviour
         eventIcon.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(24, 24), new Vector2(Loc.En ? 10 : -10, 0));
         eventText = evb.GetComponentInChildren<Text>(); eventText.rectTransform.offsetMin = new Vector2(30, 0); eventText.rectTransform.offsetMax = new Vector2(-30, 0);
         eventChip.gameObject.SetActive(false);
-        // the monthly money prize: a red banner with a gold edge, under the top row (Menus.Prize.cs)
-        BuildPrizeBanner(extras);
 
         // along the top, left of your name and coins: watch an ad, sign in, language
         var ad = Tile(extras, "video", "+2K", new Color32(0x2f, 0x6b, 0x3a, 0xf0), Color.white, WatchAd, out adText);
@@ -243,7 +243,7 @@ public partial class Menus : MonoBehaviour
     RectTransform RailButton(RectTransform rail, int i, string icon, string label, Action onClick)
     {
         var b = Ui.Button(rail, "", GlassColor, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
-        var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + 4)));
+        var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + RailGap)));
         Ui.Glass(b.transform, 0.5f);
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.Gold;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
@@ -251,6 +251,7 @@ public partial class Menus : MonoBehaviour
         t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
         return r;
     }
+    const float RailGap = 6;
 
     // the season button's glow (pulses) and its days-left tag
     RawImage seasonGlow; Text seasonDays;
@@ -259,7 +260,7 @@ public partial class Menus : MonoBehaviour
     /// and a small tag with the days left in the season. Its last child is the button (the red dot goes on it).
     RectTransform SeasonRailButton(RectTransform rail, int i)
     {
-        var holder = Ui.Rect("Season", rail).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + 4)));
+        var holder = Ui.Rect("Season", rail).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + RailGap)));
         seasonGlow = Ui.Picture(holder, "Glow", Ui.Glow(128)); seasonGlow.color = new Color(1f, 0.78f, 0.3f, 0.5f);
         seasonGlow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Btn.x + 40, Btn.y + 40), Vector2.zero);
         seasonGlow.raycastTarget = false;
@@ -268,13 +269,13 @@ public partial class Menus : MonoBehaviour
         Ui.Glass(b.transform, 0.35f);
         Ui.Ring(r, Ui.GoldLight);
         var ic = Ui.Picture(r, "Icon", Icon("pass")); ic.color = Ui.Ink;
-        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -4));
         var t = Ui.Label(r, "الموسم", 9, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
-        // days left: a small burgundy tag across the top edge
-        var tag = Ui.Box(r, "Days", new Color(0.55f, 0.06f, 0.14f)).rectTransform;
-        tag.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(Btn.x - 6, 14), new Vector2(0, 0));
-        seasonDays = Ui.Label(tag, "", 8, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, 13));
+        // days left: a small line inside the button, under its name
+        var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 4, 12), new Vector2(0, 2));
+        seasonDays = Ui.Label(tag, "", 8, new Color32(0x7a, 0x2b, 0x16, 0xff), TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
+        FitText.OneLine(seasonDays);
         tag.gameObject.SetActive(false);
         return holder;
     }

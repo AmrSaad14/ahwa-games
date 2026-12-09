@@ -36,6 +36,8 @@ export interface Conn {
   ip: string;
 }
 
+/** The first app build that lets you pick the boneyard's end (top or bottom); older apps get drawn for. */
+const YARD_PICK_BUILD = 236;
 interface Session { conn: Conn; uid: string | null; msgs: Limiter; v?: number; build?: number; country?: string }
 interface QEntry { uid: string; since: number; rating: number; coins: number }
 /** Coins on a table for the match being played: who paid in, from which seat, and who has walked away. */
@@ -749,7 +751,7 @@ export class Hub {
         if (!a || typeof a !== 'object' || typeof a.t !== 'string') return err('bad_action');
         let e: string | null;
         if (table instanceof Table) {
-          e = table.act(uid, a.t === 'play' ? { t: 'play', id: Number(a.id), e: a.e as 'L' | 'R' | 'C' | undefined } : a.t === 'draw' ? { t: 'draw' } : { t: 'pass' });
+          e = table.act(uid, a.t === 'play' ? { t: 'play', id: Number(a.id), e: a.e as 'L' | 'R' | 'C' | undefined } : a.t === 'draw' ? { t: 'draw', from: a.from === 'top' || a.from === 'bottom' ? a.from : undefined } : { t: 'pass' });
         } else {
           // keep only the fields each kind of move uses, as numbers
           const n = (x: unknown) => Number(x);
@@ -1275,7 +1277,8 @@ export class Hub {
     const eq = parseEquip(u.equip), owned = this.store.skinsOf(uid);
     return { uid, name: u.name, ch: u.ch, photo: u.photo ?? null, bot: false, rating: this.store.ratingOf(uid, game),
       hat: skinFor('hat', eq, owned), drink: skinFor('drink', eq, owned), muted: (u.muted_until ?? 0) > Date.now(), title: this.store.wornTitle(uid) ?? undefined, win: skinFor('win', eq, owned),
-      ludoColor: typeof u.ludo_color === 'number' && u.ludo_color >= 0 ? u.ludo_color : undefined };
+      ludoColor: typeof u.ludo_color === 'number' && u.ludo_color >= 0 ? u.ludo_color : undefined,
+      yardPick: [...this.sessions].some(x => x.uid === uid && (x.build ?? 0) >= YARD_PICK_BUILD) };
   }
 
   /** Computer players in matchmade games and the tournament get people's names and a rating near the table's. */

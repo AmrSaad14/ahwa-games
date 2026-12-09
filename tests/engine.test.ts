@@ -160,6 +160,7 @@ test('with no tile that fits, the game draws and then passes for the player by i
   t.hands[me] = [id(0, 1), id(1, 2)];
   t.hands[other] = [id(2, 3), id(3, 4)];
   t.yard = [id(0, 0), id(1, 1)];
+  t.yardEnd = 'top';   // (the boneyard's end is already set this round: no choice to make)
   const uid = me === 0 ? 'a' : 'b';
   try {
     t.refresh();
@@ -171,6 +172,39 @@ test('with no tile that fits, the game draws and then passes for the player by i
     assert.equal(t.last?.t, 'pass');
     assert.equal(t.last?.forced, true);
     assert.equal(t.seats[t.seatOf(uid)]!.timeouts, 0, 'not counted as a missed turn');
+  } finally { t.close(); }
+});
+
+test('the boneyard: draw from its top or bottom; the end of the first tile that fits is everybody\'s end that round', () => {
+  const t = new Table({ ...fast, turnMs: 60_000, botDelay: [60_000, 60_000], autoMoveMs: 60_000, id: 'ye', code: 'y', mode: 'ffa2', private: true },
+    { changed() {}, emote() {}, matchEnd() {}, closed() {} });
+  t.join({ uid: 'a', name: 'A', ch: 0, bot: false, rating: 1000, yardPick: true });
+  t.join({ uid: 'b', name: 'B', ch: 1, bot: false, rating: 1000, yardPick: true });
+  t.start('a');
+  try {
+    const id = (a: number, b: number) => TILES.findIndex(x => x[0] === a && x[1] === b);
+    t.line = newLine(); place(t.line, id(6, 6), 'C');
+    const me = t.turn, uid = me === 0 ? 'a' : 'b';
+    t.hands[me] = [id(0, 1)];
+    // bottom … top: 5|6 fits, 0|0 doesn't, 1|1 doesn't
+    t.yard = [id(5, 6), id(0, 0), id(1, 1)];
+    assert.equal(t.view(uid).yardEnd, null);
+    assert.equal(t.act(uid, { t: 'draw', from: 'top' }), null);
+    assert.ok(t.hands[me].includes(id(1, 1)), 'took the top tile');
+    assert.equal(t.yardEnd, null, 'it didn\'t fit: both ends still open');
+    assert.equal(t.act(uid, { t: 'draw', from: 'bottom' }), null);
+    assert.ok(t.hands[me].includes(id(5, 6)), 'took the bottom tile');
+    assert.equal(t.yardEnd, 'bottom', 'it fits: the bottom is the end now');
+    assert.equal(t.last?.from, 'bottom');
+    assert.equal(t.view(uid).yardEnd, 'bottom');
+    assert.equal(t.act(uid, { t: 'play', id: id(5, 6), e: 'L' }), null);
+    // the other player, nothing fits: only the bottom
+    const other = t.turn, ouid = other === 0 ? 'a' : 'b';
+    t.hands[other] = [id(0, 2)];
+    t.yard = [id(3, 3), id(4, 4)];
+    assert.equal(t.act(ouid, { t: 'draw', from: 'top' }), 'yard_locked');
+    assert.equal(t.act(ouid, { t: 'draw' }), null);
+    assert.ok(t.hands[other].includes(id(3, 3)), 'from the bottom without saying');
   } finally { t.close(); }
 });
 

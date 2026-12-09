@@ -28,7 +28,10 @@ public class DominoTable : MonoBehaviour
     public readonly int[] posToSeat = { -1, -1, -1, -1 };
     readonly HashSet<int> known = new HashSet<int>();
     readonly Dictionary<int, float> dropAt = new Dictionary<int, float>();
-    readonly List<(float x, float z, float r, int y)> yard = new List<(float, float, float, int)>();
+    // the boneyard's line: how long it was when dealt, how many left from its bottom, the last draw seen
+    string yardDeal = ""; int yardStart, yardBottomGone, yardSeenK = -1;
+    readonly Vector3[] yardEnds = new Vector3[2];   // where its top (0) and bottom (1) tiles lie now
+    public int YardCount { get; private set; }
     TableView view;
     string viewKey = "", resultKey = "";
     public int sel = -1;
@@ -97,14 +100,14 @@ public class DominoTable : MonoBehaviour
             ring.SetActive(false);
             for (int p = 0; p < 4; p++) { SetChar(p, -1, null); SetDrink(p, null); }
             if (felt != null) { Destroy(felt); felt = null; feltId = null; }
-            view = null; viewKey = ""; known.Clear(); dropAt.Clear(); yard.Clear();
+            view = null; viewKey = ""; known.Clear(); dropAt.Clear(); yardDeal = "";
         }
     }
 
     public void Set(TableView v, int sel, List<char> choose)
     {
         bool newRound = view == null || view.round != v.round || view.id != v.id;
-        if (newRound) { known.Clear(); dropAt.Clear(); yard.Clear(); }
+        if (newRound) { known.Clear(); dropAt.Clear(); yardDeal = ""; }
         view = v; this.sel = sel; this.choose = choose;
         Seat();
         // the cloth on your table (your own choice, from the shop or the season pass)
@@ -311,20 +314,30 @@ public class DominoTable : MonoBehaviour
                 t.transform.rotation = Quaternion.LookRotation(Vector3.Cross(U, face), face);
             }
         }
-        // the boneyard: face down in a loose pile at the corner
-        while (yard.Count < v.yard)
+        // the boneyard: face down in one straight line along the right of the table, its top far from you and its
+        // bottom near you; you draw from either end (until a drawn tile fits: then everybody uses that end)
+        string deal = v.id + ":" + v.round;
+        if (deal != yardDeal || v.yard > yardStart - yardBottomGone) { yardDeal = deal; yardStart = v.yard; yardBottomGone = 0; yardSeenK = v.last != null ? v.last.k : -1; }
+        if (v.last != null && v.last.t == "draw" && v.last.k != yardSeenK) { yardSeenK = v.last.k; if (v.last.yardFrom == "bottom") yardBottomGone++; }
+        yardBottomGone = Mathf.Clamp(yardBottomGone, 0, Mathf.Max(0, yardStart - v.yard));
+        YardCount = v.yard;
+        if (v.yard > 0)
         {
-            int k = yard.Count;
-            yard.Add((T - 1.4f + (Random.value - 0.5f) * 1.4f, -(T - 1.8f) + (Random.value - 0.5f) * 2.4f, Random.value * 180f, k > 7 ? 1 : 0));
-        }
-        for (int i = 0; i < v.yard; i++)
-        {
-            var p = yard[i];
-            var t = TileArt.Make(0, 0, false);
-            t.transform.SetParent(propsG, false);
-            t.transform.localScale = Vector3.one * TS;
-            t.transform.position = C + R * p.x + F * p.z + U * (TileArt.H * TS / 2 + p.y * TileArt.H * TS);
-            t.transform.rotation = Quaternion.AngleAxis(p.r, U);
+            float pitch = Mathf.Min(0.7f, 9f / Mathf.Max(1, yardStart - 1)), len = (yardStart - 1) * pitch;
+            bool pick = v.MyTurn && v.phase == "play" && !Domino.CanPlay(v.line, v.hand) && v.you >= 0;
+            for (int j = yardBottomGone; j < yardBottomGone + v.yard; j++)
+            {
+                var at = C + R * (T - 1.6f) + F * (len / 2 - j * pitch) + U * (TileArt.H * TS / 2);
+                var t = TileArt.Make(0, 0, false);
+                t.transform.SetParent(propsG, false);
+                t.transform.localScale = Vector3.one * TS;
+                t.transform.SetPositionAndRotation(at, Along(0));
+                bool bottom = j == yardBottomGone, top = j == yardBottomGone + v.yard - 1;
+                if (top) yardEnds[0] = at; if (bottom) yardEnds[1] = at;
+                // the end(s) you can draw from now glow gold under the tile
+                bool can = (top && v.yardEnd != "bottom") || (bottom && v.yardEnd != "top");
+                if (pick && can) Glow(at, t.transform.rotation);
+            }
         }
         TurnAndCheers(v);
         // someone just played: their hand goes out to the tile
@@ -384,6 +397,25 @@ public class DominoTable : MonoBehaviour
             if (who == null || wt < 0) continue;
             if (v.TeamOf(seat) == wt) who.Win(); else who.Lose();
         }
+    }
+
+    /// Where the boneyard's top (0) or bottom (1) tile lies now.
+    public Vector3 YardEnd(int k) => yardEnds[k];
+
+    /// A soft gold edge under a tile on the table.
+    void Glow(Vector3 at, Quaternion rot)
+    {
+        var g = new GameObject("Glow");
+        g.transform.SetParent(propsG, false);
+        var mesh = new Mesh();
+        float hx = TileArt.W * TS / 2 + 0.12f, hz = TileArt.D * TS / 2 + 0.12f;
+        mesh.SetVertices(new List<Vector3> { new Vector3(-hx, 0, -hz), new Vector3(hx, 0, -hz), new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz) });
+        var tri = new List<int> { 0, 2, 1, 0, 3, 2 };
+        mesh.SetTriangles(tri, 0); mesh.RecalculateNormals();
+        if (mesh.normals[0].y < 0) { tri.Reverse(); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); }
+        g.AddComponent<MeshFilter>().sharedMesh = mesh;
+        g.AddComponent<MeshRenderer>().sharedMaterial = TileArt.Make(TileArt.Clear, new Color(1f, 0.8f, 0.3f, 0.85f));
+        g.transform.SetPositionAndRotation(at - U * (TileArt.H * TS / 2 - 0.01f), rot);
     }
 
     GameObject MakeRing()

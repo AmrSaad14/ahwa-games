@@ -771,13 +771,15 @@ public class Cafe : MonoBehaviour
         // buttons take (top bar; your tiles at the bottom in dominoes; the side buttons)
         // (the boards' real sizes: chess 9.2 + its frame, tawla 11.6 × 7.8, ludo 15 cells of 0.7 + its frame,
         //  dominoes the cloth and the tiles the others hold up at its edges)
-        float hx, hz, tall, el, top = 0.1f, bottom, side = 0.075f;
+        // (top: the scores bar and the tags under it; the sides: "leave" and the timer on the left, the round
+        // buttons and "roll the dice" on the right, so no button ever sits on the board)
+        float hx, hz, tall, el, top = 0.225f, bottom, side = 0.17f;
         switch (gameKind)
         {
             case "chess": hx = 5.2f; hz = 5.2f; tall = 1.3f; el = 54f; bottom = 0.03f; break;
             case "tawla": hx = 5.85f; hz = 3.95f; tall = 0.5f; el = 58f; bottom = 0.04f; break;
             case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 58f; bottom = 0.03f; break;
-            default: hx = 5.5f; hz = 5.35f; tall = 0.8f; el = 58f; bottom = 0.21f; break;   // dominoes: your hand at the bottom
+            default: hx = 5.5f; hz = 5.35f; tall = 0.8f; el = 58f; bottom = 0.21f; side = 0.1f; break;   // dominoes: your hand at the bottom
         }
         // held upright (ludo): the buttons and the names take rows above and below the board instead of its sides
         if (TallCanvas.Upright) { top = 0.2f; bottom = 0.19f; side = 0.03f; }

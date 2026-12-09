@@ -68,7 +68,8 @@ public class GameUi : MonoBehaviour
         else
         {
             int pos = System.Array.IndexOf(app.dominoTable.posToSeat, seat);
-            if (pos <= 0 || !seatTagBg[pos].gameObject.activeSelf) at = new Vector2(0, root.rect.height / 2 - 110);
+            if (OneOnOne(v) && !upright) at = new Vector2(((vsSeat[0] == seat) == Loc.En ? -1 : 1) * (VsW / 2 - 25), root.rect.height / 2 - 120);
+            else if (pos <= 0 || !seatTagBg[pos].gameObject.activeSelf) at = new Vector2(0, root.rect.height / 2 - 110);
             else at = seatTagBg[pos].rectTransform.anchoredPosition + new Vector2(0, 40);
         }
         if (k.StartsWith("s_"))
@@ -144,6 +145,15 @@ public class GameUi : MonoBehaviour
     string celebrated = "";
     Text endL, endR;
     GameObject rollButton, undoButton;
+    // dominoes: draw from the boneyard's top or bottom (only while both ends are open; then the game draws for you)
+    GameObject takeTop, takeBottom; string yardEndSeen = "";
+    // under each side of the scores bar: what the player cards used to say (tiles left, the computer, a chess clock
+    // and the pieces taken)
+    readonly Image[] vsTag = new Image[2]; readonly Text[] vsTagText = new Text[2]; readonly RectTransform[] vsTagIcons = new RectTransform[2];
+    readonly int[] vsSeat = { -1, -1 };
+    readonly List<string>[] taken = { new List<string>(), new List<string>() }; int takenLead; string takenKeyUi = "";
+    // your own order of your tiles (hold one and slide it along your hand)
+    readonly List<int> handOrder = new List<int>();
     RawImage micIcon; Image micButton;
 
     void ToggleMic()
@@ -693,6 +703,7 @@ public class GameUi : MonoBehaviour
     readonly Image[] seatDot = new Image[4]; readonly RawImage[] seatCountIcon = new RawImage[4];
     readonly GameObject[] seatHalo = new GameObject[4];
     public const float RailTop = 62, RailStep = 62, RailSize = 54;
+    const float TimerSize = 52;
 
     // the scores bar, like a fight card: [photo] name [score] VS [score] name [photo]
     const float VsW = 440, VsH = 46, PanelW = 132, PanelH = 34, BoxW = 62, BoxH = 36, Lean = 8;
@@ -728,6 +739,18 @@ public class GameUi : MonoBehaviour
         vs.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(70, 50), new Vector2(0, 1));
         vs.gameObject.AddComponent<Outline>().effectColor = new Color(0.42f, 0.2f, 0f, 1f);
         var vsh = vs.gameObject.AddComponent<Shadow>(); vsh.effectColor = new Color(0, 0, 0, 0.7f); vsh.effectDistance = new Vector2(0, -3f);
+        for (int k = 0; k < 2; k++)
+        {
+            var tg = Ui.NavyPanel(vsBar, "Tag" + k);
+            tg.raycastTarget = false;
+            vsTag[k] = tg;
+            vsTagText[k] = Ui.Label(tg.transform, "", 11, new Color(0.88f, 0.92f, 1f), TextAnchor.MiddleLeft, Ui.Bold);
+            vsTagIcons[k] = Ui.Rect("Taken", tg.transform);
+            tg.gameObject.SetActive(false);
+            int kk = k;
+            var tap = vsAvatar[k].gameObject.AddComponent<Button>();
+            tap.onClick.AddListener(() => { if (vsSeat[kk] >= 0 && app.view != null && vsSeat[kk] != app.view.you) { Sfx.Tap(); app.menus.OpenCardSeat(vsSeat[kk]); } });
+        }
         vsCrown = Ui.Picture(vsBar, "Crown", Menus.Icon("t_crown")); vsCrown.color = new Color(1f, 0.82f, 0.28f);
         vsCrown.rectTransform.sizeDelta = new Vector2(24, 24);
         vsBar.gameObject.SetActive(false);
@@ -781,6 +804,7 @@ public class GameUi : MonoBehaviour
             vsName[k].Set(names[k]);
             vsScore[k].text = scores[k].ToString();
             int seat = faceSeat[k];
+            vsSeat[k] = seat;
             var st = seat >= 0 && seat < v.seats.Count ? v.seats[seat] : null;
             string key = st == null ? "-" : st.ch + "|" + st.photo;
             if (key != vsFaceKey[k])
@@ -978,16 +1002,18 @@ public class GameUi : MonoBehaviour
         BuildFfa();
         // the round and the stake: a pill top right
         var rpill = Ui.NavyPanel(hud, "RoundPill");
-        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(170, 36), new Vector2(-12, -10));
+        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(150, 40), new Vector2(-12, -10));
         roundText = Ui.Label(roundPill, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        roundText.rectTransform.Fill(10);
-        roundText.resizeTextForBestFit = true; roundText.resizeTextMinSize = 9; roundText.resizeTextMaxSize = 13;
+        roundText.rectTransform.Fill(8);
+        roundText.rectTransform.offsetMin = new Vector2(8, 3); roundText.rectTransform.offsetMax = new Vector2(-8, -3);
+        roundText.horizontalOverflow = HorizontalWrapMode.Wrap; roundText.verticalOverflow = VerticalWrapMode.Truncate;
+        roundText.resizeTextForBestFit = true; roundText.resizeTextMinSize = 8; roundText.resizeTextMaxSize = 13;
 
         for (int p = 0; p < 4; p++) BuildSeatCard(p);
 
         // whose turn and the time left: a round timer on the left edge, clear of the board and the tiles, a ring
         // that runs down around the seconds, and a gold label under it saying whose turn it is
-        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(56, 40));
+        turnChip = Ui.Rect("Turn", hud).Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(TimerSize, TimerSize), new Vector2(12 + TimerSize / 2, 12 + TimerSize / 2));
         var halo = Ui.Picture(turnChip, "Halo", Ui.Glow()); halo.color = new Color(0, 0, 0, 0.55f); halo.rectTransform.Fill(-14);
         // your turn starting: a gold glow that flares behind the timer
         turnGlow = Ui.Picture(turnChip, "Glow", Ui.Glow()); turnGlow.color = new Color(1f, 0.8f, 0.3f, 0f); turnGlow.rectTransform.Fill(-30);
@@ -998,21 +1024,19 @@ public class GameUi : MonoBehaviour
         var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.16f, 0.26f, 0.45f, 1f);
         rim.rectTransform.Fill(-1);
         var track = Ui.Picture(turnChip, "Track", Ring.texture); track.color = new Color(1, 1, 1, 0.1f);
-        track.rectTransform.Fill(6);
+        track.rectTransform.Fill(4);
         var ringGo = new GameObject("Ring", typeof(RectTransform), typeof(Image));
         ringGo.transform.SetParent(turnChip, false);
         timerFill = ringGo.GetComponent<Image>();
         timerFill.sprite = Ring; timerFill.type = Image.Type.Filled; timerFill.fillMethod = Image.FillMethod.Radial360;
         timerFill.fillOrigin = (int)Image.Origin360.Top; timerFill.fillClockwise = false; timerFill.raycastTarget = false;
-        timerFill.rectTransform.Fill(6);
-        var watch = Ui.Picture(turnChip, "Watch", Menus.Icon("target")); watch.color = Ui.Gold;
-        watch.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(15, 15), new Vector2(0, -21));
-        timerSecs = Ui.Label(turnChip, "", 30, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
-        timerSecs.rectTransform.Fill(); timerSecs.rectTransform.offsetMax = new Vector2(0, -12);
+        timerFill.rectTransform.Fill(4);
+        timerSecs = Ui.Label(turnChip, "", 20, Color.white, TextAnchor.MiddleCenter, Ui.LatinBold);
+        timerSecs.rectTransform.Fill();
         timerSecs.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.7f);
         var pill = Ui.Box(turnChip, "Pill", Ui.Gold); pill.sprite = Ui.Bevel; pill.raycastTarget = false;
         var psh = pill.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0, 0, 0, 0.5f); psh.effectDistance = new Vector2(0, -3);
-        turnPill = pill.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(140, 32), new Vector2(0, -8));
+        turnPill = pill.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 32), new Vector2(8, 0));
         Ui.Shine(pill.transform, 0.22f); Ui.Ring(pill.transform, new Color(1, 0.96f, 0.8f, 0.7f));
         turnText = Ui.Label(pill.transform, "", 15, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
         turnText.rectTransform.Fill(6);
@@ -1070,14 +1094,28 @@ public class GameUi : MonoBehaviour
 
         // tawla and ludo: throw the dice
         var roll = Ui.Button(hud, "ارمي الزهر", Ui.Gold, Ui.Ink, 20, () => { app.boardGame.Roll(); });
-        ((RectTransform)roll.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(170, 56), new Vector2(-18, 22));   // at the side, clear of the board
+        ((RectTransform)roll.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(124, 46), new Vector2(-12, 12));   // in the corner, clear of the board
+        roll.GetComponentInChildren<Text>().fontSize = 16; FitText.OneLine(roll.GetComponentInChildren<Text>());
         roll.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.4f);
         rollButton = roll.gameObject; rollButton.SetActive(false);
         // tawla: take back this turn's moves
         var undo = Ui.Button(hud, "رجّع", Ui.Panel, Ui.GoldLight, 17, () => app.boardGame.Undo());
-        ((RectTransform)undo.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(120, 46), new Vector2(-18, 22));
+        ((RectTransform)undo.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(124, 46), new Vector2(-12, 12));
         Ui.NavyDress(undo.GetComponent<Image>(), Ui.Navy);
         undoButton = undo.gameObject; undoButton.SetActive(false);
+
+        // dominoes, nothing fits: take a tile from the boneyard's top or its bottom
+        GameObject Take(string label, string from)
+        {
+            var b = Ui.Button(hud, label, Ui.Gold, Ui.Ink, 13, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "draw", ["from"] = from } }); });
+            var r = (RectTransform)b.transform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(1, 0.5f); r.sizeDelta = new Vector2(104, 30);
+            FitText.OneLine(b.GetComponentInChildren<Text>());
+            Ui.Ring(b.transform, new Color(1, 0.96f, 0.8f, 0.8f));
+            b.gameObject.SetActive(false);
+            return b.gameObject;
+        }
+        takeTop = Take("▲ اسحب من فوق", "top");
+        takeBottom = Take("▼ اسحب من تحت", "bottom");
 
         endButtons = Ui.Rect("Ends", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(300, 40), new Vector2(0, 136));
         var bl = Ui.Button(endButtons, "شمال", Ui.Gold, Ui.Ink, 16, () => app.PlayEnd('L'));
@@ -1578,6 +1616,116 @@ public class GameUi : MonoBehaviour
         }
     }
 
+    /// Two players, one against the other (no teams): the scores bar says all there is about both.
+    static bool OneOnOne(TableView v) => v.seats.Count == 2 && v.mode != "team" && v.phase != "lobby";
+
+    /// Whose turn and the time left: a small timer in the bottom-left corner, "your turn" beside it (dominoes) or
+    /// on top of it (a board, which comes close to that corner). Held upright, Orient() has placed them.
+    void LayTurn(TableView v)
+    {
+        if (upright || App.CardGame(v.game)) return;
+        bool board = v.Board;
+        var want = board ? new Vector2(12 + 64, 12 + TimerSize / 2) : new Vector2(12 + TimerSize / 2, 12 + TimerSize / 2);
+        if (turnChip.anchoredPosition != want || turnChip.anchorMin != Vector2.zero)
+        {
+            turnChip.anchorMin = turnChip.anchorMax = Vector2.zero; turnChip.sizeDelta = new Vector2(TimerSize, TimerSize);
+            turnChip.anchoredPosition = want;
+            if (board) turnPill.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(128, 30), new Vector2(0, 8));
+            else turnPill.Place(new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 32), new Vector2(8, 0));
+        }
+    }
+
+    /// Under each side of the scores bar (two players): the computer, someone coming back, tiles left, a chess
+    /// clock and the pieces taken.
+    void Tags(TableView v)
+    {
+        bool on = OneOnOne(v) && !upright && vsBar.gameObject.activeSelf;
+        for (int k = 0; k < 2; k++)
+        {
+            int seat = vsSeat[k];
+            var st = on && seat >= 0 && seat < v.seats.Count ? v.seats[seat] : null;
+            var parts = new List<string>();
+            if (st != null)
+            {
+                if (st.bot) parts.Add(Loc.T("كمبيوتر"));
+                else if (st.back > 0) parts.Add(Loc.T("بيرجع") + " " + Mathf.Max(0, Mathf.CeilToInt((float)((st.back - app.ServerNow()) / 1000))) + Loc.T("ث"));
+                else if (st.away) parts.Add(Loc.T("الكمبيوتر بيلعب مكانه"));
+                if (v.game == "domino" && seat != v.you) parts.Add(st.count + " " + Loc.T(st.count == 1 ? "حجر" : "حجارة"));
+                if (v.Board && v.clocks != null) parts.Add("⏱ " + Clock(v, seat));
+            }
+            bool chessTaken = st != null && v.game == "chess" && taken[k].Count > 0;
+            bool show = st != null && (parts.Count > 0 || chessTaken);
+            if (vsTag[k].gameObject.activeSelf != show) vsTag[k].gameObject.SetActive(show);
+            if (!show) continue;
+            string txt = string.Join(" · ", parts);
+            if (vsTagText[k].text != Arabic.Fix(txt)) vsTagText[k].Set(txt);
+            // the size: the words, then the taken pieces (small, overlapping a little), then the lead ("+3")
+            float tw = vsTagText[k].preferredWidth, iw = chessTaken ? 8 + taken[k].Count * 11 + 6 + (k == 0 ? (takenLead > 0 ? 22 : 0) : (takenLead < 0 ? 22 : 0)) : 0;
+            float w = Mathf.Min(200, 16 + tw + iw);
+            bool leftHalf = (k == 0) == Loc.En; float d = leftHalf ? -1 : 1;
+            var r = vsTag[k].rectTransform;
+            r.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(w, 20), new Vector2(d * (VsW / 2 - 50 - w / 2 + 10), 6));
+            var tr = vsTagText[k].rectTransform; tr.anchorMin = new Vector2(0, 0); tr.anchorMax = new Vector2(0, 1); tr.pivot = new Vector2(0, 0.5f);
+            tr.sizeDelta = new Vector2(tw + 2, 0); tr.anchoredPosition = new Vector2(8, 0);
+            vsTagIcons[k].Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(iw, 18), new Vector2(8 + tw + 6, 0));
+        }
+        // the taken pieces themselves (redrawn only when they change)
+        string key = string.Join("", taken[0]) + "|" + string.Join("", taken[1]) + "|" + takenLead;
+        if (key == takenKeyUi) return;
+        takenKeyUi = key;
+        for (int k = 0; k < 2; k++)
+        {
+            var box = vsTagIcons[k];
+            for (int i = box.childCount - 1; i >= 0; i--) Destroy(box.GetChild(i).gameObject);
+            var list = taken[k];
+            for (int i = 0; i < list.Count; i++)
+            {
+                var img = Ui.Picture(box, "Piece", BoardGame.PieceIcon(list[i])).rectTransform;
+                img.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(17, 17), new Vector2(i * 11, 0));
+            }
+            int ahead = k == 0 ? takenLead : -takenLead;
+            if (ahead > 0)
+            {
+                var a = Ui.Label(box, "+" + ahead, 11, new Color(0.5f, 0.9f, 0.55f), TextAnchor.MiddleLeft, Ui.LatinBold);
+                a.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(24, 18), new Vector2(list.Count * 11 + 8, 0));
+            }
+        }
+    }
+
+    /// Chess: the pieces each side has taken (k 0 you), and how far ahead you are on material.
+    public void SetTaken(List<string> mine, List<string> theirs, int lead)
+    {
+        taken[0].Clear(); taken[0].AddRange(mine); taken[1].Clear(); taken[1].AddRange(theirs); takenLead = lead;
+    }
+
+    /// Dominoes, your turn and nothing fits: "take from the top" and "take from the bottom" by the boneyard's two
+    /// ends, while both are open (once a drawn tile fits, that end is everybody's and the game draws for you).
+    void Takes(TableView v)
+    {
+        bool need = v.game == "domino" && v.phase == "play" && v.MyTurn && !app.Watching && !v.block && v.yard > 0
+                    && string.IsNullOrEmpty(v.yardEnd) && !Domino.CanPlay(v.line, v.hand) && !(v.open >= 0 && v.line.Empty);
+        // the end just got set: say so once
+        string ye = v.game == "domino" ? (v.id + ":" + v.round + ":" + (v.yardEnd ?? "")) : "";
+        if (ye != yardEndSeen)
+        {
+            bool fresh = yardEndSeen.StartsWith(v.id + ":" + v.round + ":") && !string.IsNullOrEmpty(v.yardEnd);
+            yardEndSeen = ye;
+            if (fresh) app.Toast(Loc.T(v.yardEnd == "top" ? "الحجر اللي ركب كان من فوق: الدور ده كله السحب من فوق" : "الحجر اللي ركب كان من تحت: الدور ده كله السحب من تحت"), 3.5f);
+        }
+        var cam = app.cafe.cam;
+        for (int k = 0; k < 2; k++)
+        {
+            var b = k == 0 ? takeTop : takeBottom;
+            if (b.activeSelf != need) b.SetActive(need);
+            if (!need) continue;
+            var sp = cam.WorldToScreenPoint(app.dominoTable.YardEnd(k));
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, sp, null, out var local);
+            // just left of the tile at that end (the tile is about 34 wide on the screen)
+            ((RectTransform)b.transform).anchoredPosition = local + new Vector2(-30, 0);
+        }
+        if (need) { var say = Loc.T("مفيش حجر يركب: اسحب"); if (turnText.text != Arabic.Fix(say)) turnText.Set(say); }
+    }
+
     /// A chess clock: what's left for a seat now (it runs only for the player to move).
     string Clock(TableView v, int seat)
     {
@@ -1589,7 +1737,11 @@ public class GameUi : MonoBehaviour
 
     void Hand(TableView v, int sel)
     {
-        string key = string.Join(",", v.hand) + "|" + sel + "|" + v.MyTurn + "|" + v.line.L.Count + "," + v.line.R.Count + "," + v.line.f + "|" + v.open;
+        // your order: the tiles you've already placed stay where you put them; new ones (a draw, a new deal) go
+        // where the game gave them
+        handOrder.RemoveAll(id => !v.hand.Contains(id));
+        foreach (var id in v.hand) if (!handOrder.Contains(id)) handOrder.Add(id);
+        string key = string.Join(",", handOrder) + "|" + sel + "|" + v.MyTurn + "|" + v.line.L.Count + "," + v.line.R.Count + "," + v.line.f + "|" + v.open;
         if (key == handKey) return;
         handKey = key;
         for (int i = handBar.childCount - 1; i >= 0; i--) Destroy(handBar.GetChild(i).gameObject);
@@ -1598,7 +1750,7 @@ public class GameUi : MonoBehaviour
         float x0 = -(n * w + (n - 1) * gap) / 2 + w / 2;
         for (int i = 0; i < n; i++)
         {
-            int id = v.hand[i];
+            int id = handOrder[i];
             bool fits = v.MyTurn && (v.open >= 0 && v.line.Empty ? id == v.open : Domino.EndsFor(v.line, id).Count > 0);
             var bg = Ui.Box(handBar, "Tile", Color.white);
             bg.color = TileArt.Ivory;
@@ -1616,16 +1768,32 @@ public class GameUi : MonoBehaviour
             }
             var b = bg.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => app.TapTile(id));
+            // drag it onto the table, next to the end it should go on; or along your hand, to sort your tiles
+            var drag = bg.gameObject.AddComponent<UiDrag>();
+            drag.home = handBar;
+            drag.onHome = p => MoveInHand(id, p, x0, w + gap);
             if (fits)
             {
-                // or drag it onto the table, next to the end it should go on
-                var drag = bg.gameObject.AddComponent<UiDrag>();
-                drag.home = handBar;
                 drag.onDrop = p => app.DropTile(id, p);
                 drag.onBegin = () => app.dominoTable.Hint(id);
                 drag.onEnd = () => app.dominoTable.ClearHint();
             }
         }
+    }
+
+    /// A tile let go along your hand: it moves to the place it was dropped at.
+    void MoveInHand(int id, Vector2 screen, float x0, float step)
+    {
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(handBar, screen, null, out var local)) return;
+        // (the hand bar's pivot is its bottom middle: x counts from the middle)
+        float x = local.x + handBar.rect.width * (handBar.pivot.x - 0.5f);
+        int to = Mathf.Clamp(Mathf.RoundToInt((x - x0) / step), 0, handOrder.Count - 1);
+        int from = handOrder.IndexOf(id);
+        if (from < 0 || from == to) return;
+        handOrder.RemoveAt(from); handOrder.Insert(to, id);
+        Sfx.Tap();
+        handKey = "";
+        app.RedrawTable();
     }
 
     void Update()
@@ -1663,15 +1831,16 @@ public class GameUi : MonoBehaviour
         if (turnGlow != null) turnGlow.color = new Color(1f, 0.8f, 0.3f, pulse * 0.85f);
         if (hurry && v.MyTurn) turnChip.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(Time.time * 12));
         else turnChip.localScale = Vector3.one * (1 + 0.12f * pulse);
-        // chess: your own clock, ticking
-        if (v.Board && v.clocks != null && v.you >= 0) roundText.Set(Loc.T("وقتك") + "  " + Clock(v, v.you));
+        LayTurn(v);
+        Tags(v);
+        Takes(v);
         // names over the players
         var table = app.dominoTable;
         var cam = app.cafe.cam;
         for (int pos = 0; pos < 4; pos++)
         {
             int seat = table.posToSeat[pos];
-            bool show = (pos > 0 || v.you < 0) && seat >= 0 && seat < v.seats.Count && v.seats[seat] != null;
+            bool show = (pos > 0 || v.you < 0) && seat >= 0 && seat < v.seats.Count && v.seats[seat] != null && !OneOnOne(v);
             seatTagBg[pos].gameObject.SetActive(show);
             if (!show) continue;
             var s = v.seats[seat];

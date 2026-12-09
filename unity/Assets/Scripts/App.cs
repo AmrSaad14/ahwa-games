@@ -660,6 +660,7 @@ public class App : MonoBehaviour
         RefreshPlayNow();
     }
 
+    public void RedrawTable() => Redraw();
     void Redraw()
     {
         if (view == null) return;
@@ -1537,6 +1538,8 @@ public class App : MonoBehaviour
                 if (view == null || view.mode != mode) { Debug.Log("[test] " + mode + ": NO GAME"); continue; }
                 int v0 = view.v, mine = 0;
                 bool sawOther = false;
+                // one against one at the domino table: the scores bar with its tags, the boneyard's line, the timer
+                if (mode == "ffa2") { recordOn = true; yield return new WaitForSeconds(2.5f); Still("g-domino-1v1.png"); recordOn = false; }
                 for (float t = 0; t < 4f && view != null; t += Time.deltaTime)
                 {
                     if (view.turn >= 0 && view.turn != view.you) sawOther = true;
