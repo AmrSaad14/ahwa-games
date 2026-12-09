@@ -1324,7 +1324,7 @@ public class App : MonoBehaviour
                             if (!tookShot)
                             {
                                 tookShot = true; yield return new WaitForSeconds(0.6f); Still("q-domino-take.png");
-                                foreach (var end in new[] { "bottom", "top" }) Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "peek", ["from"] = end } });
+                                foreach (var side in new[] { "bottom", "top" }) Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "peek", ["from"] = side } });
                                 yield return new WaitForSeconds(0.8f); Still("q-domino-look.png");
                             }
                             Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "draw", ["from"] = Random.value < 0.5f ? "top" : "bottom" } });
