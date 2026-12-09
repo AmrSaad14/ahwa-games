@@ -16,7 +16,7 @@ public partial class Menus
     float raceAskedAt = -999;
     Action raceRefresh;                       // redraws the open promo or race with new numbers
     RectTransform prizeBanner; Text prizeBannerText;
-    bool prizePromoShown; Action refreshPrizePromo;
+    bool prizePromoShown, prizePromoUp;   // (up: the promo is the open panel; closing it brings the daily rewards)
 
     static string L(string ar, string en) => Loc.En ? en : ar;
     static readonly Color PrizeRed = new Color32(0x9a, 0x1c, 0x30, 0xff);
@@ -188,11 +188,12 @@ public partial class Menus
             stats[2].Set(lead != null ? L((int)lead.Num("points") + " نقطة", (int)lead.Num("points") + " pts") : "—");
         }
         Fill();
-        refreshPrizePromo = ShowPrizePromo;
-        refreshOpen = ShowPrizePromo;
+        // (its numbers refresh in place when the race arrives; the panel isn't rebuilt with each update)
+        prizePromoUp = true;
+        refreshOpen = Fill;
         raceRefresh = Fill;
         // play now, or see the race
-        var play = Ui.Button(col, "العب دلوقتي", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); Close(); app.PlayNowFromMenus(); });
+        var play = Ui.Button(col, "العب دلوقتي", Ui.Gold, Ui.Ink, 17, () => { Sfx.Tap(); Shut(); app.PlayNowFromMenus(); });
         var pr = ((RectTransform)play.transform); pr.anchorMin = pr.anchorMax = new Vector2(side, 0); pr.pivot = new Vector2(side, 0);
         pr.sizeDelta = new Vector2(170, 42); pr.anchoredPosition = new Vector2(0, 22);
         var see = Ui.Button(col, "شوف السباق", new Color(1, 1, 1, 0.06f), Ui.GoldLight, 15, () => { Sfx.Tap(); OpenPrizeRace(); });
@@ -303,7 +304,7 @@ public partial class Menus
             FitText.OneLine(rt);
         }
         raceRefresh = Draw;
-        refreshOpen = OpenPrizeRace;
+        refreshOpen = Draw;
         Draw();
     }
 

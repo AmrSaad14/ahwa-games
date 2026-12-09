@@ -558,7 +558,9 @@ public partial class Menus : MonoBehaviour
 
     RectTransform Panel(string title, out RectTransform body, Vector2? size = null)
     {
-        Close();
+        // (only takes the open panel away: what comes after a closed panel (the daily rewards after the prize,
+        // the season card after the daily rewards) is for when the player closes it, not when another replaces it)
+        Shut();
         var root = Ui.Rect("Panel", canvas.transform).Fill();
         var back = Ui.Box(root, "Backdrop", new Color(0, 0, 0, 0.62f), false);
         back.rectTransform.Fill();
@@ -591,14 +593,20 @@ public partial class Menus : MonoBehaviour
         // the daily rewards were up when the game opened: the season pass card comes next
         bool afterDaily = refreshOpen != null && refreshOpen == refreshDaily && !seasonPromoShown;
         // the monthly prize was up when the game opened: the daily rewards come next
-        bool afterPrize = refreshOpen != null && refreshPrizePromo != null && refreshOpen == refreshPrizePromo;
-        if (open != null) Destroy(open.gameObject);
-        open = null; refreshOpen = null; raceRefresh = null;
-        SkinPreview.Hide();
+        bool afterPrize = prizePromoUp;
+        Shut();
         if (afterPrize && !dailyShown && user != null && app.SignedIn && app.view == null) { dailyShown = true; OpenDaily(); return; }
         if (afterDaily && user != null && app.SignedIn) StartCoroutine(SeasonAfterDaily());
     }
     public bool IsOpen => open != null;
+
+    /// Takes the open panel away, and nothing more.
+    void Shut()
+    {
+        if (open != null) Destroy(open.gameObject);
+        open = null; refreshOpen = null; raceRefresh = null; prizePromoUp = false;
+        SkinPreview.Hide();
+    }
 
     /// A row of tabs across the top of a panel body; returns the area under them.
     RectTransform Tabs(RectTransform body, string[] labels, int sel, Action<int> pick)
