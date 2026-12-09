@@ -324,6 +324,6 @@ jobs:
           # downloading anything: the home screen and the monthly prize's screens
           for f in q0-home q-domino-1 q-domino-2 q-domino-take q-domino-look q-chess-1 q-chess-3 q-backgammon-1 q-backgammon-2 q-ludo-1 q-ludo-2; do
             [ -f "shots/$f.png" ] || continue
-            convert "shots/$f.png" -resize 1280x -quality 78 "/tmp/$f.jpg" 2>/dev/null || continue
+            ffmpeg -loglevel error -y -i "shots/$f.png" -vf scale=1280:-1 -q:v 4 "/tmp/$f.jpg" 2>/dev/null || continue
             echo "=====SHOT $f"; base64 -w 0 "/tmp/$f.jpg"; echo; echo "=====END $f"
           done

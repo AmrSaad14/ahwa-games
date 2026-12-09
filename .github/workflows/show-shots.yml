@@ -1,0 +1,24 @@
+# Prints a Unity build's test screenshots into this run's log as small JPEGs (base64 between markers), so they
+# can be looked at without downloading the artifact. Run by hand with the Unity build run's id.
+name: Show test screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'Unity build run id', required: true }
+permissions:
+  actions: read
+  contents: read
+jobs:
+  show:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: logs, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}', path: art }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
+          ls -R art | head -40
+          for f in $(find art -name 'q*.png' | sort); do
+            n=$(basename "$f" .png)
+            ffmpeg -loglevel error -y -i "$f" -vf scale=1280:-1 -q:v 4 "/tmp/$n.jpg" || continue
+            echo "=====SHOT $n"; base64 -w 0 "/tmp/$n.jpg"; echo; echo "=====END $n"
+          done
