@@ -1104,18 +1104,9 @@ public class GameUi : MonoBehaviour
         Ui.NavyDress(undo.GetComponent<Image>(), Ui.Navy);
         undoButton = undo.gameObject; undoButton.SetActive(false);
 
-        // dominoes, nothing fits: take a tile from the boneyard's top or its bottom
-        GameObject Take(string label, string from)
-        {
-            var b = Ui.Button(hud, label, Ui.Gold, Ui.Ink, 13, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "draw", ["from"] = from } }); });
-            var r = (RectTransform)b.transform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(1, 0.5f); r.sizeDelta = new Vector2(104, 30);
-            FitText.OneLine(b.GetComponentInChildren<Text>());
-            Ui.Ring(b.transform, new Color(1, 0.96f, 0.8f, 0.8f));
-            b.gameObject.SetActive(false);
-            return b.gameObject;
-        }
-        takeTop = Take("▲ اسحب من فوق", "top");
-        takeBottom = Take("▼ اسحب من تحت", "bottom");
+        // dominoes, nothing fits: the boneyard's top and bottom ends, each with its tile (face down, or face up
+        // once you've looked: the round's first draw only), "look" and "take"
+        takeTop = TakeEnd("top"); takeBottom = TakeEnd("bottom");
 
         endButtons = Ui.Rect("Ends", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(300, 40), new Vector2(0, 136));
         var bl = Ui.Button(endButtons, "شمال", Ui.Gold, Ui.Ink, 16, () => app.PlayEnd('L'));
@@ -1616,6 +1607,29 @@ public class GameUi : MonoBehaviour
         }
     }
 
+    readonly Dictionary<GameObject, (RawImage face, Image back, GameObject look, Text take)> takeParts = new Dictionary<GameObject, (RawImage, Image, GameObject, Text)>();
+    GameObject TakeEnd(string from)
+    {
+        void Act(string t) { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = t, ["from"] = from } }); }
+        var box = Ui.NavyPanel(hud, "Take " + from);
+        var r = box.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(1, 0.5f); r.sizeDelta = new Vector2(182, 40);
+        // the tile: face down until you look
+        var back = Ui.Box(box.transform, "Tile", TileArt.Ivory); back.raycastTarget = false;
+        back.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(52, 28), new Vector2(-6, 0));
+        var face = Ui.Picture(back.transform, "Face", null); face.rectTransform.Fill(2); face.raycastTarget = false;
+        var q = Ui.Label(back.transform, "?", 15, new Color(0.45f, 0.4f, 0.32f), TextAnchor.MiddleCenter, Ui.LatinBold); q.rectTransform.Fill();
+        var look = Ui.Button(box.transform, "شوف", new Color(1, 1, 1, 0.1f), Ui.GoldLight, 11, () => Act("peek"));
+        ((RectTransform)look.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 30), new Vector2(64, 0));
+        Ui.Ring(look.transform, new Color(1, 0.85f, 0.4f, 0.7f));
+        FitText.OneLine(look.GetComponentInChildren<Text>());
+        var take = Ui.Button(box.transform, from == "top" ? "▲ خد" : "▼ خد", Ui.Gold, Ui.Ink, 12, () => Act("draw"));
+        ((RectTransform)take.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 30), new Vector2(5, 0));
+        FitText.OneLine(take.GetComponentInChildren<Text>());
+        box.gameObject.SetActive(false);
+        takeParts[box.gameObject] = (face, back, look.gameObject, q);
+        return box.gameObject;
+    }
+
     /// Two players, one against the other (no teams): the scores bar says all there is about both.
     static bool OneOnOne(TableView v) => v.seats.Count == 2 && v.mode != "team" && v.phase != "lobby";
 
@@ -1710,18 +1724,39 @@ public class GameUi : MonoBehaviour
         {
             bool fresh = yardEndSeen.StartsWith(v.id + ":" + v.round + ":") && !string.IsNullOrEmpty(v.yardEnd);
             yardEndSeen = ye;
-            if (fresh) app.Toast(Loc.T(v.yardEnd == "top" ? "الحجر اللي ركب كان من فوق: الدور ده كله السحب من فوق" : "الحجر اللي ركب كان من تحت: الدور ده كله السحب من تحت"), 3.5f);
+            if (fresh) app.Toast(Loc.T(v.yardEnd == "top" ? "أول حجر اتسحب من فوق: الدور ده كله السحب من فوق" : "أول حجر اتسحب من تحت: الدور ده كله السحب من تحت"), 3.5f);
         }
         var cam = app.cafe.cam;
         for (int k = 0; k < 2; k++)
         {
             var b = k == 0 ? takeTop : takeBottom;
-            if (b.activeSelf != need) b.SetActive(need);
-            if (!need) continue;
+            bool on = need && !(k == 1 && v.yard == 1);   // (one tile left: it's both ends; one box)
+            if (b.activeSelf != on) b.SetActive(on);
+            if (!on) continue;
             var sp = cam.WorldToScreenPoint(app.dominoTable.YardEnd(k));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, sp, null, out var local);
             // just left of the tile at that end (the tile is about 34 wide on the screen)
             ((RectTransform)b.transform).anchoredPosition = local + new Vector2(-30, 0);
+            // the tile: face up once you've looked at it
+            var (face, back, look, q) = takeParts[b];
+            int seen = k == 0 ? v.peekTop : v.peekBottom;
+            if (seen >= 0 && seen < Domino.Tiles.Length)
+            {
+                var tex = TileArt.FaceTexture(Domino.Tiles[seen][0], Domino.Tiles[seen][1]);
+                if (face.texture != tex) face.texture = tex;
+                if (!face.enabled) face.enabled = true;
+                if (q.enabled) q.enabled = false;
+                // a tile that fits glows gold
+                back.color = Domino.EndsFor(v.line, seen).Count > 0 ? new Color(1f, 0.93f, 0.62f) : TileArt.Ivory;
+                if (look.activeSelf) look.SetActive(false);
+            }
+            else
+            {
+                if (face.enabled) face.enabled = false;
+                if (!q.enabled) q.enabled = true;
+                back.color = TileArt.Ivory;
+                if (!look.activeSelf) look.SetActive(true);
+            }
         }
         if (need) { var say = Loc.T("مفيش حجر يركب: اسحب"); if (turnText.text != Arabic.Fix(say)) turnText.Set(say); }
     }

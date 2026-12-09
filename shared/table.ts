@@ -68,6 +68,8 @@ export class Table {
   yard: number[] = [];
   /** The end everybody draws from this round, once a drawn tile has fitted (null: either end). */
   yardEnd: YardEnd | null = null;
+  /** The round's first draw: the end tiles the player to draw has looked at (they stay in the boneyard). */
+  peek: { seat: number; top?: number; bottom?: number } | null = null;
   line: Line = newLine();
   turn = -1;
   passes = 0;
@@ -279,7 +281,7 @@ export class Table {
     }
     this.hands = this.hands.map(h => spreadHand(h));   // tiles with the same number are not handed out side by side
     this.yard = deck;
-    this.yardEnd = null;
+    this.yardEnd = null; this.peek = null;
     this.line = newLine();
     this.passes = 0;
     this.result = null;
@@ -337,6 +339,17 @@ export class Table {
       this.beginTurn(this.nextSeat(seat));
       return null;
     }
+    if (a.t === 'peek') {
+      // the round's first draw: look at the tile at one end (it stays there); then take one of them
+      if (this.block) return 'no_draw';
+      if (canPlay(this.line, hand)) return 'can_play';
+      if (!this.yard.length) return 'yard_empty';
+      if (this.yardEnd) return 'yard_locked';
+      if (a.from !== 'top' && a.from !== 'bottom') return 'bad_end';
+      if (!this.peek || this.peek.seat !== seat) this.peek = { seat };
+      this.peek[a.from] = a.from === 'top' ? this.yard[this.yard.length - 1] : this.yard[0];
+      return null;
+    }
     if (a.t === 'draw') {
       if (this.block) return 'no_draw';
       if (canPlay(this.line, hand)) return 'can_play';
@@ -345,8 +358,9 @@ export class Table {
       // the end: the round's end once one is set; else the player's pick (the computer picks either)
       const from: YardEnd = this.yardEnd ?? a.from ?? (Math.random() < 0.5 ? 'top' : 'bottom');
       insertSpread(hand, from === 'top' ? this.yard.pop()! : this.yard.shift()!);   // a drawn tile goes where it doesn't sit beside a tile of the same number
-      // a tile that fits: this end is everybody's end until the round is over
-      if (!this.yardEnd && canPlay(this.line, hand)) this.yardEnd = from;
+      // the round's first tile taken: its end is everybody's end until the round is over
+      if (!this.yardEnd) this.yardEnd = from;
+      this.peek = null;
       this.last = { t: 'draw', s: seat, k: ++this.v, from };
       // drawing gives a little time back so the player can look at the new tile
       if (this.turnEndsAt) this.turnEndsAt = Math.max(this.turnEndsAt, Date.now() + Math.min(5000, this.opts.turnMs));
@@ -531,7 +545,8 @@ export class Table {
         hat: s.hat, drink: s.drink, served: s.served, muted: s.muted || undefined, title: s.title || undefined, win: s.win || undefined,
       }),
       hand: you >= 0 && this.hands[you] ? this.hands[you].slice() : [],
-      line: this.line, yard: this.block ? 0 : this.yard.length, yardEnd: this.block ? null : this.yardEnd, block: this.block || undefined, open: this.line.f === null ? this.opening : null, turn: this.turn, turnEndsAt: this.turnEndsAt, turnMs: this.opts.turnMs,
+      line: this.line, yard: this.block ? 0 : this.yard.length, yardEnd: this.block ? null : this.yardEnd,
+      peek: this.peek && this.peek.seat === you && this.turn === you ? { top: this.peek.top, bottom: this.peek.bottom } : undefined, block: this.block || undefined, open: this.line.f === null ? this.opening : null, turn: this.turn, turnEndsAt: this.turnEndsAt, turnMs: this.opts.turnMs,
       round: this.round, scores: this.scores.slice(), last: this.last,
       result: reveal ? this.result : null, match: this.match, nextAt: this.nextAt, now: Date.now(), v: this.v,
     };

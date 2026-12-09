@@ -751,7 +751,7 @@ export class Hub {
         if (!a || typeof a !== 'object' || typeof a.t !== 'string') return err('bad_action');
         let e: string | null;
         if (table instanceof Table) {
-          e = table.act(uid, a.t === 'play' ? { t: 'play', id: Number(a.id), e: a.e as 'L' | 'R' | 'C' | undefined } : a.t === 'draw' ? { t: 'draw', from: a.from === 'top' || a.from === 'bottom' ? a.from : undefined } : { t: 'pass' });
+          e = table.act(uid, a.t === 'play' ? { t: 'play', id: Number(a.id), e: a.e as 'L' | 'R' | 'C' | undefined } : a.t === 'draw' ? { t: 'draw', from: a.from === 'top' || a.from === 'bottom' ? a.from : undefined } : a.t === 'peek' ? { t: 'peek', from: a.from === 'bottom' ? 'bottom' : 'top' } : { t: 'pass' });
         } else {
           // keep only the fields each kind of move uses, as numbers
           const n = (x: unknown) => Number(x);
