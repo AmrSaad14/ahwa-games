@@ -70,7 +70,7 @@ public class App : MonoBehaviour
     {
         if (I == null) return;
         if (Loc.En) ArabicCheck(name);
-        if (I.frame < RecordFps * 330) stills.Add((I.frame, name));
+        if (I.frame < RecordFps * 330 && !QuickShots) stills.Add((I.frame, name));   // (taken from the film later; quick shots: no film)
         else ScreenCapture.CaptureScreenshot(Path.Combine(ShotDir, name));
     }
     int frame; bool recordOn = true;
