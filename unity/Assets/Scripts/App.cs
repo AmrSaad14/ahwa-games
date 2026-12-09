@@ -118,7 +118,7 @@ public class App : MonoBehaviour
         QualitySettings.antiAliasing = 4;            // smooth edges
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
         // recording: game time steps a fixed amount per frame however slow the test machine draws, so the video plays smoothly
-        if (Recording) { Time.captureFramerate = RecordFps; Directory.CreateDirectory(Path.Combine(ShotDir, "frames")); }
+        if (Recording) { if (!QuickShots) Time.captureFramerate = RecordFps; Directory.CreateDirectory(Path.Combine(ShotDir, "frames")); }   // (quick shots: real time, no film)
     }
 
     void LateUpdate()
@@ -195,7 +195,7 @@ public class App : MonoBehaviour
         Ads.Begin();
 
         Perf.LogMemory("home");
-        if (Recording) StartCoroutine(Shots());
+        if (Recording) StartCoroutine(QuickShots ? QuickGameShots() : Shots());
     }
 
     /// A practice game against the computer is running on the phone.
@@ -1281,6 +1281,62 @@ public class App : MonoBehaviour
     }
 
     /* ---------- test recording ---------- */
+
+    /// "-quickshots": only the screens that changed most, fast: the home screen, then a game against the computer
+    /// of dominoes (one against one), chess, backgammon and ludo, a few pictures each; then the player quits.
+    static readonly bool QuickShots = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-quickshots") >= 0;
+    IEnumerator QuickGameShots()
+    {
+        yield return new WaitForSeconds(2f);
+        menus.FakeRace(); yield return new WaitForSeconds(1.5f); Still("q0-home.png");
+        Loc.Set(true); menus.FakeRace(); yield return new WaitForSeconds(1f); Still("q0-home-en.png");
+        foreach (var (mode, want, tag) in new[] { ("ffa2", "domino", "domino"), ("chess", "chess", "chess"), ("mahbousa", "tawla", "backgammon"), ("ludo2", "ludo", "ludo") })
+        {
+            if (view != null) Leave();
+            yield return new WaitForSeconds(0.6f);
+            Practice(mode);
+            float t0 = Time.time;
+            while ((view == null || view.game != want) && Time.time - t0 < 20) yield return null;
+            if (view == null || view.game != want) { Debug.Log("[shots] no " + tag + " game"); continue; }
+            yield return new WaitForSeconds(2.5f);
+            Still($"q-{tag}-1.png");
+            float played = 0; int shot = 2; bool tookShot = false;
+            while (played < 26f && view != null && view.phase == "play")
+            {
+                if (view.MyTurn)
+                {
+                    yield return new WaitForSeconds(0.8f);
+                    if (view == null || !view.MyTurn) continue;
+                    if (view.Board) boardGame.AutoMove();
+                    else
+                    {
+                        int pick = -1; char end = ' ';
+                        foreach (var id in view.hand)
+                        {
+                            if (view.open >= 0 && view.line.Empty && id != view.open) continue;
+                            var ends = Domino.EndsFor(view.line, id);
+                            if (ends.Count > 0) { pick = id; end = ends[0]; break; }
+                        }
+                        if (pick >= 0) Play(pick, end);
+                        else if (view.yard > 0 && string.IsNullOrEmpty(view.yardEnd))
+                        {
+                            // nothing fits: the two "take" buttons by the boneyard's ends
+                            if (!tookShot) { tookShot = true; yield return new WaitForSeconds(0.6f); Still("q-domino-take.png"); }
+                            Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "draw", ["from"] = Random.value < 0.5f ? "top" : "bottom" } });
+                        }
+                        yield return new WaitForSeconds(0.4f);
+                    }
+                }
+                if (played > 8f * (shot - 1) && shot <= 3) { Still($"q-{tag}-{shot}.png"); shot++; }
+                played += Time.deltaTime;
+                yield return null;
+            }
+        }
+        if (view != null) Leave();
+        yield return new WaitForSeconds(1f);
+        Debug.Log("[shots] quick shots done");
+        Application.Quit();
+    }
 
     /// The café, moving in on the tables, then (when the server answers) a real game of dominoes against
     /// the computer, playing the first tile that fits each turn; waits for the server aren't recorded.
