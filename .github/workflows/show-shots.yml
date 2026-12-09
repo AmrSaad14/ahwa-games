@@ -23,5 +23,7 @@ jobs:
               n = os.path.basename(f)[:-4]
               im = Image.open(f).convert('RGB'); im.thumbnail((1280, 1280))
               b = io.BytesIO(); im.save(b, 'JPEG', quality=80)
-              print('=====SHOT ' + n); print(base64.b64encode(b.getvalue()).decode()); print('=====END ' + n)
+              print('=====SHOT ' + n); e = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(e), 4000): print(e[i:i + 4000])   # (a log line can't be very long)
+              print('=====END ' + n)
           PY
