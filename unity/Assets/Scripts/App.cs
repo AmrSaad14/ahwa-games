@@ -1287,6 +1287,7 @@ public class App : MonoBehaviour
     static readonly bool QuickShots = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-quickshots") >= 0;
     IEnumerator QuickGameShots()
     {
+        recordOn = false;   // (no film: the film's own capture each frame would take the place of these pictures)
         yield return new WaitForSeconds(2f);
         menus.FakeRace(); yield return new WaitForSeconds(1.5f); Still("q0-home.png");
         Loc.Set(true); menus.FakeRace(); yield return new WaitForSeconds(1f); Still("q0-home-en.png");
