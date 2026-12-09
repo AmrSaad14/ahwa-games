@@ -1612,18 +1612,18 @@ public class GameUi : MonoBehaviour
     {
         void Act(string t) { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = t, ["from"] = from } }); }
         var box = Ui.NavyPanel(hud, "Take " + from);
-        var r = box.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(1, 0.5f); r.sizeDelta = new Vector2(182, 40);
+        var r = box.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0, 0.5f); r.sizeDelta = new Vector2(182, 40);
         // the tile: face down until you look
         var back = Ui.Box(box.transform, "Tile", TileArt.Ivory); back.raycastTarget = false;
-        back.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(52, 28), new Vector2(-6, 0));
+        back.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(52, 28), new Vector2(6, 0));
         var face = Ui.Picture(back.transform, "Face", null); face.rectTransform.Fill(2); face.raycastTarget = false;
         var q = Ui.Label(back.transform, "?", 15, new Color(0.45f, 0.4f, 0.32f), TextAnchor.MiddleCenter, Ui.LatinBold); q.rectTransform.Fill();
         var look = Ui.Button(box.transform, "شوف", new Color(1, 1, 1, 0.1f), Ui.GoldLight, 11, () => Act("peek"));
-        ((RectTransform)look.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 30), new Vector2(64, 0));
+        ((RectTransform)look.transform).Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(56, 30), new Vector2(-64, 0));
         Ui.Ring(look.transform, new Color(1, 0.85f, 0.4f, 0.7f));
         FitText.OneLine(look.GetComponentInChildren<Text>());
         var take = Ui.Button(box.transform, from == "top" ? "▲ خد" : "▼ خد", Ui.Gold, Ui.Ink, 12, () => Act("draw"));
-        ((RectTransform)take.transform).Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(56, 30), new Vector2(5, 0));
+        ((RectTransform)take.transform).Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(56, 30), new Vector2(-5, 0));
         FitText.OneLine(take.GetComponentInChildren<Text>());
         box.gameObject.SetActive(false);
         takeParts[box.gameObject] = (face, back, look.gameObject, q);
@@ -1735,8 +1735,9 @@ public class GameUi : MonoBehaviour
             if (!on) continue;
             var sp = cam.WorldToScreenPoint(app.dominoTable.YardEnd(k));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, sp, null, out var local);
-            // just left of the tile at that end (the tile is about 34 wide on the screen)
-            ((RectTransform)b.transform).anchoredPosition = local + new Vector2(-30, 0);
+            // just right of the tile at that end (the tile is about 34 wide on the screen), on the floor beside the
+            // table, clear of the tiles played
+            ((RectTransform)b.transform).anchoredPosition = local + new Vector2(30, 0);
             // the tile: face up once you've looked at it
             var (face, back, look, q) = takeParts[b];
             int seen = k == 0 ? v.peekTop : v.peekBottom;
