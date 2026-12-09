@@ -15,10 +15,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: logs, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}', path: art }
       - run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
-          ls -R art | head -40
-          for f in $(find art -name 'q*.png' | sort); do
-            n=$(basename "$f" .png)
-            ffmpeg -loglevel error -y -i "$f" -vf scale=1280:-1 -q:v 4 "/tmp/$n.jpg" || continue
-            echo "=====SHOT $n"; base64 -w 0 "/tmp/$n.jpg"; echo; echo "=====END $n"
-          done
+          pip install -q pillow
+          python3 - <<'PY'
+          import glob, os, io, base64
+          from PIL import Image
+          for f in sorted(glob.glob('art/**/q*.png', recursive=True)):
+              n = os.path.basename(f)[:-4]
+              im = Image.open(f).convert('RGB'); im.thumbnail((1280, 1280))
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=80)
+              print('=====SHOT ' + n); print(base64.b64encode(b.getvalue()).decode()); print('=====END ' + n)
+          PY
