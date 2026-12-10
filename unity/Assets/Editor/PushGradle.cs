@@ -161,6 +161,21 @@ public class PushGradle : IPostGenerateGradleAndroidProject
                 "    <meta-data android:name=\"com.facebook.sdk.AdvertiserIDCollectionEnabled\" android:value=\"true\" />\n  ");
             File.WriteAllText(manifest, m);
         }
+        // Android 11 and later hide other apps unless the manifest names them: without these the SDK can't reach the
+        // Facebook, Instagram and Facebook Lite apps on the phone, which hold what Meta needs to tell that an install
+        // came from one of its ads (the attribution id, the Meta install referrer); Ads Manager then counts 0 installs
+        m = File.ReadAllText(manifest);
+        if (!m.Contains("com.facebook.katana"))
+        {
+            int app = m.IndexOf("<application", System.StringComparison.Ordinal);
+            if (app >= 0)
+            {
+                m = m.Insert(app,
+                    "<queries>\n    <package android:name=\"com.facebook.katana\" />\n    <package android:name=\"com.instagram.android\" />\n" +
+                    "    <package android:name=\"com.facebook.lite\" />\n    <package android:name=\"com.facebook.orca\" />\n  </queries>\n  ");
+                File.WriteAllText(manifest, m);
+            }
+        }
         Debug.Log("[facebook] app events are on (app " + id + ")");
     }
 
