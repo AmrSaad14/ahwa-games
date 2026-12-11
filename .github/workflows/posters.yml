@@ -1,0 +1,73 @@
+# Film-quality stills of the café regulars for adverts: Blender Cycles, 4K, transparent backgrounds with
+# floor shadows. One job per character (whole body + head and shoulders) and one for the group.
+# Results go to the "char-posters" release. Run by hand only.
+name: Posters
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: posters
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [AmFathi, CaptainSami, Ziko, Mona, Nada, HajjMahmoud, group]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            blender
+            packs
+            mpfb.zip
+          key: blender-4.2-mpfb-2.0.18-packs-v1
+
+      - name: Blender, MPFB and the asset packs
+        run: |
+          set +e
+          mkdir -p out packs
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          if [ ! -x blender/blender ]; then
+            V=$(curl -s https://download.blender.org/release/Blender4.2/ | grep -o 'blender-4\.2\.[0-9]*-linux-x64\.tar\.xz' | sort -V | tail -1)
+            curl -sL --retry 3 --max-time 900 "https://download.blender.org/release/Blender4.2/$V" | tar -xJ
+            mv blender-4.2.*-linux-x64 blender
+          fi
+          if [ ! -s mpfb.zip ]; then
+            curl -sL --retry 3 --max-time 300 -o mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0"
+          fi
+          [ $(ls packs/*.zip 2>/dev/null | wc -l) -ge 18 ] || gh release download mpfb-packs -D packs --clobber
+          ./blender/blender -b --command extension install-file -r user_default -e mpfb.zip > out/setup.txt 2>&1
+          echo "packs: $(ls packs | wc -l)" >> out/setup.txt
+          true
+
+      - name: Render
+        run: |
+          set +e
+          if [ "${{ matrix.shot }}" = group ]; then MODE=group; ONLY=; else MODE=solo; ONLY=${{ matrix.shot }}; fi
+          OUT=$PWD/out PACKS=$PWD/packs POSTER=$MODE ONLY=$ONLY ./blender/blender -b -P tools/characters/make.py > out/blender.txt 2>&1
+          echo "blender exit $?" >> out/setup.txt
+          mv out/make.txt out/make-${{ matrix.shot }}.txt
+          mv out/setup.txt out/setup-${{ matrix.shot }}.txt
+          tail -c 1000000 out/blender.txt > out/blender-${{ matrix.shot }}.txt
+          ls -la out
+          true
+
+      - name: Publish
+        if: always()
+        run: |
+          set +e
+          files=$(ls out/poster-*.png out/make-*.txt out/setup-*.txt out/blender-*.txt 2>/dev/null)
+          for try in 1 2 3 4 5; do
+            if gh release view char-posters >/dev/null 2>&1; then gh release upload char-posters $files --clobber && break
+            else gh release create char-posters $files --title "Character posters" --target "$GITHUB_SHA" --prerelease --notes "Film-quality character stills" && break; fi
+            sleep $((RANDOM % 20 + 10))
+          done

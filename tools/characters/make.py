@@ -5,6 +5,7 @@
 # of the face and the whole body, and a .glb for the game.
 import bpy, bmesh, os, sys, glob, zipfile, traceback, importlib, math
 from mathutils import Vector, Euler, Matrix
+POSTER = os.environ.get("POSTER")   # "solo" or "group": film-quality stills for adverts (no game export)
 CAM = None   # the studio camera (set once it exists; the export uses it for the open-mouth picture)
 
 OUT = os.environ.get("OUT", "/tmp/out")
@@ -541,8 +542,13 @@ def build(spec, x):
         HumanObjectProperties.set_value(k, v, entity_reference=basemesh)
     TargetService.reapply_macro_details(basemesh)
     skin = find(spec["skin"] + ".mhmat", "skins")
-    if skin: HumanService.set_character_skin(skin, basemesh, skin_type="GAMEENGINE")
-    if spec.get("skin_dark"): d = spec["skin_dark"]; tint_material(basemesh, (1 - d * 0.55, 1 - d * 0.75, 1 - d * 0.92))
+    if skin:
+        try: HumanService.set_character_skin(skin, basemesh, skin_type="ENHANCED_SSS" if POSTER else "GAMEENGINE")
+        except Exception: p(traceback.format_exc()); HumanService.set_character_skin(skin, basemesh, skin_type="GAMEENGINE")
+    if spec.get("skin_dark"):
+        d = spec["skin_dark"]
+        try: tint_material(basemesh, (1 - d * 0.55, 1 - d * 0.75, 1 - d * 0.92))
+        except Exception: p(traceback.format_exc())
     rig = HumanService.add_builtin_rig(basemesh, "mixamo_unity")
     rig.name = spec["name"] + "_Rig"
     parts = [("eyes", "high-poly.mhclo", "Eyes"), ("eyebrows", spec["brows"] + ".mhclo", "Eyebrows"), ("eyelashes", "eyelashes02.mhclo", "Eyelashes")]
@@ -553,7 +559,8 @@ def build(spec, x):
         path = find(fname, sub)
         if not path: continue
         try:
-            o = HumanService.add_mhclo_asset(path, basemesh, asset_type=kind, material_type="GAMEENGINE", subdiv_levels=0)
+            sub_lv = 1 if POSTER and kind == "Clothes" and not any(w in fname for w in ("glasses", "beard", "moustache", "earrings")) else 0
+            o = HumanService.add_mhclo_asset(path, basemesh, asset_type=kind, material_type="GAMEENGINE", subdiv_levels=sub_lv)
             objs[fname[:-6]] = o
             if kind == "Clothes" and o is not None and not any(w in fname for w in ("glasses", "beard", "moustache", "earrings")):
                 d = o.modifiers.new("Offset", "DISPLACE"); d.mid_level = 0.0; d.strength = 0.004
@@ -780,35 +787,179 @@ def export(spec, basemesh, rig):
     p("  exported", spec["name"], round(os.path.getsize(path) / 1e6, 1), "MB,", tris, "faces")
     for o in objs: bpy.data.objects.remove(o, do_unlink=True)
 
+
+# ---------- posters (film-quality stills for the adverts) ----------
+def relax_pose(rig, spec):
+    """From MakeHuman's A-pose to standing at ease: upper arms down by the sides (a little out, more for a belly),
+    elbows a touch bent, turned in world space so it works whatever the bones' own axes are."""
+    pb = rig.pose.bones
+    M = rig.matrix_world
+    def turn(name, axis, ang):
+        b = pb.get(name)
+        if b is None: p("  no bone", name); return
+        bpy.context.view_layer.update()
+        hw = M @ b.head
+        R = Matrix.Translation(hw) @ Matrix.Rotation(ang, 4, axis) @ Matrix.Translation(-hw)
+        b.matrix = M.inverted() @ R @ M @ b.matrix
+        bpy.context.view_layer.update()
+    for side in ("Left", "Right"):
+        b = pb.get(f"mixamorig:{side}Arm")
+        if b is None: p("  no arm bone", side); continue
+        bpy.context.view_layer.update()
+        d = (M.to_3x3() @ (b.tail - b.head)).normalized()
+        sgn = 1 if d.x > 0 else -1
+        cur = math.atan2(abs(d.x), -d.z)                       # 0 = straight down
+        want = math.radians(8 + 16 * spec["weight"])
+        turn(f"mixamorig:{side}Arm", "Y", sgn * (cur - want))
+        turn(f"mixamorig:{side}ForeArm", "X", -math.radians(14))
+    bpy.context.view_layer.update()
+
+def film_setup(res, samples=160):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
+    sc.cycles.samples = samples; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.01
+    sc.cycles.use_denoising = True
+    try: sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception: pass
+    sc.cycles.max_bounces = 12; sc.cycles.transparent_max_bounces = 64; sc.cycles.transmission_bounces = 12
+    sc.render.resolution_x, sc.render.resolution_y = res; sc.render.resolution_percentage = 100
+    sc.render.film_transparent = True
+    try: sc.cycles.film_transparent_glass = True
+    except Exception: pass
+    sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.image_settings.compression = 15
+    sc.view_settings.view_transform = "AgX"
+    try: sc.view_settings.look = "AgX - Medium High Contrast"
+    except Exception: pass
+    # a warm interior light for reflections (hidden by the transparent film), else a plain warm colour
+    w = bpy.data.worlds.new("Film"); sc.world = w; w.use_nodes = True
+    nt = w.node_tree; bg = nt.nodes["Background"]
+    exr = sorted(glob.glob(os.path.join(os.path.dirname(bpy.app.binary_path), "*", "datafiles", "studiolights", "world", "interior.exr")))
+    if exr:
+        env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(exr[0])
+        nt.links.new(env.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 0.35
+    else:
+        bg.inputs["Color"].default_value = (0.32, 0.24, 0.18, 1); bg.inputs["Strength"].default_value = 0.4
+    # the floor only catches shadows (they stay in the picture's alpha, for laying over any background)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
+    fl = bpy.context.active_object; fl.name = "ShadowFloor"; fl.is_shadow_catcher = True
+    bpy.ops.object.camera_add(); cam = bpy.context.active_object; sc.camera = cam
+    cam.data.sensor_fit = "VERTICAL"; cam.data.sensor_height = 24
+    return cam
+
+def light(name, loc, aim, energy, size, col):
+    bpy.ops.object.light_add(type="AREA", location=loc)
+    l = bpy.context.active_object; l.name = name; l.data.energy = energy; l.data.size = size; l.data.color = col
+    l.data.shape = "DISK" if size < 1 else "RECTANGLE"
+    if l.data.shape == "RECTANGLE": l.data.size_y = size * 1.6
+    l.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    return l
+
+def lights_around(c, scale=1.0):
+    """Key (big warm softbox, front left), fill (cool, front right), two rims (warm and amber) for edges that
+    read on any background, and a soft top light for hats and hair."""
+    x, y = c.x, c.y
+    k = scale * scale
+    light("Key", (x - 2.4 * scale, y - 3.0 * scale, 2.6), (x, y, 1.35), 900 * k, 2.2 * scale, (1.0, 0.9, 0.78))
+    light("Fill", (x + 3.0 * scale, y - 2.4 * scale, 1.5), (x, y, 1.1), 260 * k, 3.0 * scale, (0.82, 0.88, 1.0))
+    light("RimL", (x - 1.8 * scale, y + 2.6 * scale, 2.4), (x, y, 1.4), 700 * k, 1.0 * scale, (1.0, 0.82, 0.6))
+    light("RimR", (x + 1.9 * scale, y + 2.4 * scale, 2.0), (x, y, 1.3), 550 * k, 1.0 * scale, (1.0, 0.72, 0.45))
+    light("Top", (x, y, 4.0), (x, y, 1.0), 250 * k, 2.0 * scale, (1.0, 0.95, 0.9))
+
+def frame(cam, look_at, height, lens, side=0.33, cam_z=None, fit="VERTICAL"):
+    """Puts the camera so that `height` metres (or width, when fitting horizontally) fill the frame."""
+    cam.data.lens = lens
+    cam.data.sensor_fit = fit
+    sensor = cam.data.sensor_height if fit == "VERTICAL" else cam.data.sensor_width
+    dist = (height / 2) / math.tan(math.atan(sensor / 2 / lens))
+    off = Vector((side, -1, 0)).normalized() * dist
+    cam.location = Vector((look_at.x + off.x, look_at.y + off.y, look_at.z if cam_z is None else cam_z))
+    cam.rotation_euler = (look_at - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.dof.use_dof = False
+
+def render_to(name):
+    bpy.context.scene.render.filepath = os.path.join(OUT, name)
+    import time; t = time.time()
+    bpy.ops.render.render(write_still=True)
+    p("  rendered", name, round(time.time() - t), "s")
+
+def remove_lights():
+    for o in [o for o in bpy.data.objects if o.type == "LIGHT"]: bpy.data.objects.remove(o, do_unlink=True)
+
+def posters(built):
+    for spec, basemesh, rig in built:
+        try: relax_pose(rig, spec)
+        except Exception: p(traceback.format_exc())
+        try: smooth(basemesh, 1)
+        except Exception: p(traceback.format_exc())
+    if POSTER == "solo":
+        cam = film_setup((2160, 3240))
+        for spec, basemesh, rig in built:
+            rig.location = (0, 0, 0); bpy.context.view_layer.update()
+            top, rx, ry = head_frame(basemesh)
+            remove_lights(); lights_around(Vector((top.x, top.y, 0)))
+            try:
+                # whole body: a slightly low camera (a little heroic), feet to hat with room around
+                h = top.z + (0.25 if spec.get("hat") else 0.16)
+                frame(cam, Vector((top.x, top.y, h * 0.5)), h * 1.08, 85, side=0.3, cam_z=h * 0.42)
+                render_to(f"poster-body-{spec['name']}.png")
+                # head and shoulders
+                frame(cam, Vector((top.x, top.y, top.z - 0.24)), 0.74, 105, side=0.36, cam_z=top.z - 0.2)
+                render_to(f"poster-bust-{spec['name']}.png")
+            except Exception:
+                p(traceback.format_exc())
+    else:
+        cam = film_setup((3840, 2160), samples=192)
+        # a shallow arc, everyone turned toward the camera; the elders in the middle
+        order = ["Ziko", "Nada", "AmFathi", "HajjMahmoud", "CaptainSami", "Mona"]
+        by = {s["name"]: (s, b, r) for s, b, r in built}
+        names = [n for n in order if n in by]
+        gap = 0.78
+        for i, n in enumerate(names):
+            s, b, r = by[n]
+            u = i - (len(names) - 1) / 2
+            r.location = (u * gap, 0.14 * u * u, 0)
+            r.rotation_euler = (0, 0, -math.atan2(u * gap, 9.0) * 0.9)
+        bpy.context.view_layer.update()
+        remove_lights(); lights_around(Vector((0, 0.3, 0)), scale=1.6)
+        width = (len(names) - 1) * gap + 1.2
+        frame(cam, Vector((0, 0.4, 1.02)), width, 50, side=0.0, cam_z=1.15, fit="HORIZONTAL")
+        render_to("poster-group.png")
+        # tighter: the four in the middle, for a second framing
+        frame(cam, Vector((0, 0.2, 1.12)), 3 * gap + 0.9, 60, side=0.0, cam_z=1.25, fit="HORIZONTAL")
+        render_to("poster-group-close.png")
+
 try:
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     built = []
+    only = os.environ.get("ONLY")
     for i, spec in enumerate(REGULARS):
+        if POSTER == "solo" and only and spec["name"] != only: continue
         try:
             built.append((spec, *build(spec, (i - 2.5) * 1.2)))
         except Exception:
             p(traceback.format_exc())
-    shrink_images(1024)
-    cam = studio(); CAM = cam
-    only = os.environ.get("ONLY")
-    for spec, basemesh, rig in built:
-        if only and spec["name"] != only: continue
-        # hide everyone else (fast renders, no one in the background)
-        for s2, b2, r2 in built:
-            hide = r2 is not rig
-            for o in [r2] + ObjectService.get_list_of_children(r2): o.hide_render = hide
-        top, rx, ry = head_frame(basemesh)
-        face = Vector((top.x, top.y, top.z - 0.12))
-        try:
-            shoot(cam, face, 0.75, 85, f"face-{spec['name']}.png", 0.02)
-            shoot(cam, Vector((top.x, top.y, top.z * 0.52)), 3.4, 50, f"body-{spec['name']}.png", 0.15)
-        except Exception:
-            p(traceback.format_exc())
-    for spec, basemesh, rig in built:
-        if only and spec["name"] != only: continue
-        try: export(spec, basemesh, rig)
-        except Exception: p(traceback.format_exc())
+    if POSTER:
+        posters(built)
+    else:
+        shrink_images(1024)
+        cam = studio(); CAM = cam
+        for spec, basemesh, rig in built:
+            if only and spec["name"] != only: continue
+            # hide everyone else (fast renders, no one in the background)
+            for s2, b2, r2 in built:
+                hide = r2 is not rig
+                for o in [r2] + ObjectService.get_list_of_children(r2): o.hide_render = hide
+            top, rx, ry = head_frame(basemesh)
+            face = Vector((top.x, top.y, top.z - 0.12))
+            try:
+                shoot(cam, face, 0.75, 85, f"face-{spec['name']}.png", 0.02)
+                shoot(cam, Vector((top.x, top.y, top.z * 0.52)), 3.4, 50, f"body-{spec['name']}.png", 0.15)
+            except Exception:
+                p(traceback.format_exc())
+        for spec, basemesh, rig in built:
+            if only and spec["name"] != only: continue
+            try: export(spec, basemesh, rig)
+            except Exception: p(traceback.format_exc())
     p("done")
 except Exception:
     p(traceback.format_exc())
-log.flush()
