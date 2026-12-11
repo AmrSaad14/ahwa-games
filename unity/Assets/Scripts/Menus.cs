@@ -327,7 +327,8 @@ public partial class Menus : MonoBehaviour
             eventText.Set((Loc.En ? ev.Str("en") : ev.Str("ar")) + (sp > 1 ? "  ·  " + Loc.T("نقط الموسم") + " ×" + sp : ""));
         }
         var pz = u.Obj("prize");
-        if (pz != null) { prizeOn = pz.Bool("on"); prizeEgp = (int)pz.Num("egp", prizeEgp); }
+        // (not on the iPhone: App Store rule 5.3, real-money prizes beside paid items)
+        if (pz != null) { prizeOn = pz.Bool("on") && Application.platform != RuntimePlatform.IPhonePlayer; prizeEgp = (int)pz.Num("egp", prizeEgp); }
         UpdatePrizeBanner(); AskRace();
         // a prize to claim (or one on its way): the red chip on the home screen
         int waiting = 0, coming = 0;

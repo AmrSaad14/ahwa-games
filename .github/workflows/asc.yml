@@ -1,0 +1,28 @@
+# App Store Connect, with the team key (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 secrets): the in-app purchases
+# (tools/asc/products.mjs) and the store listing (tools/asc/listing.mjs). Run by hand.
+name: App Store Connect
+on:
+  workflow_dispatch:
+    inputs:
+      task: { description: 'products, listing, or both', required: true, default: 'both' }
+permissions:
+  contents: read
+jobs:
+  asc:
+    runs-on: ubuntu-24.04
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      REVIEW_PHONE: ${{ vars.REVIEW_PHONE }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Purchases
+        if: inputs.task == 'products' || inputs.task == 'both'
+        run: node tools/asc/products.mjs
+      - name: Listing
+        if: inputs.task == 'listing' || inputs.task == 'both'
+        run: node tools/asc/listing.mjs
