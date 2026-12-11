@@ -117,6 +117,56 @@ jobs:
           cd ios
           pod install --repo-update 2>&1 | tail -30
 
+      - uses: actions/checkout@v4
+        with: { path: repo, sparse-checkout: tools/asc, lfs: false }
+
+      - name: App Store signing (a distribution certificate and profile, made with the App Store Connect key)
+        if: inputs.upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -e
+          mkdir -p ~/sign && cd ~/sign
+          openssl genrsa -out key.pem 2048 2>/dev/null
+          openssl req -new -key key.pem -subj "/CN=Board Battles CI/C=EG" -out csr.pem
+          node "$GITHUB_WORKSPACE/repo/tools/asc/signing.mjs" csr.pem .
+          openssl x509 -inform DER -in dist.cer -out dist.pem
+          PASS=$(openssl rand -hex 16)
+          openssl pkcs12 -export -legacy -inkey key.pem -in dist.pem -out dist.p12 -passout pass:$PASS 2>/dev/null || openssl pkcs12 -export -inkey key.pem -in dist.pem -out dist.p12 -passout pass:$PASS
+          KC=$RUNNER_TEMP/sign.keychain-db
+          security create-keychain -p "$PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$PASS" "$KC"
+          security import dist.p12 -k "$KC" -P "$PASS" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASS" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+          UUID=$(sed -n 1p profile.txt); NAME=$(sed -n 2p profile.txt)
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$d"; cp profile.mobileprovision "$d/$UUID.mobileprovision"; done
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+          rm -f key.pem dist.p12
+          # the app signs with the profile; the framework and the pods with the certificate only
+          cd "$GITHUB_WORKSPACE/ios"
+          ruby -e '
+            require "xcodeproj"
+            p = Xcodeproj::Project.open("Unity-iPhone.xcodeproj")
+            p.targets.each do |t|
+              t.build_configurations.each do |c|
+                s = c.build_settings
+                s["DEVELOPMENT_TEAM"] = ENV["TEAM"]
+                s["CODE_SIGN_STYLE"] = "Manual"
+                s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+                s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"
+                s["PROVISIONING_PROFILE_SPECIFIER"] = t.name == "Unity-iPhone" ? ENV["PROFILE_NAME"] : ""
+                s["PROVISIONING_PROFILE"] = ""
+              end
+            end
+            p.save
+            puts "signing set for: " + p.targets.map(&:name).join(", ")
+          '
       - name: Compile (and with the App Store Connect key, sign and upload)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -132,9 +182,9 @@ jobs:
             mkdir -p ~/.appstoreconnect/private_keys
             KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
             printf '%s' "$ASC_KEY_P8" > "$KEY"
-            AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+            AUTH="-authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
             xcodebuild -workspace Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
-              -archivePath ../BoardBattles.xcarchive archive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH > ../logs/xcode.log 2>&1
+              -archivePath ../BoardBattles.xcarchive archive > ../logs/xcode.log 2>&1
             rc=$?; grep -E "error:|ARCHIVE" ../logs/xcode.log | head -80; [ $rc -eq 0 ] || exit $rc
             cat > ../export.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -143,7 +193,9 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>com.ahwa.boardbattles</key><string>$PROFILE_NAME</string></dict>
             <key>uploadSymbols</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
