@@ -129,8 +129,34 @@ jobs:
 
       # Build artifacts work in the private repository (releases may be refused there). Play release
       # (play-release.yml) takes the app bundle from here.
+      - name: Facebook check (the release bundle must count installs for Meta ads, or the build fails)
+        run: |
+          f=build/android/BoardBattles.aab
+          [ -f "$f" ] || { echo "no app bundle"; exit 1; }
+          curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar /tmp/bt.jar dump manifest --bundle "$f" > /tmp/manifest.xml
+          rm -rf /tmp/dex && unzip -o -q "$f" 'base/dex/*' -d /tmp/dex
+          cat /tmp/dex/base/dex/*.dex > /tmp/all.dex
+          bad=0
+          need() { if grep -q -- "$2" "$3"; then echo "ok   $1"; else echo "MISSING  $1"; bad=1; fi; }
+          need "the app id in the manifest"            'com.facebook.sdk.ApplicationId' /tmp/manifest.xml
+          need "the client token in the manifest"      'com.facebook.sdk.ClientToken' /tmp/manifest.xml
+          need "automatic app events on"               'AutoLogAppEventsEnabled' /tmp/manifest.xml
+          need "advertising id collection on"          'AdvertiserIDCollectionEnabled' /tmp/manifest.xml
+          need "the advertising id permission"         'com.google.android.gms.permission.AD_ID' /tmp/manifest.xml
+          need "the Play install referrer permission"  'BIND_GET_INSTALL_REFERRER_SERVICE' /tmp/manifest.xml
+          need "the Facebook app visible (queries)"    'com.facebook.katana' /tmp/manifest.xml
+          need "the Instagram app visible (queries)"   'com.instagram.android' /tmp/manifest.xml
+          need "the SDK's start-up provider"           'com.facebook.internal.FacebookInitProvider' /tmp/manifest.xml
+          need "the SDK's app events, whole"           'Lcom/facebook/appevents/AppEventsLogger' /tmp/all.dex
+          need "the SDK's install report, whole"       'Lcom/facebook/appevents/internal/' /tmp/all.dex
+          need "the SDK's attribution ids, whole"      'Lcom/facebook/internal/AttributionIdentifiers' /tmp/all.dex
+          need "the Play install referrer library"     'Lcom/android/installreferrer/api/InstallReferrerClient' /tmp/all.dex
+          if [ "$bad" = 1 ]; then echo "::error::This build can't count installs for Meta ads: it isn't kept or released"; exit 1; fi
+
       - name: Keep the app bundle (artifact "aab")
-        if: always()
+        # (only a bundle that passed the Facebook check: Play releases take the newest kept bundle)
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: aab
