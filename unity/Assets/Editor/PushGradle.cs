@@ -63,6 +63,10 @@ public class PushGradle : IPostGenerateGradleAndroidProject
             "-dontwarn com.ironsource.**\n" +
             "-dontwarn com.google.android.gms.**\n" +
             "-dontwarn com.facebook.**\n" +
+            // Meta's SDK finds parts of itself by name (the install report, the install referrer, automatic events):
+            // keep all of it whole, or R8 strips what reports an install and Meta counts none
+            "-keep class com.facebook.** { *; }\n" +
+            "-keep class com.android.installreferrer.** { *; }\n" +
             "-dontwarn javax.annotation.**\n");
         if (!g.Contains("proguard-bb.txt"))
             File.AppendAllText(gradle, "\n// the keep rules for R8 (Editor/PushGradle.cs)\nandroid {\n    defaultConfig {\n        consumerProguardFiles 'proguard-bb.txt'\n    }\n}\n");
