@@ -55,14 +55,16 @@ await step('age rating', async () => {
     // no parental controls or age checks of its own; no weapons, no health topics, not a social network
     advertising: true, userGeneratedContent: true, messagingAndChat: true, socialMedia: false,
     parentalControls: false, ageAssurance: false, healthOrWellnessTopics: false, gunsOrOtherWeapons: 'NONE',
+    datingAndRelationships: false, sharedLocation: false, socialMediaAgeRestricted: false,
   };
   // (only the questions this declaration has: Apple adds new ones from time to time)
-  const attrs = {}; for (const k of Object.keys(want)) if (k in (ar.attributes || {}) || ['advertising', 'userGeneratedContent', 'messagingAndChat', 'socialMedia', 'parentalControls', 'ageAssurance', 'healthOrWellnessTopics', 'gunsOrOtherWeapons'].includes(k)) attrs[k] = want[k];
+  const attrs = {}; for (const k of Object.keys(want)) if (k in (ar.attributes || {}) || ['advertising', 'userGeneratedContent', 'messagingAndChat', 'socialMedia', 'parentalControls', 'ageAssurance', 'healthOrWellnessTopics', 'gunsOrOtherWeapons', 'datingAndRelationships', 'sharedLocation', 'socialMediaAgeRestricted'].includes(k)) attrs[k] = want[k];
   await patch(`/v1/ageRatingDeclarations/${ar.id}`, { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: attrs } });
   const left = Object.entries(ar.attributes || {}).filter(([k, v]) => v === null && !(k in attrs)).map(([k]) => k);
   if (left.length) console.log('     still to answer in App Store Connect:', left.join(', '));
 });
 
+await step('content rights (no third-party content)', () => patch(`/v1/apps/${app.id}`, { data: { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' } } }));
 await step('free', async () => {
   const pts = await get(`/v1/apps/${app.id}/appPricePoints?filter[territory]=EGY&limit=200`);
   const free = pts.data.find(p => parseFloat(p.attributes.customerPrice) === 0);
