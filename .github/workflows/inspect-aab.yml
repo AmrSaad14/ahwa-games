@@ -1,0 +1,26 @@
+# Prints what a build's app bundle declares that Meta's SDK depends on (its merged manifest: providers, queries,
+# Facebook meta-data, the install referrer), to check ads measurement without installing the app.
+name: Inspect app bundle
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'Unity build run id', required: true }
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: aab, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}', path: aab }
+      - run: |
+          curl -sSL -o bt.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          f=$(find aab -name '*.aab' | head -1); echo "bundle: $f"
+          java -jar bt.jar dump manifest --bundle "$f" > manifest.xml
+          echo "--- package / version"; grep -oE '(package|android:versionCode|android:versionName)="[^"]*"' manifest.xml | head -3
+          echo "--- facebook / meta"; grep -n -iE 'facebook|instagram|katana|InstallReferrer|install_referrer|AD_ID|queries' manifest.xml | head -60
+          echo "--- dex: facebook packages"
+          unzip -o -q "$f" 'base/dex/*' -d dex
+          for d in dex/base/dex/*.dex; do strings "$d" | grep -oE 'Lcom/facebook/[a-z]+/[a-zA-Z]+' ; done | sort | uniq -c | sort -rn | head -25
+          for d in dex/base/dex/*.dex; do strings "$d" | grep -oE 'Lcom/android/installreferrer[^;]*' ; done | sort -u | head -5
