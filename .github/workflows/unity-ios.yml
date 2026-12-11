@@ -150,6 +150,7 @@ jobs:
           rm -f key.pem dist.p12
           # the app signs with the profile; the framework and the pods with the certificate only
           cd "$GITHUB_WORKSPACE/ios"
+          export PROFILE_NAME="$NAME"
           ruby -e '
             require "xcodeproj"
             p = Xcodeproj::Project.open("Unity-iPhone.xcodeproj")
