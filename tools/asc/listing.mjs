@@ -51,12 +51,31 @@ await step('age rating', async () => {
     sexualContentGraphicAndNudity: 'NONE', sexualContentOrNudity: 'NONE', violenceCartoonOrFantasy: 'NONE',
     violenceRealistic: 'NONE', violenceRealisticProlongedGraphicOrSadistic: 'NONE', contests: 'NONE',
     gambling: false, unrestrictedWebAccess: false, lootBox: false,
+    // (the newer questions) ads are shown; players chat and pick names and pictures (with reporting and blocking);
+    // no parental controls or age checks of its own; no weapons, no health topics, not a social network
+    advertising: true, userGeneratedContent: true, messagingAndChat: true, socialMedia: false,
+    parentalControls: false, ageAssurance: false, healthOrWellnessTopics: false, gunsOrOtherWeapons: 'NONE',
   };
   // (only the questions this declaration has: Apple adds new ones from time to time)
-  const attrs = {}; for (const k of Object.keys(want)) if (k in (ar.attributes || {})) attrs[k] = want[k];
+  const attrs = {}; for (const k of Object.keys(want)) if (k in (ar.attributes || {}) || ['advertising', 'userGeneratedContent', 'messagingAndChat', 'socialMedia', 'parentalControls', 'ageAssurance', 'healthOrWellnessTopics', 'gunsOrOtherWeapons'].includes(k)) attrs[k] = want[k];
   await patch(`/v1/ageRatingDeclarations/${ar.id}`, { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: attrs } });
   const left = Object.entries(ar.attributes || {}).filter(([k, v]) => v === null && !(k in attrs)).map(([k]) => k);
   if (left.length) console.log('     still to answer in App Store Connect:', left.join(', '));
+});
+
+await step('free', async () => {
+  const pts = await get(`/v1/apps/${app.id}/appPricePoints?filter[territory]=EGY&limit=200`);
+  const free = pts.data.find(p => parseFloat(p.attributes.customerPrice) === 0);
+  await post('/v1/appPriceSchedules', { data: { type: 'appPriceSchedules', relationships: { app: { data: { type: 'apps', id: app.id } },
+      baseTerritory: { data: { type: 'territories', id: 'EGY' } }, manualPrices: { data: [{ type: 'appPrices', id: '${price}' }] } } },
+    included: [{ type: 'appPrices', id: '${price}', attributes: { startDate: null }, relationships: { appPricePoint: { data: { type: 'appPricePoints', id: free.id } } } }] });
+});
+await step('available in every country', async () => {
+  const terr = (await all('/v1/territories?limit=200')).map(t => t.id);
+  await post('/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true },
+      relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: terr.map((t, i) => ({ type: 'territoryAvailabilities', id: '${t' + i + '}' })) } } },
+    included: terr.map((t, i) => ({ type: 'territoryAvailabilities', id: '${t' + i + '}', attributes: { available: true, releaseDate: null, preOrderEnabled: false },
+      relationships: { territory: { data: { type: 'territories', id: t } } } })) });
 });
 
 /* ---------- the version: description, keywords, links, screenshots, review contact ---------- */
