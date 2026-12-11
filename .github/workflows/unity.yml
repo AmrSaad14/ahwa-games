@@ -133,12 +133,12 @@ jobs:
         run: |
           f=build/android/BoardBattles.aab
           [ -f "$f" ] || { echo "no app bundle"; exit 1; }
-          curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
-          java -jar /tmp/bt.jar dump manifest --bundle "$f" > /tmp/manifest.xml
-          rm -rf /tmp/dex && unzip -o -q "$f" 'base/dex/*' -d /tmp/dex
+          # (the bundle's manifest is protobuf, its names readable as they are; the code's names likewise in the dex)
+          rm -rf /tmp/dex /tmp/mf && unzip -o -q "$f" 'base/manifest/AndroidManifest.xml' -d /tmp/mf && cp /tmp/mf/base/manifest/AndroidManifest.xml /tmp/manifest.xml
+          unzip -o -q "$f" 'base/dex/*' -d /tmp/dex
           cat /tmp/dex/base/dex/*.dex > /tmp/all.dex
           bad=0
-          need() { if grep -q -- "$2" "$3"; then echo "ok   $1"; else echo "MISSING  $1"; bad=1; fi; }
+          need() { if grep -a -q -- "$2" "$3"; then echo "ok   $1"; else echo "MISSING  $1"; bad=1; fi; }
           need "the app id in the manifest"            'com.facebook.sdk.ApplicationId' /tmp/manifest.xml
           need "the client token in the manifest"      'com.facebook.sdk.ClientToken' /tmp/manifest.xml
           need "automatic app events on"               'AutoLogAppEventsEnabled' /tmp/manifest.xml
