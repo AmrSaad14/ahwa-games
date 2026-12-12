@@ -61,7 +61,10 @@ public class App : MonoBehaviour
 
     /// Test mode (GitHub's desktop build, "-shots"): records the run as video frames plus a few stills, then quits.
     public static readonly bool Recording = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-shots") >= 0;
-    public const int RecordFps = 12;
+    /// Store film ("-shots -storefilm"): the store listing's gameplay video, recorded at 30 frames a second
+    /// (StoreFilmRun): the café, then real games of dominoes, tawla, chess and ludo against the computer.
+    public static readonly bool StoreFilm = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-storefilm") >= 0;
+    public static int RecordFps => StoreFilm ? 30 : 12;
     static string ShotDir => Path.Combine(Directory.GetCurrentDirectory(), "shots");
     // a still is a copy of the video frame it was asked on (Unity takes one screenshot per frame)
     static readonly List<(int frame, string name)> stills = new List<(int, string)>();
@@ -195,7 +198,7 @@ public class App : MonoBehaviour
         Ads.Begin();
 
         Perf.LogMemory("home");
-        if (Recording) StartCoroutine(QuickShots ? QuickGameShots() : Shots());
+        if (Recording) StartCoroutine(StoreFilm ? StoreFilmRun() : QuickShots ? QuickGameShots() : Shots());
     }
 
     /// A practice game against the computer is running on the phone.
@@ -1278,6 +1281,76 @@ public class App : MonoBehaviour
     {
         for (float t = 0; t < d; t += Time.deltaTime) { g.alpha = t / d; yield return null; }
         g.alpha = 1;
+    }
+
+
+    /* ---------- the store listing's gameplay video ("-shots -storefilm") ---------- */
+
+    readonly List<string> filmMarks = new List<string>();
+    void FilmMark(string what) { filmMarks.Add(frame + " " + what); Debug.Log("[film] " + frame + " " + what); }
+
+    /// Real play only, as App Store previews require: a few seconds of the café, then each game against the
+    /// computer (the moves are the game's own: the first tile that fits, the board games' auto move). Loading and
+    /// waits for the server aren't recorded; each part is marked in film.txt for the cut. No coin stakes and no
+    /// wheel (practice games, the prize and the wheel off), as on the iPhone.
+    IEnumerator StoreFilmRun()
+    {
+        recordOn = false;
+        float r0 = Time.realtimeSinceStartup;
+        while ((net == null || !net.Online) && Time.realtimeSinceStartup - r0 < 120) yield return null;
+        Debug.Log("[film] online=" + (net != null && net.Online));
+        yield return new WaitForSeconds(2.5f);
+        // the café and the home screen
+        FilmMark("cafe"); recordOn = true;
+        yield return new WaitForSeconds(3.5f);
+        recordOn = false;
+        foreach (var (mode, want, secs) in new[] { ("ffa2", "domino", 8f), ("mahbousa", "tawla", 7f), ("chess", "chess", 6f), ("ludo2", "ludo", 6f) })
+        {
+            if (view != null) Leave();
+            yield return new WaitForSeconds(0.8f);
+            Practice(mode);
+            float w0 = Time.realtimeSinceStartup;
+            while ((view == null || view.game != want) && Time.realtimeSinceStartup - w0 < 40) yield return null;
+            if (view == null || view.game != want) { Debug.Log("[film] no " + want + " game"); continue; }
+            yield return new WaitForSeconds(1.6f);   // (the deal settles, not recorded)
+            FilmMark(want); recordOn = true;
+            float s0 = Time.time;
+            while (Time.time - s0 < secs && view != null && view.phase == "play")
+            {
+                if (view.MyTurn)
+                {
+                    yield return new WaitForSeconds(0.55f);
+                    if (view == null || !view.MyTurn) continue;
+                    if (view.Board) boardGame.AutoMove();
+                    else
+                    {
+                        int pick = -1; char end = ' ';
+                        foreach (var id in view.hand)
+                        {
+                            if (view.open >= 0 && view.line.Empty && id != view.open) continue;
+                            var ends = Domino.EndsFor(view.line, id);
+                            if (ends.Count > 0) { pick = id; end = ends[0]; break; }
+                        }
+                        if (pick >= 0) Play(pick, end);
+                        else if (view.yard > 0 && string.IsNullOrEmpty(view.yardEnd))
+                            Send(new Dictionary<string, object> { ["t"] = "act", ["a"] = new Dictionary<string, object> { ["t"] = "draw", ["from"] = "top" } });
+                    }
+                    yield return new WaitForSeconds(0.35f);
+                }
+                yield return null;
+            }
+            recordOn = false;
+            FilmMark("end-" + want);
+        }
+        if (view != null) Leave();
+        yield return new WaitForSeconds(1.5f);
+        FilmMark("home"); recordOn = true;
+        yield return new WaitForSeconds(3f);
+        recordOn = false;
+        FilmMark("done");
+        try { File.WriteAllLines(Path.Combine(ShotDir, "film.txt"), filmMarks); } catch (System.Exception e) { Debug.Log("[film] " + e.Message); }
+        yield return new WaitForSeconds(0.5f);
+        Application.Quit();
     }
 
     /* ---------- test recording ---------- */

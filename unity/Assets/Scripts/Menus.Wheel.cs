@@ -66,6 +66,7 @@ public partial class Menus
         var lbl = Ui.Label(b.transform, "العجلة", 11, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         lbl.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(80, 16), new Vector2(0, -14));
         wheelDot = Dot((RectTransform)b.transform);
+        if (App.StoreFilm) b.gameObject.SetActive(false);   // (the store video shows no wheel, as on the iPhone)
     }
 
     /// Opens the wheel at start: once a day, while today's free spin is waiting.

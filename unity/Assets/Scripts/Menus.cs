@@ -328,7 +328,7 @@ public partial class Menus : MonoBehaviour
         }
         var pz = u.Obj("prize");
         // (not on the iPhone: App Store rule 5.3, real-money prizes beside paid items)
-        if (pz != null) { prizeOn = pz.Bool("on") && Application.platform != RuntimePlatform.IPhonePlayer; prizeEgp = (int)pz.Num("egp", prizeEgp); }
+        if (pz != null) { prizeOn = pz.Bool("on") && Application.platform != RuntimePlatform.IPhonePlayer && !App.StoreFilm; prizeEgp = (int)pz.Num("egp", prizeEgp); }
         UpdatePrizeBanner(); AskRace();
         // a prize to claim (or one on its way): the red chip on the home screen
         int waiting = 0, coming = 0;
