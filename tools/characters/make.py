@@ -813,7 +813,15 @@ def relax_pose(rig, spec, body=None):
         cur = math.atan2(abs(d.x), -d.z)                       # 0 = straight down
         want = math.radians(8 + 16 * spec["weight"])
         turn(f"mixamorig:{side}Arm", "Y", sgn * (cur - want))
-        turn(f"mixamorig:{side}ForeArm", "X", -math.radians(14))
+        # forearm and hand in line with the upper arm (MakeHuman's A-pose bends them out), then the elbow a touch forward
+        for part, extra in (("ForeArm", -3), ("Hand", -5)):
+            bp = pb.get(f"mixamorig:{side}{part}")
+            if bp is None: continue
+            bpy.context.view_layer.update()
+            dp = (M.to_3x3() @ (bp.tail - bp.head)).normalized()
+            cp = math.atan2(abs(dp.x), -dp.z) * (1 if dp.x * sgn > 0 else -1)
+            turn(f"mixamorig:{side}{part}", "Y", sgn * (cp - (want + math.radians(extra))))
+        turn(f"mixamorig:{side}ForeArm", "X", -math.radians(12))
         b2 = pb.get(f"mixamorig:{side}Arm"); bpy.context.view_layer.update()
         d2 = (M.to_3x3() @ (b2.tail - b2.head)).normalized()
         p(f"  pose {side}: dir {tuple(round(v, 2) for v in d)} from down {math.degrees(cur):.0f} want {math.degrees(want):.0f} -> now {tuple(round(v, 2) for v in d2)} {math.degrees(math.atan2(abs(d2.x), -d2.z)):.0f}")
