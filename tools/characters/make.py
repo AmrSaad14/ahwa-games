@@ -821,6 +821,7 @@ def relax_pose(rig, spec, body=None):
             dp = (M.to_3x3() @ (bp.tail - bp.head)).normalized()
             cp = math.atan2(abs(dp.x), -dp.z) * (1 if dp.x * sgn > 0 else -1)
             turn(f"mixamorig:{side}{part}", "Y", sgn * (cp - (want + math.radians(extra))))
+        turn(f"mixamorig:{side}ForeArm", "Z", -sgn * math.radians(65))   # palms turned in towards the legs
         turn(f"mixamorig:{side}ForeArm", "X", -math.radians(12))
         b2 = pb.get(f"mixamorig:{side}Arm"); bpy.context.view_layer.update()
         d2 = (M.to_3x3() @ (b2.tail - b2.head)).normalized()
@@ -911,6 +912,21 @@ def skin_sss(basemesh):
                     n.inputs["Subsurface Scale"].default_value = 0.01
                 except Exception: pass
 
+def no_chrome(rig):
+    """MakeHuman's shoe and cloth materials come out metallic in Cycles (chrome shoes): cloth and leather instead."""
+    for o in rig.children_recursive:
+        if o.type != "MESH" or "glasses" in o.name.lower(): continue
+        for slot in o.material_slots:
+            m = slot.material
+            if not m or not m.use_nodes: continue
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    mi = n.inputs["Metallic"]
+                    for l in list(mi.links): m.node_tree.links.remove(l)
+                    mi.default_value = 0.0
+                    r = n.inputs["Roughness"]
+                    if not r.links: r.default_value = max(r.default_value, 0.45)
+
 def cape_off_arms(rig):
     """The khimar's cape hangs from the neck and shoulders: no weights from the arms (they move under it)."""
     for o in rig.children:
@@ -925,6 +941,8 @@ def posters(built):
         try: skin_sss(basemesh)
         except Exception: p(traceback.format_exc())
         try: cape_off_arms(rig)
+        except Exception: p(traceback.format_exc())
+        try: no_chrome(rig)
         except Exception: p(traceback.format_exc())
         try: relax_pose(rig, spec, basemesh)
         except Exception: p(traceback.format_exc())
