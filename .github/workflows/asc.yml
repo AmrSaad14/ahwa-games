@@ -4,7 +4,7 @@ name: App Store Connect
 on:
   workflow_dispatch:
     inputs:
-      task: { description: 'products, listing, or both', required: true, default: 'both' }
+      task: { description: 'products, listing, both, or status', required: true, default: 'both' }
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,6 @@ jobs:
       - name: Listing
         if: inputs.task == 'listing' || inputs.task == 'both'
         run: node tools/asc/listing.mjs
+      - name: Review status
+        if: inputs.task == 'status'
+        run: node tools/asc/status.mjs
