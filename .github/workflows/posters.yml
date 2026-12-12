@@ -4,6 +4,9 @@
 name: Posters
 on:
   workflow_dispatch:
+    inputs:
+      shots: { description: 'JSON list of shots', required: false, default: '["AmFathi","CaptainSami","Ziko","Mona","Nada","HajjMahmoud","group"]' }
+      preview: { description: 'quarter size, few samples (for checking)', required: false, default: 'no' }
 permissions:
   contents: write
 concurrency:
@@ -16,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [AmFathi, CaptainSami, Ziko, Mona, Nada, HajjMahmoud, group]
+        shot: ${{ fromJSON(inputs.shots) }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -36,11 +39,14 @@ jobs:
           set +e
           mkdir -p out packs
           sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
-          if [ ! -x blender/blender ]; then
-            V=$(curl -s https://download.blender.org/release/Blender4.2/ | grep -o 'blender-4\.2\.[0-9]*-linux-x64\.tar\.xz' | sort -V | tail -1)
-            curl -sL --retry 3 --max-time 900 "https://download.blender.org/release/Blender4.2/$V" | tar -xJ
-            mv blender-4.2.*-linux-x64 blender
-          fi
+          for try in 1 2 3; do
+            [ -x blender/blender ] && break
+            rm -rf blender blender-4.2.*-linux-x64
+            V=$(curl -s --retry 3 https://download.blender.org/release/Blender4.2/ | grep -o 'blender-4\.2\.[0-9]*-linux-x64\.tar\.xz' | sort -V | tail -1)
+            [ -n "$V" ] || V=blender-4.2.3-linux-x64.tar.xz
+            curl -sL --retry 3 --max-time 900 "https://download.blender.org/release/Blender4.2/$V" | tar -xJ && mv blender-4.2.*-linux-x64 blender
+            sleep 10
+          done
           if [ ! -s mpfb.zip ]; then
             curl -sL --retry 3 --max-time 300 -o mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0"
           fi
@@ -53,7 +59,8 @@ jobs:
         run: |
           set +e
           if [ "${{ matrix.shot }}" = group ]; then MODE=group; ONLY=; else MODE=solo; ONLY=${{ matrix.shot }}; fi
-          OUT=$PWD/out PACKS=$PWD/packs POSTER=$MODE ONLY=$ONLY ./blender/blender -b -P tools/characters/make.py > out/blender.txt 2>&1
+          PV=; [ "${{ inputs.preview }}" = yes ] && PV=1
+          OUT=$PWD/out PACKS=$PWD/packs PREVIEW=$PV POSTER=$MODE ONLY=$ONLY ./blender/blender -b -P tools/characters/make.py > out/blender.txt 2>&1
           echo "blender exit $?" >> out/setup.txt
           mv out/make.txt out/make-${{ matrix.shot }}.txt
           mv out/setup.txt out/setup-${{ matrix.shot }}.txt
@@ -65,6 +72,7 @@ jobs:
         if: always()
         run: |
           set +e
+          if [ "${{ inputs.preview }}" = yes ]; then for f in out/poster-*.png; do [ -f "$f" ] && mv "$f" "${f%.png}-preview.png"; done; fi
           files=$(ls out/poster-*.png out/make-*.txt out/setup-*.txt out/blender-*.txt 2>/dev/null)
           for try in 1 2 3 4 5; do
             if gh release view char-posters >/dev/null 2>&1; then gh release upload char-posters $files --clobber && break

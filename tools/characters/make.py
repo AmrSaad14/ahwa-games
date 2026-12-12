@@ -543,8 +543,7 @@ def build(spec, x):
     TargetService.reapply_macro_details(basemesh)
     skin = find(spec["skin"] + ".mhmat", "skins")
     if skin:
-        try: HumanService.set_character_skin(skin, basemesh, skin_type="ENHANCED_SSS" if POSTER else "GAMEENGINE")
-        except Exception: p(traceback.format_exc()); HumanService.set_character_skin(skin, basemesh, skin_type="GAMEENGINE")
+        HumanService.set_character_skin(skin, basemesh, skin_type="GAMEENGINE")
     if spec.get("skin_dark"):
         d = spec["skin_dark"]
         try: tint_material(basemesh, (1 - d * 0.55, 1 - d * 0.75, 1 - d * 0.92))
@@ -789,11 +788,14 @@ def export(spec, basemesh, rig):
 
 
 # ---------- posters (film-quality stills for the adverts) ----------
-def relax_pose(rig, spec):
+def relax_pose(rig, spec, body=None):
     """From MakeHuman's A-pose to standing at ease: upper arms down by the sides (a little out, more for a belly),
     elbows a touch bent, turned in world space so it works whatever the bones' own axes are."""
     pb = rig.pose.bones
     M = rig.matrix_world
+    rig.data.pose_position = "POSE"
+    mods = [(m.type, getattr(m, "object", None) and m.object.name) for m in body.modifiers] if body else None
+    p("  pose: rig", rig.name, "body modifiers", mods)
     def turn(name, axis, ang):
         b = pb.get(name)
         if b is None: p("  no bone", name); return
@@ -812,9 +814,13 @@ def relax_pose(rig, spec):
         want = math.radians(8 + 16 * spec["weight"])
         turn(f"mixamorig:{side}Arm", "Y", sgn * (cur - want))
         turn(f"mixamorig:{side}ForeArm", "X", -math.radians(14))
+        b2 = pb.get(f"mixamorig:{side}Arm"); bpy.context.view_layer.update()
+        d2 = (M.to_3x3() @ (b2.tail - b2.head)).normalized()
+        p(f"  pose {side}: dir {tuple(round(v, 2) for v in d)} from down {math.degrees(cur):.0f} want {math.degrees(want):.0f} -> now {tuple(round(v, 2) for v in d2)} {math.degrees(math.atan2(abs(d2.x), -d2.z)):.0f}")
     bpy.context.view_layer.update()
 
 def film_setup(res, samples=160):
+    if os.environ.get("PREVIEW"): res = (res[0] // 4, res[1] // 4); samples = 24
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
     sc.cycles.samples = samples; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.01
@@ -885,9 +891,34 @@ def render_to(name):
 def remove_lights():
     for o in [o for o in bpy.data.objects if o.type == "LIGHT"]: bpy.data.objects.remove(o, do_unlink=True)
 
+def skin_sss(basemesh):
+    for slot in basemesh.material_slots:
+        m = slot.material
+        if not m or not m.use_nodes: continue
+        for n in m.node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                try:
+                    n.inputs["Subsurface Weight"].default_value = 0.12
+                    n.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+                    n.inputs["Subsurface Scale"].default_value = 0.01
+                except Exception: pass
+
+def cape_off_arms(rig):
+    """The khimar's cape hangs from the neck and shoulders: no weights from the arms (they move under it)."""
+    for o in rig.children:
+        if o.name.startswith("Khimar"):
+            for g in list(o.vertex_groups):
+                if any(k in g.name for k in ("Arm", "Hand", "Shoulder", "Thumb", "Index", "Middle", "Ring", "Pinky")):
+                    o.vertex_groups.remove(g)
+            p("  khimar groups now", len(o.vertex_groups))
+
 def posters(built):
     for spec, basemesh, rig in built:
-        try: relax_pose(rig, spec)
+        try: skin_sss(basemesh)
+        except Exception: p(traceback.format_exc())
+        try: cape_off_arms(rig)
+        except Exception: p(traceback.format_exc())
+        try: relax_pose(rig, spec, basemesh)
         except Exception: p(traceback.format_exc())
         try: smooth(basemesh, 1)
         except Exception: p(traceback.format_exc())
