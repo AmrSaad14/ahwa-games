@@ -3,7 +3,7 @@
 // purchases and the subscriptions). Prints no contact details (the logs are public).
 import fs from 'node:fs';
 import path from 'node:path';
-import { all, get, post, patch, theApp } from './asc.mjs';
+import { all, api, get, post, patch, theApp } from './asc.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '../..');
@@ -42,6 +42,21 @@ const held = subs.find(s => s.attributes.state === 'UNRESOLVED_ISSUES');
 const open = subs.find(s => s.attributes.state === 'READY_FOR_REVIEW');
 const target = held || open;
 if (!target) { console.log('No held or open submission to send.'); process.exit(1); }
+// a rejected version item can't go back as it is: take it out and put the version in again
+if (held) {
+  const items = await get(`/v1/reviewSubmissions/${held.id}/items?include=appStoreVersion&limit=50`);
+  for (const it of items.data || []) {
+    if (it.attributes.state !== 'REJECTED') continue;
+    await step('remove the rejected item ' + it.id, () => api('DELETE', `/v1/reviewSubmissionItems/${it.id}`));
+    await step('add version ' + version.attributes.versionString + ' again', async () => {
+      const r = await post('/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: {
+        reviewSubmission: { data: { type: 'reviewSubmissions', id: held.id } },
+        appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } } } });
+      return 'item ' + r.data.attributes.state;
+    });
+  }
+  failed = false;
+}
 const sent = await step('resubmit ' + target.id, async () => {
   const r = await patch(`/v1/reviewSubmissions/${target.id}`, { data: { type: 'reviewSubmissions', id: target.id, attributes: { submitted: true } } });
   return 'state ' + r.data.attributes.state;
