@@ -9,7 +9,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '../..');
 const app = await theApp();
 let failed = false;
-async function step(label, fn) { try { const r = await fn(); console.log('ok  ', label, r ?? ''); return r; } catch (e) { failed = true; console.log('FAIL', label, '-', e.message); } }
+async function step(label, fn) { try { const r = await fn(); console.log('ok  ', label, r ?? ''); return r; } catch (e) { failed = true; console.log('FAIL', label, '-', e.message); if (e.json) console.log('DETAIL', JSON.stringify(e.json).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g, '[email]').slice(0, 6000)); } }
 
 // 1. the age rating, on every app info that can still change
 for (const info of await all(`/v1/apps/${app.id}/appInfos`)) {
