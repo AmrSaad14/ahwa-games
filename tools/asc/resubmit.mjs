@@ -42,25 +42,38 @@ const held = subs.find(s => s.attributes.state === 'UNRESOLVED_ISSUES');
 const open = subs.find(s => s.attributes.state === 'READY_FOR_REVIEW');
 const target = held || open;
 if (!target) { console.log('No held or open submission to send.'); process.exit(1); }
-// a rejected version item can't go back as it is: take it out and put the version in again
+// a held submission with a rejected version can't be sent again through the API: cancel it, then a fresh one with
+// the version, the in-app purchases and the subscriptions
+let sub = target;
 if (held) {
-  const items = await get(`/v1/reviewSubmissions/${held.id}/items?include=appStoreVersion&limit=50`);
-  for (const it of items.data || []) {
-    if (it.attributes.state !== 'REJECTED') continue;
-    await step('remove the rejected item ' + it.id, () => api('DELETE', `/v1/reviewSubmissionItems/${it.id}`));
-    await step('add version ' + version.attributes.versionString + ' again', async () => {
-      const r = await post('/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: {
-        reviewSubmission: { data: { type: 'reviewSubmissions', id: held.id } },
-        appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } } } });
-      return 'item ' + r.data.attributes.state;
-    });
+  await step('cancel the held submission', async () => {
+    const r = await patch(`/v1/reviewSubmissions/${held.id}`, { data: { type: 'reviewSubmissions', id: held.id, attributes: { canceled: true } } });
+    return 'state ' + r.data.attributes.state;
+  });
+  for (let i = 0; i < 20; i++) {
+    const st = (await get(`/v1/reviewSubmissions/${held.id}`)).data.attributes.state;
+    console.log('  held submission', st);
+    if (!['CANCELING', 'UNRESOLVED_ISSUES'].includes(st)) break;
+    await new Promise(r => setTimeout(r, 15000));
   }
   failed = false;
+  sub = await step('new submission', async () => (await post('/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' },
+    relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data);
+  if (!sub) process.exit(1);
+  const add = (rel, type, id, label) => step('add ' + label, async () => (await post('/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: {
+    reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, [rel]: { data: { type, id } } } } })).data.attributes.state);
+  await add('appStoreVersion', 'appStoreVersions', version.id, 'version ' + version.attributes.versionString);
+  for (const i of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`))
+    if (i.attributes.state === 'READY_TO_SUBMIT') await add('inAppPurchaseV2', 'inAppPurchases', i.id, i.attributes.productId);
+  for (const g of await all(`/v1/apps/${app.id}/subscriptionGroups?limit=20`)) {
+    for (const x of await all(`/v1/subscriptionGroups/${g.id}/subscriptions?limit=50`))
+      if (x.attributes.state === 'READY_TO_SUBMIT') await add('subscription', 'subscriptions', x.id, x.attributes.productId);
+  }
 }
-const sent = await step('resubmit ' + target.id, async () => {
-  const r = await patch(`/v1/reviewSubmissions/${target.id}`, { data: { type: 'reviewSubmissions', id: target.id, attributes: { submitted: true } } });
+const sent = await step('submit ' + sub.id, async () => {
+  const r = await patch(`/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
   return 'state ' + r.data.attributes.state;
 });
-for (const it of await all(`/v1/reviewSubmissions/${target.id}/items?limit=50`)) console.log('  item', it.attributes.state);
+for (const it of await all(`/v1/reviewSubmissions/${sub.id}/items?limit=50`)) console.log('  item', it.attributes.state);
 console.log('version state now', (await get(`/v1/appStoreVersions/${version.id}`)).data.attributes.appStoreState);
 if (!sent) process.exit(1);
