@@ -18,7 +18,7 @@ for (const info of await all(`/v1/apps/${app.id}/appInfos`)) {
   await step(`age rating (${st}): simulated gambling none`, async () => {
     const ar = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data;
     await patch(`/v1/ageRatingDeclarations/${ar.id}`, { data: { type: 'ageRatingDeclarations', id: ar.id, attributes: { gamblingSimulated: 'NONE' } } });
-    const now = (await get(`/v1/ageRatingDeclarations/${ar.id}`)).data.attributes;
+    const now = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data.attributes;
     return `now ${now.gamblingSimulated}, gambling ${now.gambling}, loot box ${now.lootBox}`;
   });
 }
