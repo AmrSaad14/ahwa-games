@@ -34,4 +34,4 @@ jobs:
         run: node tools/asc/resubmit.mjs
       - name: Submit purchases
         if: inputs.task == 'iaps'
-        run: node tools/asc/submit-iaps.mjs
+        run: node tools/asc/submit-all.mjs
