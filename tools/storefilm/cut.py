@@ -1,23 +1,25 @@
 # The store listing's gameplay video, from the frames of the game's "-storefilm" run (App.StoreFilmRun):
 # the parts marked in film.txt, each trimmed to its length, a short Arabic caption on each, quick cross-fades,
 # and the game's café music. App Store previews: 15–30 s, 1920×886, 30 fps, H.264, stereo AAC.
-#   python3 cut.py <frames dir> <film.txt> <music.ogg> <font.ttf> <out.mp4> <width> <height> <seconds>
+#   python3 cut.py <frames dir> <film.txt> <music.ogg> <font.ttf> <out.mp4> <width> <height> <seconds> [ar|en]
 import os, shutil, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont, features
 
 frames, marks_path, music, font_path, out, W, H, total = sys.argv[1:9]
+LANG = sys.argv[9] if len(sys.argv) > 9 else "ar"
 W, H, total = int(W), int(H), float(total)
 FPS = 30
 
 # the parts, in order, with their length (seconds) and caption
 PLAN = [
-    ("cafe",   3.0, "قهوة بلدي في جيبك"),
-    ("domino", 7.0, "دومينو"),
-    ("tawla",  6.0, "طاولة"),
-    ("chess",  5.0, "شطرنج"),
-    ("ludo",   5.0, "لودو"),
-    ("home",   3.0, "العب مع صحابك أو ضد الكمبيوتر"),
+    ("cafe",   3.0, "قهوة بلدي\nفي جيبك", "The café\nin your pocket"),
+    ("domino", 7.0, "دومينو", "Dominoes"),
+    ("tawla",  6.0, "طاولة", "Backgammon"),
+    ("chess",  5.0, "شطرنج", "Chess"),
+    ("ludo",   5.0, "لودو", "Ludo"),
+    ("home",   3.0, "العب مع صحابك\nأو ضد الكمبيوتر", "Play friends\nor the computer"),
 ]
+PLAN = [(t, s, ar if LANG == "ar" else en) for t, s, ar, en in PLAN]
 scale = total / sum(p[1] for p in PLAN)
 marks = []
 for line in open(marks_path, encoding="utf-8"):
@@ -32,22 +34,30 @@ n_frames = len([x for x in os.listdir(frames) if x.endswith(".png")])
 print("marks", marks, "frames", n_frames, "raqm", features.check("raqm"))
 
 def shape(text):
+    if LANG != "ar": return text, {}
     if features.check("raqm"): return text, {"direction": "rtl", "language": "ar"}
     import arabic_reshaper
     from bidi.algorithm import get_display
     return get_display(arabic_reshaper.reshape(text)), {}
 
-font = ImageFont.truetype(font_path, int(H * 0.062))
+font = ImageFont.truetype(font_path, int(H * 0.058))
 def caption(text):
-    t, kw = shape(text)
+    lines = [shape(l) for l in text.split("\n")]
     probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-    x0, y0, x1, y1 = probe.textbbox((0, 0), t, font=font, **kw)
-    pw, ph = x1 - x0 + int(H * 0.09), y1 - y0 + int(H * 0.045)
+    boxes = [probe.textbbox((0, 0), t, font=font, **kw) for t, kw in lines]
+    lh = int(H * 0.075)
+    tw = max(b[2] - b[0] for b in boxes)
+    pad = int(H * 0.035)
+    pw, ph = tw + pad * 2, lh * len(lines) + pad * 2 - int(H * 0.012)
     im = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=ph // 2, fill=(28, 18, 10, 200), outline=(212, 170, 92, 255), width=max(2, H // 300))
-    d.text((pw // 2 - (x1 - x0) // 2 - x0, ph // 2 - (y1 - y0) // 2 - y0), t, font=font, fill=(250, 226, 170, 255), **kw)
+    d.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=int(H * 0.03), fill=(28, 18, 10, 215), outline=(212, 170, 92, 255), width=max(2, H // 300))
+    for n, ((t, kw), b) in enumerate(zip(lines, boxes)):
+        d.text((pw // 2 - (b[2] - b[0]) // 2 - b[0], pad + n * lh + (lh - (b[3] - b[1])) // 2 - b[1] - int(H * 0.006)), t, font=font, fill=(250, 226, 170, 255), **kw)
     return im
+# where the caption sits: the left side, a little below the middle (the games' boards are in the middle, the
+# home screen's buttons along the top and bottom and down the far left)
+def cap_pos(c): return (int(W * 0.105), int(H * 0.52) - c.height // 2)
 
 def frame_img(i):
     im = Image.open(os.path.join(frames, f"f{i:04d}.png")).convert("RGB")
@@ -88,7 +98,7 @@ for tag, secs, text in PLAN:
         if alpha > 0:
             c = cap.copy()
             if alpha < 1: c.putalpha(c.getchannel("A").point(lambda v: int(v * alpha)))
-            base = im.convert("RGBA"); base.alpha_composite(c, ((W - c.width) // 2, int(H * 0.035))); im = base.convert("RGB")
+            base = im.convert("RGBA"); base.alpha_composite(c, cap_pos(c)); im = base.convert("RGB")
         im.save(os.path.join(seq, f"{k:05d}.png"), compress_level=1)
         k += 1
     prev_tail = [Image.open(os.path.join(seq, f"{k - XF + q:05d}.png")).convert("RGB") for q in range(XF)] if len(idx) >= XF else None

@@ -1296,9 +1296,11 @@ public class App : MonoBehaviour
     IEnumerator StoreFilmRun()
     {
         recordOn = false;
+        // the store page's language ("-filmlang en" for the English page, Arabic otherwise)
+        Loc.Set(AdFilm.Arg("-filmlang", "ar") == "en");
         float r0 = Time.realtimeSinceStartup;
         while ((net == null || !net.Online) && Time.realtimeSinceStartup - r0 < 120) yield return null;
-        Debug.Log("[film] online=" + (net != null && net.Online));
+        Debug.Log("[film] online=" + (net != null && net.Online) + " english=" + Loc.En);
         yield return new WaitForSeconds(2.5f);
         // the café and the home screen
         FilmMark("cafe"); recordOn = true;
