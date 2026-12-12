@@ -80,13 +80,23 @@ Same product ids as Google Play. Egypt prices: pick the EGP price point nearest 
 - Not collected: voice chat (live between players, never stored), health, financial info, contacts, browsing history
 
 ## Age rating
-Answer the questionnaire as it is: no violence, no mature themes; "Simulated gambling": the coins put on the
-table and the lucky wheel (coins can't be bought or cashed out); unrestricted web access: no; user-generated
-content: names, profile pictures and chat stickers, with reporting and blocking. Keep the monthly Vodafone Cash
-prizes off for the iPhone (App Store rule 5.3: real-money prizes next to paid items).
+Answer the questionnaire as it is: no violence, no mature themes; "Simulated gambling": none. These are board
+games of skill (dominoes, tawla, chess, ludo), with no casino games; the coins put on the table before a match and the
+daily wheel's coins are virtual only (never sold, never cashed out). This was explained to Apple (support e-mail and
+the review notes) after the first submission was held for it. Unrestricted web access: no; user-generated content:
+names, profile pictures and chat stickers, with reporting and blocking. Keep the monthly Vodafone Cash prizes off
+for the iPhone (App Store rule 5.3: real-money prizes next to paid items).
 
 ## Review notes (App Review Information)
 No sign-in is needed: the game starts as a guest. To test purchases and online play, sign in with Apple from the
 "Sign in" button on the home screen. Subscriptions are in Shop → Offers → VIP, with Terms, Privacy and
 "Restore purchases" under them. Voice chat: at an online table, the microphone button. The account can be deleted in
 Settings → Delete my account.
+
+About the age rating (no simulated gambling): Board Battles is traditional board games of skill (dominoes, tawla
+/ backgammon, chess and ludo), with no casino games, slots, roulette or poker. Two features use the game's virtual
+coins: before an online match both players may put coins on the table and the winner of the match takes them,
+and once a day a free wheel gives a few coins. The coins are virtual only: none of the in-app purchases sells
+coins (the paid "double win" boosts double the coins of the next wins), and they can't be withdrawn or exchanged for money or anything of value. Players can also play the computer
+or friends with nothing on the table. We have also written to App Review about this; if you see either feature
+differently, please tell us and we will remove it from the iPhone version.

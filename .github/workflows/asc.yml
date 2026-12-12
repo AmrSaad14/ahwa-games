@@ -4,7 +4,7 @@ name: App Store Connect
 on:
   workflow_dispatch:
     inputs:
-      task: { description: 'products, listing, both, or status', required: true, default: 'both' }
+      task: { description: 'products, listing, both, status, or resubmit', required: true, default: 'both' }
 permissions:
   contents: read
 jobs:
@@ -29,3 +29,6 @@ jobs:
       - name: Review status
         if: inputs.task == 'status'
         run: node tools/asc/status.mjs
+      - name: Resubmit
+        if: inputs.task == 'resubmit'
+        run: node tools/asc/resubmit.mjs

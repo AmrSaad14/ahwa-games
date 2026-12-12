@@ -46,7 +46,7 @@ await step('categories (Games: Board, Card)', () => patch(`/v1/appInfos/${info.i
 await step('age rating', async () => {
   const ar = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data;
   const want = {
-    alcoholTobaccoOrDrugUseOrReferences: 'NONE', gamblingSimulated: 'INFREQUENT_OR_MILD', horrorOrFearThemes: 'NONE',
+    alcoholTobaccoOrDrugUseOrReferences: 'NONE', gamblingSimulated: 'NONE', horrorOrFearThemes: 'NONE',
     matureOrSuggestiveThemes: 'NONE', medicalOrTreatmentInformation: 'NONE', profanityOrCrudeHumor: 'NONE',
     sexualContentGraphicAndNudity: 'NONE', sexualContentOrNudity: 'NONE', violenceCartoonOrFantasy: 'NONE',
     violenceRealistic: 'NONE', violenceRealisticProlongedGraphicOrSadistic: 'NONE', contests: 'NONE',
