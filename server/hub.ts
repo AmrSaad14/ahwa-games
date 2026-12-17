@@ -38,7 +38,13 @@ export interface Conn {
 
 /** The first app build that lets you pick the boneyard's end (top or bottom); older apps get drawn for. */
 const YARD_PICK_BUILD = 236;
-interface Session { conn: Conn; uid: string | null; msgs: Limiter; v?: number; build?: number; country?: string }
+/** An iPhone app: it says so (builds from December 2026 on), or its build number is an iPhone one (they count
+ * from 1; Android's were past 200 before the iPhone app existed). */
+function isIos(s: { platform?: string; build?: number }): boolean {
+  if (s.platform) return s.platform === 'ios';
+  return (s.build ?? 0) > 0 && (s.build ?? 0) < 100;
+}
+interface Session { conn: Conn; uid: string | null; msgs: Limiter; v?: number; build?: number; country?: string; platform?: string }
 interface QEntry { uid: string; since: number; rating: number; coins: number }
 /** Coins on a table for the match being played: who paid in, from which seat, and who has walked away. */
 interface Escrow { stake: number; mode: Mode; paid: Map<string, { seat: number; left: boolean }> }
@@ -330,7 +336,7 @@ export class Hub {
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object' || typeof (m as { t?: unknown }).t !== 'string') return;
     if (m.t === 'ping') return s.conn.send({ t: 'pong', c: Number(m.c) || 0, now: Date.now() });
-    if (m.t === 'hello') { s.v = typeof m.v === 'number' ? m.v : 1; s.build = typeof m.build === 'number' ? m.build : 0; s.country = isCountry((m as { country?: unknown }).country) ? (m as { country: string }).country : undefined; return this.hello(s, m.token); }
+    if (m.t === 'hello') { s.v = typeof m.v === 'number' ? m.v : 1; s.build = typeof m.build === 'number' ? m.build : 0; s.country = isCountry((m as { country?: unknown }).country) ? (m as { country: string }).country : undefined; const pf = (m as { platform?: unknown }).platform; s.platform = pf === 'ios' || pf === 'android' ? pf : undefined; return this.hello(s, m.token); }
     if (!s.uid) return s.conn.send({ t: 'err', code: 'not_ready' });
     const uid = s.uid;
     const err = (code: string) => s.conn.send({ t: 'err', code });
@@ -1098,9 +1104,11 @@ export class Hub {
     if (typeof photo === 'string') this.store.setPhoto(id, photo); else this.store.setSignInPhoto(id, photo, this.opts.publicUrl ?? '');
   }
 
-  /** The phone app is older than the dashboard's minimum build (the website, which has no build, never is). */
+  /** The phone app is older than the dashboard's minimum build for its platform (the website, which has no
+   * build, never is). iPhone builds count from 1 (App Store Connect), Android's from the Unity build's number. */
   private outdated(s: Session): boolean {
-    const min = this.opts.settings?.value.update?.minBuild ?? 0;
+    const up = this.opts.settings?.value.update;
+    const min = (isIos(s) ? up?.minBuildIos : up?.minBuild) ?? 0;
     return min > 0 && (s.v ?? 1) >= 2 && (s.build ?? 0) < min;
   }
 
@@ -1116,7 +1124,7 @@ export class Hub {
     if (st?.maintenance.on) s.conn.send({ t: 'notice', text: st.maintenance.message });
     // too old: the app's update dialog (apps from before the dialog read the notice)
     if (this.outdated(s)) {
-      s.conn.send({ t: 'mustUpdate', min: st!.update.minBuild });
+      s.conn.send({ t: 'mustUpdate', min: isIos(s) ? st!.update.minBuildIos : st!.update.minBuild });
       if (!s.build) s.conn.send({ t: 'notice', text: 'لازم تحدّث اللعبة من جوجل بلاي عشان تكمل لعب · Please update the game on Google Play to keep playing' });
     }
     s.conn.send({ t: 'titles', list: this.titles.list });
@@ -1278,7 +1286,7 @@ export class Hub {
     return { uid, name: u.name, ch: u.ch, photo: u.photo ?? null, bot: false, rating: this.store.ratingOf(uid, game),
       hat: skinFor('hat', eq, owned), drink: skinFor('drink', eq, owned), muted: (u.muted_until ?? 0) > Date.now(), title: this.store.wornTitle(uid) ?? undefined, win: skinFor('win', eq, owned),
       ludoColor: typeof u.ludo_color === 'number' && u.ludo_color >= 0 ? u.ludo_color : undefined,
-      yardPick: [...this.sessions].some(x => x.uid === uid && (x.build ?? 0) >= YARD_PICK_BUILD) };
+      yardPick: [...this.sessions].some(x => x.uid === uid && (isIos(x) || (x.build ?? 0) >= YARD_PICK_BUILD)) };
   }
 
   /** Computer players in matchmade games and the tournament get people's names and a rating near the table's. */

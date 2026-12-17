@@ -206,7 +206,8 @@ public class Net
             {
                 if (s == "\u0001open")
                 {
-                    var hello = new Dictionary<string, object> { ["t"] = "hello", ["v"] = 2, ["build"] = Updater.Build };
+                    var hello = new Dictionary<string, object> { ["t"] = "hello", ["v"] = 2, ["build"] = Updater.Build,
+                        ["platform"] = Application.platform == RuntimePlatform.IPhonePlayer ? "ios" : Application.platform == RuntimePlatform.Android ? "android" : "other" };
                     var country = Menus.DeviceCountry(); if (country != null) hello["country"] = country;   // for the country ranking
                     if (!string.IsNullOrEmpty(Token)) hello["token"] = Token;
                     Send(hello);

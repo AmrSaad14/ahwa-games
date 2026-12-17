@@ -377,13 +377,20 @@ test('admin: minimum app version — older apps get the update dialog and no new
   await legacy.until(() => legacy.msgs.some(m => m.t === 'mustUpdate') && legacy.msgs.some(m => m.t === 'notice'));
   old.send({ t: 'create', mode: 'ffa2', target: 51 });
   await old.until(() => old.msgs.some(m => m.t === 'err' && m.code === 'update'));
-  for (const c of [fresh, web]) {
+  // iPhone builds count from 1: the Android minimum isn't theirs (the first App Store build, 6, sent no platform)
+  const iosOld = await open({ v: 2, build: 6 }), ios = await open({ v: 2, build: 7, platform: 'ios' }), droid = await open({ v: 2, build: 122, platform: 'android' });
+  await droid.until(() => droid.msgs.some(m => m.t === 'mustUpdate' && m.min === 130));
+  for (const c of [fresh, web, iosOld, ios]) {
     c.send({ t: 'create', mode: 'ffa2', target: 51 });
     await c.until(() => c.msgs.some(m => m.t === 'table'));
     assert.ok(!c.msgs.some(m => m.t === 'mustUpdate'));
   }
-  await adm('PUT', '/settings', { update: { minBuild: 0 } });
-  for (const c of [old, legacy, fresh, web]) c.ws.close();
+  // their own minimum
+  await adm('PUT', '/settings', { update: { minBuild: 130, minBuildIos: 8 } });
+  const iosOld2 = await open({ v: 2, build: 7, platform: 'ios' });
+  await iosOld2.until(() => iosOld2.msgs.some(m => m.t === 'mustUpdate' && m.min === 8));
+  await adm('PUT', '/settings', { update: { minBuild: 0, minBuildIos: 0 } });
+  for (const c of [old, legacy, fresh, web, iosOld, ios, droid, iosOld2]) c.ws.close();
 });
 
 test('admin: game rules: stakes, fee, prizes, progress and ads apply at once; a game switched off refuses new games; the app gets its config', async () => {
