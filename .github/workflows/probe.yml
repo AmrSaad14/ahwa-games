@@ -1,0 +1,12 @@
+# Checks the live server: is an iPhone build (or an old Android build) told to update? Run by hand.
+name: Probe update check
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save ws > /dev/null 2>&1 && node tools/probe/update-check.mjs wss://qimma-labs.com/boardbattles/ws
