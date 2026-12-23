@@ -1,0 +1,12 @@
+{ "voices": { "dosh": {"note": "gruff cafe champion"}, "malek": {"note": "pompous king"}, "zahr": {"note": "cheeky"}, "asfar": {"note": "small, high"}, "vo": {"note": "warm announcer"} },
+  "lines": [
+  { "id": "d1", "who": "dosh",  "before": 1.0,  "text": "قفلت! محدش يقدر عليا في القهوة دي!" },
+  { "id": "k1", "who": "malek", "before": 0.45, "text": "نعم؟ ده أنا الملك يا حبيبي!" },
+  { "id": "z1", "who": "zahr",  "before": 0.7,  "text": "وسع يا ملك! شيش بيش!" },
+  { "id": "p1", "who": "asfar", "before": 0.5,  "text": "وأنا؟ والله لآكلكم كلكم!" },
+  { "id": "d2", "who": "dosh",  "before": 0.35, "text": "إنت يا قزعة؟" },
+  { "id": "k2", "who": "malek", "before": 1.3,  "text": "إيه النور ده؟" },
+  { "id": "p2", "who": "asfar", "before": 0.3,  "text": "دي القهوة كلها، في الموبايل!" },
+  { "id": "v1", "who": "vo",    "before": 0.7,  "text": "دومينو، طاولة، شطرنج، ولودو. العب مع صحابك أونلاين، أو ضد الكمبيوتر." },
+  { "id": "v2", "who": "vo",    "before": 0.5,  "text": "بورد باتلز. نزلها ببلاش!" },
+  { "id": "d3", "who": "dosh",  "before": 0.4,  "after": 1.6, "text": "والشاي على الخسران!" } ] }
