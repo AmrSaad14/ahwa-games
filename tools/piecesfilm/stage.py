@@ -99,7 +99,7 @@ class Piece:
         for k, p in enumerate(s.mouth.data.polygons): j = k // (s.nu - 1); p.material_index = 0 if j < 3 else 2 if j > 8 else 1
         s.lip = tube('lip', [(i, 0, 0) for i in range(5)], [mouth_w * .035] * 5, s.body, mat('Lip', '#5a1d17', .4))
         s.set()
-    def set(s, x=0, y=0, z=0, turn=0, lean=0, nod=0, squash=1, look=None, blink=0, lid=.12, brow=0, brow_h=0, open_=0, wide=0, smile=.5, face_cam=0):
+    def set(s, x=0, y=0, z=0, turn=0, lean=0, nod=0, squash=1, look=None, blink=0, lid=.12, brow=0, brow_h=0, open_=0, wide=0, smile=.5, wink=0):
         """turn/lean/nod in degrees; look: world point; lid: 0 wide open..1 shut; brow: + angry, - worried; brow_h: raise."""
         s.root.location = (x, y, z); s.root.rotation_euler = (math.radians(nod), math.radians(lean), math.radians(turn))
         k = 1 / math.sqrt(max(.2, squash)); s.body.scale = (k, k, squash)
@@ -112,7 +112,8 @@ class Piece:
             yaw = max(-.62, min(.62, yaw)); pit = max(-.42, min(.42, pit))
         for g in s.eyes: g.rotation_euler = (-pit, 0, yaw)
         shut = max(lid, blink)
-        for up, lo in s.lids:   # half shells turning about the eye's side axis
+        for n_, (up, lo) in enumerate(s.lids):   # half shells turning about the eye's side axis
+            shut = max(lid, blink, wink if n_ else 0)
             up.rotation_euler = (math.radians(-66 + 72 * shut), 0, 0); lo.rotation_euler = (math.radians(180 + 52 - 42 * shut), 0, 0)
         for br, sx, bz in s.brows:
             br.rotation_euler = (0, math.radians(sx * 24 * -brow), 0); br.location.z = bz + s.er * (.42 * brow_h - .28 * max(0, brow))
@@ -247,13 +248,21 @@ def cafe():
             rbox('top', (9, 1.6, 2.4), .4, None, mat('Chair', '#7a3d17', .5), (x + d * 15, y, 8.5), 1)
         ball('tg', 1.8, None, mat('TeaFar', '#d0581a', .2, emit=1.5), (x + 3, y, -7.6), (1, 1, 1.5), 16)
     area('Key', (-26, -30, 40), (0, 0, 3), 26000, 16, '#ffe2bd'); area('Fill', (34, -26, 18), (0, 0, 3), 7000, 26, '#b9d2ff')
-    area('RimL', (-24, 30, 26), (0, 0, 4), 19000, 10, '#ffb066'); area('RimR', (26, 28, 22), (0, 0, 4), 15000, 10, '#ff8f4d'); area('Wall', (0, 90, 110), (0, 148, 40), 260000, 60, '#ffcf96')
+    area('RimL', (-24, 30, 26), (0, 0, 4), 19000, 10, '#ffb066'); area('RimR', (26, 28, 22), (0, 0, 4), 15000, 10, '#ff8f4d')
+    for n in ('Cream', 'Green', 'Red', 'DarkW', 'Chair', 'Dusk', 'TeaFar'):
+        m = D.materials.get(n)
+        if not m: continue
+        nt = m.node_tree; col = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value[:]; nt.nodes.clear(); N = nt.nodes.new
+        e, o, tc, vm, mr = N('ShaderNodeEmission'), N('ShaderNodeOutputMaterial'), N('ShaderNodeNewGeometry'), N('ShaderNodeVectorMath'), N('ShaderNodeMapRange'); vm.operation = 'DISTANCE'; vm.inputs[1].default_value = (0, 146, 42)
+        k = {'Cream': 1.05, 'Dusk': 1.1, 'TeaFar': 1.5}.get(n, .85); e.inputs[0].default_value = col; mr.inputs[1].default_value = 10; mr.inputs[2].default_value = 130; mr.inputs[3].default_value = k * 1.15; mr.inputs[4].default_value = k * .35
+        nt.links.new(tc.outputs['Position'], vm.inputs[0]); nt.links.new(vm.outputs['Value'], mr.inputs[0]); nt.links.new(mr.outputs[0], e.inputs[1]); nt.links.new(e.outputs[0], o.inputs[0])
+    for m in D.materials: m.cycles.emission_sampling = 'NONE'
     w = D.worlds.new('W'); C.scene.world = w; w.use_nodes = True; b = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); b.inputs[0].default_value = srgb('#5b3a26'); b.inputs[1].default_value = .55
 
 def setup(w, h, spp):
     for o in list(D.objects): D.objects.remove(o)
     s = C.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = spp; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .03
-    s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 8; s.cycles.transmission_bounces = 8; s.cycles.diffuse_bounces = 2; s.cycles.glossy_bounces = 3
+    s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 6; s.cycles.transmission_bounces = 6; s.cycles.diffuse_bounces = 1; s.cycles.glossy_bounces = 2
     s.cycles.sample_clamp_indirect = 4; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, 100; s.render.use_persistent_data = True
     s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 95
