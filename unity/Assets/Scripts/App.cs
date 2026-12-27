@@ -1316,7 +1316,7 @@ public class App : MonoBehaviour
     static void GoldDress(Image img)
     {
         img.sprite = Ui.Bevel; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f; img.color = new Color32(0xff, 0xb5, 0x2e, 0xff);
-        Ui.Shine(img.transform, 0.28f);
+        Ui.Shine(img.transform, 0.1f);
         var r = Ui.Ring(img.transform, new Color32(0xff, 0xf0, 0xc0, 0xff)); r.sprite = Ui.RingThick;
     }
 
@@ -1409,7 +1409,11 @@ public class App : MonoBehaviour
         yield return new WaitForSeconds(2f);
         menus.FakeRace(); yield return new WaitForSeconds(1.5f); Still("q0-home.png");
         Loc.Set(true); menus.FakeRace(); yield return new WaitForSeconds(1f); Still("q0-home-en.png");
-        foreach (var (mode, want, tag) in new[] { ("ffa2", "domino", "domino"), ("chess", "chess", "chess"), ("mahbousa", "tawla", "backgammon"), ("ludo2", "ludo", "ludo") })
+        Loc.Set(false); yield return new WaitForSeconds(0.5f);
+        foreach (var (open, name) in new (System.Action, string)[] { (() => menus.OpenWheel(), "wheel"), (() => { menus.OpenPrizeRace(); menus.FakeRace(); }, "race"), (() => menus.OpenRewards(), "rewards"), (() => menus.OpenSettings(), "settings"), (() => menus.OpenShop(0), "shop"), (() => menus.OpenSeason(), "season") })
+        { open(); yield return new WaitForSeconds(0.9f); Still("q0-" + name + ".png"); menus.Close(); menus.Close(); yield return new WaitForSeconds(0.3f); }
+        Pick("domino"); yield return new WaitForSeconds(1.2f); Still("q0-picker.png"); Unpick(); yield return new WaitForSeconds(0.4f);
+        foreach (var (mode, want, tag) in new[] { ("ffa2", "domino", "domino"), ("ffa4", "domino", "four"), ("estimation", "estimation", "estimation"), ("chess", "chess", "chess"), ("mahbousa", "tawla", "backgammon"), ("ludo2", "ludo", "ludo") })
         {
             if (view != null) Leave();
             yield return new WaitForSeconds(0.6f);

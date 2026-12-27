@@ -661,7 +661,7 @@ public class Cafe : MonoBehaviour
         if (lobby != null) lobby.gameObject.SetActive(!on);
         Crowd();
         GameLight(on); ResetZoom(); ResetLobbyZoom();
-        if (on) camPosTo = GameShot(out camLookTo); else { Focus(focus); moodSnap = true; }
+        if (on) { camPosTo = GameShot(out camLookTo); camPos = camPosTo; camLook = camLookTo; } else { if (cam != null) cam.ResetProjectionMatrix(); Focus(focus); moodSnap = true; }
         if (probe != null && probe.enabled) probe.RenderProbe();   // the room changed (the big table in, or out)
     }
 
@@ -691,7 +691,7 @@ public class Cafe : MonoBehaviour
             // top left, so every tile and piece casts a small soft shadow
             keyLight.transform.rotation = Quaternion.LookRotation(Vector3.down * 4f + front * 1.1f - Vector3.Cross(Vector3.up, front) * 1.2f);
             keyLight.color = new Color(1f, 0.965f, 0.9f);
-            keyLight.intensity = 1.0f;
+            keyLight.intensity = 0.86f;
             keyLight.shadows = LightShadows.Soft; keyLight.shadowStrength = 0.6f;
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.61f, 0.6f);
             RenderSettings.ambientEquatorColor = new Color(0.46f, 0.45f, 0.44f);
@@ -723,7 +723,7 @@ public class Cafe : MonoBehaviour
             look.bloom = on ? 0.06f : 0.35f; look.threshold = on ? 1.6f : 1.1f;
             look.exposure = on ? 1f : 1.06f;   // (the café floor and walls are darker wood and clay now)
             look.vignette = on ? 0.32f : 0.5f;   // (the blue-lit floor stays in view to the corners)
-            look.saturation = on ? 1.1f : 1.08f;
+            look.saturation = on ? 1.04f : 1.08f; look.tone = on ? 0f : 1f;
             // the game's grade: a little cooler, so the room reads blue and the lamp's pool warm
             look.warm = on ? Color.white : new Color(1.04f, 1.0f, 0.93f);
         }
@@ -765,6 +765,11 @@ public class Cafe : MonoBehaviour
         var corners = new Vector3[8];
         var right = Vector3.Cross(Vector3.up, front);
         int c = 0;
+        // the board is straight in front of the camera, so its sides stay parallel to the screen's; the picture is then
+        // slid sideways (the lens, not the camera) to the middle of the free part
+        float slide = left + (1 - left - right_) / 2 - 0.5f;
+        cam.ResetProjectionMatrix();
+        var lens = cam.projectionMatrix; lens.m02 = -2f * slide; cam.projectionMatrix = lens;
         foreach (float y in new[] { 0f, tall })
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
@@ -793,14 +798,10 @@ public class Cafe : MonoBehaviour
             }
             d = b;
             t.position = aim + dir * d; t.LookAt(aim);
-            lo = 9; hi = -9; float xl = 9, xr = -9;
-            foreach (var q in corners) { var vp = cam.WorldToViewportPoint(q); lo = Mathf.Min(lo, vp.y); hi = Mathf.Max(hi, vp.y); xl = Mathf.Min(xl, vp.x); xr = Mathf.Max(xr, vp.x); }
-            // sideways: the board's middle in the middle of the free part
-            float wantX = left + (1 - left - right_) / 2, nowX = (xl + xr) / 2;
-            float perX = cam.WorldToViewportPoint(right).x - cam.WorldToViewportPoint(Vector3.zero).x;   // one unit along `right`, on the screen
-            if (Mathf.Abs(perX) > 1e-4f) aim -= right * (wantX - nowX) / perX;
+            lo = 9; hi = -9;
+            foreach (var q in corners) { var vp = cam.WorldToViewportPoint(q); lo = Mathf.Min(lo, vp.y); hi = Mathf.Max(hi, vp.y); }
             float want = bottom + (1 - top - bottom) / 2, now = (lo + hi) / 2;
-            if (Mathf.Abs(want - now) < 0.002f && Mathf.Abs(wantX - nowX) < 0.002f) break;
+            if (Mathf.Abs(want - now) < 0.002f) break;
             // the board too low on the screen: aim a little nearer to you (it moves up), and the other way round
             aim += front * (want - now) * (2 * hz) / Mathf.Max(0.05f, hi - lo);
         }
@@ -809,7 +810,7 @@ public class Cafe : MonoBehaviour
         look = aim * zoom + Vector3.up * 0.3f * (1 - zoom) + pan;
         // the table's top fills the whole screen (and a little more)
         float view = 2f * d * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2);
-        NewTable.Fit(aim, Mathf.Max(view * cam.aspect, view * 1.15f) * 1.04f, front);
+        NewTable.Fit(aim, Mathf.Max(view * cam.aspect, view) * (1 + 2 * Mathf.Abs(slide)) * 1.34f, front);   // (its inlay just outside the picture: plain wood behind the words)
         return look + dir * (d * zoom);
     }
 

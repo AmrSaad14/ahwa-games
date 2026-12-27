@@ -11,7 +11,7 @@ Shader "KingsBattle/CafeLook"
     #include "UnityCG.cginc"
     sampler2D _MainTex, _Bloom;
     float4 _MainTex_TexelSize;
-    float _Threshold, _BloomAmount, _Exposure, _Saturation, _Vignette;
+    float _Threshold, _BloomAmount, _Exposure, _Saturation, _Vignette; half _Tone;
     float3 _Warm;
 
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -45,7 +45,7 @@ Shader "KingsBattle/CafeLook"
         half3 c = tex2D(_MainTex, i.uv).rgb;
         c += tex2D(_Bloom, i.uv).rgb * _BloomAmount;
         c *= _Exposure * _Warm;
-        c = ACES(c);
+        c = lerp(saturate(c), ACES(c), _Tone);   // (at the table: the pictures' own colours)
         half l = dot(c, half3(0.2126, 0.7152, 0.0722));
         c = lerp(l.xxx, c, _Saturation);
         float2 v = i.uv - 0.5;

@@ -154,7 +154,7 @@ public static class Ui
         foreach (var o in img.GetComponents<Shadow>()) { if (o is Outline) UnityEngine.Object.Destroy(o); else keep = o; }
         if (keep == null) keep = img.gameObject.AddComponent<Shadow>();
         keep.effectColor = new Color(0, 0, 0, 0.55f); keep.effectDistance = new Vector2(0, -3);
-        Shine(img.transform, 0.08f);
+        Shine(img.transform, 0.02f);
         var r = Ring(img.transform, GoldEdge); r.sprite = RingThick; r.name = "Edge";
     }
 
@@ -276,7 +276,7 @@ public static class Ui
         // (now the blue panels' look: a shaded face and a gold edge)
         var img = box.GetComponent<Image>();
         if (img != null) { img.sprite = Deep; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f; }
-        Shine(box, 0.08f);
+        Shine(box, 0.02f);
         var r = Ring(box, GoldEdge); r.sprite = RingThick;
     }
 

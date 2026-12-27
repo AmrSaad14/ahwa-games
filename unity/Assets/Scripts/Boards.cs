@@ -529,20 +529,21 @@ public class TawlaBoard : Board
             }
             return wood;
         });
-        Art.Sheet("Field", spin, TW, TD, new Vector3(0, FIELD_Y + 0.001f, 0), Art.Mat(new Color(0.68f, 0.66f, 0.64f), 0.25f, 0, tex));
+        Art.Sheet("Field", spin, TW, TD, new Vector3(0, FIELD_Y + 0.001f, 0), Art.Mat(new Color(0.9f, 0.9f, 0.9f), 0.25f, 0, tex));
         // the rails: four sides, the middle bar and the tray's divider, each with a strip of mother-of-pearl mosaic on
         // top (pearl diamonds set in dark wood between two fine brass lines, like the inlaid boards of Damascus and Cairo)
         bool classic = Skins.Worn("tawla") == Skins.Default("tawla");
         var band = classic ? Ui.New("strip") : null;
         if (band != null) { band.wrapMode = TextureWrapMode.Repeat; band.anisoLevel = 4; }
-        var mosaic = band != null ? band : Mosaic(L);
+        var mosaic = Mosaic(L);
         var railMats = new Dictionary<int, Material>();
         void Rail(float x, float z, float w, float d)
         {
             Art.Box("Rail", spin, w, RAIL_H, d, new Vector3(x, FIELD_Y, z), side);
             float len = Mathf.Max(w, d) - 0.1f, wide = Mathf.Max(0.04f, Mathf.Min(w, d) - 0.1f);
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / wide / (band != null ? 420f / 74f : 1f)));
-            if (!railMats.TryGetValue(n, out var m)) { m = Art.Mat(Color.white, 0.62f, 0.05f, mosaic); m.mainTextureScale = new Vector2(n, 1); railMats[n] = m; }
+            bool stars = band != null && wide > 0.4f;   // (the thin rails keep their pearl diamonds: stars would be too small to see)
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / wide / (stars ? 420f / 74f : 1f))) + (stars ? 1000 : 0);
+            if (!railMats.TryGetValue(n, out var m)) { m = Art.Mat(Color.white, 0.3f, 0, stars ? band : mosaic); m.mainTextureScale = new Vector2(n % 1000, 1); railMats[n] = m; }
             var strip = Art.Sheet("Pearl", spin, len, wide, new Vector3(x, FIELD_Y + RAIL_H + 0.003f, z), m);
             if (d > w) strip.transform.localRotation = Quaternion.Euler(90, 90, 0);   // the pattern runs along the rail
         }

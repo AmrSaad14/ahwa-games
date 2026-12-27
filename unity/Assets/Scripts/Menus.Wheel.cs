@@ -60,11 +60,11 @@ public partial class Menus
     void BuildWheelButton(RectTransform home)
     {
         var b = Ui.Button(home, "", new Color(0, 0, 0, 0), Color.white, 10, () => { Sfx.Tap(); OpenWheel(); });
-        ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(62, 62), new Vector2(14, 14));
+        ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(60, 60), new Vector2(12, 18));
         var pic = Ui.Picture(b.transform, "Wheel", WheelTexture()); pic.rectTransform.Fill(2);
         pic.gameObject.AddComponent<Spin>().speed = 18f;
         var lbl = Ui.Label(b.transform, "العجلة", 11, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        lbl.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(80, 16), new Vector2(0, -14));
+        lbl.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(80, 16), new Vector2(0, -15)); lbl.color = Color.white; lbl.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0.06f, 0.06f, 0.95f);
         wheelDot = Dot((RectTransform)b.transform);
         if (App.StoreFilm) b.gameObject.SetActive(false);   // (the store video shows no wheel, as on the iPhone)
     }

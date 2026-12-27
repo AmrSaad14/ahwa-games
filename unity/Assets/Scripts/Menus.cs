@@ -223,7 +223,7 @@ public partial class Menus : MonoBehaviour
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = fg;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         text = Ui.Label(r, label, 9, fg, TextAnchor.MiddleCenter, Ui.Bold);
-        text.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
+        text.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 14), new Vector2(0, -1)); Edge(text);
         FitText.OneLine(text);
         return r;
     }
@@ -236,7 +236,7 @@ public partial class Menus : MonoBehaviour
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.GoldLight;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(60, 14), new Vector2(0, -1));
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(62, 14), new Vector2(0, -1)); Edge(t);
         return r;
     }
 
@@ -248,10 +248,12 @@ public partial class Menus : MonoBehaviour
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.GoldLight;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 14), new Vector2(0, -1)); Edge(t);
         return r;
     }
     const float RailGap = 6;
+    /// Words that lie straight on the café's picture: bigger, white, with a dark edge.
+    static void Edge(Text t) { t.fontSize = 10; t.color = Color.white; var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0.06f, 0.06f, 0.95f); o.effectDistance = new Vector2(1, -1); FitText.OneLine(t); }
 
     // the season button's glow (pulses) and its days-left tag
     RawImage seasonGlow; Text seasonDays;
@@ -266,11 +268,11 @@ public partial class Menus : MonoBehaviour
         seasonGlow.raycastTarget = false;
         var b = Ui.Button(holder, "", Ui.Gold, Ui.Ink, 10, () => { Sfx.Tap(); OpenSeason(); });
         var r = ((RectTransform)b.transform); r.Fill();
-        Ui.RoundFace(b.transform, Ui.Gold, 38);
+        Ui.RoundFace(b.transform, new Color(1f, 0.86f, 0.45f), 38);
         var ic = Ui.Picture(r, "Icon", Icon("pass")); ic.color = Ui.Ink;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -5));
         var t = Ui.Label(r, "الموسم", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 14), new Vector2(0, -1)); Edge(t);
         // days left: a small line inside the button, under its name
         var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(34, 10), new Vector2(0, 18));
         seasonDays = Ui.Label(tag, "", 8, new Color32(0x7a, 0x2b, 0x16, 0xff), TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();

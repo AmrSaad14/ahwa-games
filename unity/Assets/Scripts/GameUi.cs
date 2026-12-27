@@ -55,7 +55,7 @@ public partial class GameUi : MonoBehaviour
             return disc = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f));
         }
     }
-    int lastBeep = -1;
+    int lastBeep = -1, timerFont = 20;
     public QuickChat chat;
 
     /// A chat bubble by the player who sent it: over their name, or above your timer for you.
@@ -1031,6 +1031,7 @@ public partial class GameUi : MonoBehaviour
         for (int i = roundPill.childCount - 1; i >= 0; i--) Destroy(roundPill.GetChild(i).gameObject);
         roundText = Ui.Label(roundPill, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         roundText.rectTransform.Fill(8);
+        roundText.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
         roundText.rectTransform.offsetMin = new Vector2(2, 0); roundText.rectTransform.offsetMax = new Vector2(-2, 0);
 
         for (int p = 0; p < 4; p++) BuildSeatCard(p);
@@ -1881,7 +1882,8 @@ public partial class GameUi : MonoBehaviour
         timerFill.color = hurry ? new Color(1f, 0.36f, 0.3f) : v.MyTurn ? new Color(0.24f, 0.9f, 0.36f) : new Color(0.55f, 0.75f, 1f, 0.9f);
         turnPill.gameObject.SetActive(!string.IsNullOrEmpty(turnText.text));
         int secs = timed ? Mathf.Max(0, Mathf.CeilToInt(ms / 1000f)) : -1;
-        timerSecs.text = secs >= 0 ? secs.ToString() : "";
+        timerSecs.text = secs < 0 ? "" : secs < 100 ? secs.ToString() : secs / 60 + ":" + (secs % 60).ToString("00");
+        int ts = secs >= 100 ? 15 : 20; if (timerFont != ts) { timerFont = ts; timerSecs.fontSize = ts; }
         // the last five seconds of your turn: a beep at five, a tick each second after
         if (v.MyTurn && secs >= 1 && secs <= 5 && secs != lastBeep) { if (secs == 5) { Sfx.Alert(); Sfx.Buzz(); } else Sfx.Tick(); }
         lastBeep = v.MyTurn ? secs : -1;

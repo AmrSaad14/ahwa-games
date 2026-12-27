@@ -59,12 +59,12 @@ public class Splash : MonoBehaviour
         var cg = new GameObject("SplashCam", typeof(Camera));
         cg.transform.SetParent(transform, false);
         splashCam = cg.GetComponent<Camera>();
-        splashCam.clearFlags = CameraClearFlags.SolidColor; splashCam.backgroundColor = new Color32(0x1c, 0x06, 0x09, 0xff);
+        splashCam.clearFlags = CameraClearFlags.SolidColor; splashCam.backgroundColor = new Color32(0x03, 0x18, 0x19, 0xff);
         splashCam.cullingMask = 0; splashCam.depth = -100;
         canvas = Ui.MakeCanvas("Splash", 100);
         var root = Ui.Rect("Splash", canvas.transform).Fill();
         group = root.gameObject.AddComponent<CanvasGroup>();
-        Ui.Picture(root, "Background", Ui.Radial(new Color32(0x7a, 0x14, 0x24, 0xff), new Color32(0x4a, 0x0b, 0x16, 0xff), new Color32(0x1c, 0x06, 0x09, 0xff))).rectTransform.Fill();
+        Ui.Picture(root, "Background", Ui.Radial(new Color32(0x1a, 0x74, 0x72, 0xff), new Color32(0x0c, 0x42, 0x44, 0xff), new Color32(0x03, 0x18, 0x19, 0xff))).rectTransform.Fill();
 
         raysImg = Ui.Picture(root, "Rays", Ui.Rays());
         rays = raysImg.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1400, 1400), new Vector2(0, 60));

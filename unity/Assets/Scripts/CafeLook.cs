@@ -5,6 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class CafeLook : MonoBehaviour
 {
+    public float tone = 1f;   // 1: the film look; 0: colours as they are
     public float threshold = 1.1f, bloom = 0.35f, exposure = 0.95f, saturation = 1.08f, vignette = 0.5f;
     public Color warm = new Color(1.04f, 1.0f, 0.93f);
     Material mat;
@@ -24,6 +25,7 @@ public class CafeLook : MonoBehaviour
         mat.SetFloat("_BloomAmount", bloom);
         mat.SetFloat("_Exposure", exposure);
         mat.SetFloat("_Saturation", saturation);
+        mat.SetFloat("_Tone", tone);
         mat.SetFloat("_Vignette", vignette);
         mat.SetVector("_Warm", new Vector4(warm.r, warm.g, warm.b, 1));
         int w = Mathf.Max(1, src.width / 4), h = Mathf.Max(1, src.height / 4);

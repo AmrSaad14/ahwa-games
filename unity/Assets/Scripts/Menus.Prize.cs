@@ -72,6 +72,7 @@ public partial class Menus
         prizeIcon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -5));
         prizeLine1 = Ui.Label(r, "", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         prizeLine1.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 13), new Vector2(0, 0));
+        prizeLine1.color = Color.white; prizeLine1.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0.06f, 0.06f, 0.95f);
         FitText.OneLine(prizeLine1);
         var cd = Ui.Box(r, "Count", new Color(0, 0, 0, 0.62f)); cd.raycastTarget = false;
         cd.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 6, 12), new Vector2(0, 13));

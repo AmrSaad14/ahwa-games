@@ -12,8 +12,9 @@ public class DominoTable : MonoBehaviour
     // the green mat (half sizes): with its inlaid frame, and the cloth inside it
     public const float MatX = 8.8f, MatZ = 4.7f, FieldX = 7.8f, FieldZ = 3.72f;
     const float YardX = 7.0f, YTS = 0.5f;     // the boneyard's column on the cloth, and its tiles' size
-    static readonly float XMax = 5.7f / TS;   // the line turns here: a clear gap before the boneyard
-    float fit = 1f;                           // a long line gets a little smaller, so it stays on the cloth
+    float XMax = 5.7f / TS;                   // the line turns here: a clear gap before the boneyard
+    float fit = 1f;                           // the tiles' size: big while the line is short, a step smaller when it needs the room
+    static readonly float[] Fits = { 1.55f, 1.38f, 1.22f, 1.1f, 1f, 0.92f, 0.84f, 0.76f, 0.68f };
     public static readonly string[] CharNames = { "AmFathi", "CaptainSami", "Ziko", "Mona", "Nada", "HajjMahmoud" };
 
     Cafe cafe;
@@ -155,7 +156,7 @@ public class DominoTable : MonoBehaviour
         if (drinks[pos] != null) { Destroy(drinks[pos]); drinks[pos] = null; }
         if (id == null || table == null) return;
         if (pos != 0 && !served.Contains(pos)) return;   // (yours, and any glass the waiter brought: the board stays clear)
-        drinks[pos] = Look.Drink(id, table.transform, DrinkSpot(pos), 1.1f);
+        drinks[pos] = Look.Drink(id, table.transform, DrinkSpot(pos), view != null && view.game == "tawla" ? 0.75f : 1.1f);
     }
 
     /* ---------- the waiter ---------- */
@@ -169,7 +170,7 @@ public class DominoTable : MonoBehaviour
         float k = pos == 0 ? 0 : 1.15f;
         if (g == "domino") return C - R * (MatX - 0.7f - k) + F * (MatZ + 0.95f);
         float hx = g == "tawla" ? 5.6f : g == "ludo" ? 6.1f : 5.4f, hz = g == "tawla" ? 3.8f : hx;
-        return g == "tawla" ? C - R * (hx - 0.8f - k) + F * (hz + 1f) : C - R * (hx + 1f) + F * (hz - 1f - k);
+        return g == "tawla" ? C - R * (hx - 0.6f - k) + F * (hz + 0.7f) : C - R * (hx + 1f) + F * (hz - 1f - k);
     }
 
     /// A drink someone ordered: the waiter's tray comes in from that player's side of the table, sets the glass
@@ -278,15 +279,20 @@ public class DominoTable : MonoBehaviour
         if (v == null || v.phase == "lobby") return;
         if (v.Board) { TurnAndCheers(v); return; }   // chess, tawla, ludo: their board is drawn by BoardGame
         float now = Time.time;
-        var laid = Domino.LayoutLine(v.line, XMax);
-        // how far the line reaches: smaller tiles only when it would leave the cloth
-        float reach = 0.1f;
-        foreach (var pl in laid)
+        // the biggest tiles with which the whole line (and one more tile at either end) stays on the cloth
+        List<Domino.Placement> laid = null;
+        foreach (var f in Fits)
         {
-            float c = Mathf.Abs(Mathf.Cos(pl.ang)), s = Mathf.Abs(Mathf.Sin(pl.ang));
-            reach = Mathf.Max(reach, (Mathf.Abs(pl.y) + s * 1f + c * 0.5f) * TS / (FieldZ - 0.12f), (Mathf.Abs(pl.x) + c * 1f + s * 0.5f) * TS / (YardX - 0.75f));
+            fit = f; XMax = 5.75f / (TS * f);
+            laid = Domino.LayoutLine(v.line, XMax);
+            bool ok = true;
+            foreach (var pl in laid)
+            {
+                float c = Mathf.Abs(Mathf.Cos(pl.ang)), s = Mathf.Abs(Mathf.Sin(pl.ang));
+                if ((Mathf.Abs(pl.y) + s + c * 0.5f) * TS * f > FieldZ - 0.25f || (Mathf.Abs(pl.x) + c + s * 0.5f) * TS * f > YardX - 0.7f) { ok = false; break; }
+            }
+            if (ok) break;
         }
-        fit = Mathf.Min(1f, 1f / reach);
         foreach (var pl in laid)
         {
             var m = TileArt.Make(pl.a, pl.b);
