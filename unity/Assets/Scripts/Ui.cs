@@ -340,7 +340,7 @@ public static class Ui
         }
         var r = Rect("Face", button).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(size, size), new Vector2(0, -top));
         var shade = Picture(r, "Shade", roundFace); shade.color = new Color(0, 0, 0, 0.45f); shade.rectTransform.Fill(); shade.rectTransform.anchoredPosition = new Vector2(0, -2.5f);
-        var f = Picture(r, "Disc", roundFace); f.color = face; f.rectTransform.Fill();
+        var f = Picture(r, "Disc", face.maxColorComponent > 0.95f && face.g > 0.7f ? GameUi.Disc.texture : roundFace); f.color = face;   // (gold stays bright all over) f.rectTransform.Fill();
         if (circleRing == null) { Avatar(r, "Tmp", 8, out var tmp, out _); UnityEngine.Object.Destroy(tmp.gameObject); }
         var ringImg = Picture(r, "Ring", circleRing); ringImg.color = GoldEdge; ringImg.rectTransform.Fill(-1);
         return r;

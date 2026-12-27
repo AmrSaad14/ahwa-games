@@ -388,3 +388,11 @@ jobs:
             ffmpeg -loglevel error -y -i "shots/$f.png" -vf scale=1280:-1 -q:v 4 "/tmp/$f.jpg" 2>/dev/null || continue
             echo "=====SHOT $f"; base64 -w 0 "/tmp/$f.jpg"; echo; echo "=====END $f"
           done
+
+      # A trial build never reaches players: "Unity web" puts every build that ends well on the live web page, so a
+      # build from any branch but main ends red on purpose, after everything is published. (The APK is fine.)
+      - name: Trial branch, not for players (this red mark is on purpose)
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          echo "Trial build of ${{ github.ref_name }}: kept away from the live web page."
+          exit 1

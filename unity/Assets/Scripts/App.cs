@@ -1271,7 +1271,7 @@ public class App : MonoBehaviour
             // the chosen game: a gold tile, and a little gold bar under it
             var mark = Ui.Box(gamesRow, "Mark", Ui.Gold);
             mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(26, 3.5f), new Vector2(k * CardStep + CardStep / 2 - 3, -4));
-            gameMarks[g] = mark.gameObject;
+            gameMarks[g] = mark.gameObject; mark.gameObject.SetActive(false);
         }
 
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
@@ -1411,8 +1411,8 @@ public class App : MonoBehaviour
         Loc.Set(true); menus.FakeRace(); yield return new WaitForSeconds(1f); Still("q0-home-en.png");
         Loc.Set(false); yield return new WaitForSeconds(0.5f);
         foreach (var (open, name) in new (System.Action, string)[] { (() => menus.OpenWheel(), "wheel"), (() => { menus.OpenPrizeRace(); menus.FakeRace(); }, "race"), (() => menus.OpenRewards(), "rewards"), (() => menus.OpenSettings(), "settings"), (() => menus.OpenShop(0), "shop"), (() => menus.OpenSeason(), "season") })
-        { open(); yield return new WaitForSeconds(0.9f); Still("q0-" + name + ".png"); menus.Close(); menus.Close(); yield return new WaitForSeconds(0.3f); }
-        Pick("domino"); yield return new WaitForSeconds(1.2f); Still("q0-picker.png"); Unpick(); yield return new WaitForSeconds(0.4f);
+        { open(); yield return new WaitForSeconds(0.9f); Still("q0-" + name + ".png"); yield return new WaitForSeconds(0.4f); menus.Close(); menus.Close(); yield return new WaitForSeconds(0.3f); }
+        Pick("domino"); yield return new WaitForSeconds(1.2f); Still("q0-picker.png"); yield return new WaitForSeconds(0.4f); Unpick(); yield return new WaitForSeconds(0.4f);
         foreach (var (mode, want, tag) in new[] { ("ffa2", "domino", "domino"), ("ffa4", "domino", "four"), ("estimation", "estimation", "estimation"), ("chess", "chess", "chess"), ("mahbousa", "tawla", "backgammon"), ("ludo2", "ludo", "ludo") })
         {
             if (view != null) Leave();

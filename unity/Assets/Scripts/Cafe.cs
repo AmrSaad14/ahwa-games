@@ -691,9 +691,9 @@ public class Cafe : MonoBehaviour
             // top left, so every tile and piece casts a small soft shadow
             keyLight.transform.rotation = Quaternion.LookRotation(Vector3.down * 4f + front * 1.1f - Vector3.Cross(Vector3.up, front) * 1.2f);
             keyLight.color = new Color(1f, 0.965f, 0.9f);
-            keyLight.intensity = 0.86f;
+            keyLight.intensity = 0.98f;
             keyLight.shadows = LightShadows.Soft; keyLight.shadowStrength = 0.6f;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.61f, 0.6f);
+            RenderSettings.ambientSkyColor = new Color(0.68f, 0.67f, 0.66f);
             RenderSettings.ambientEquatorColor = new Color(0.46f, 0.45f, 0.44f);
             RenderSettings.ambientGroundColor = new Color(0.2f, 0.18f, 0.16f);
             foreach (var kv in lamps)
@@ -810,7 +810,7 @@ public class Cafe : MonoBehaviour
         look = aim * zoom + Vector3.up * 0.3f * (1 - zoom) + pan;
         // the table's top fills the whole screen (and a little more)
         float view = 2f * d * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2);
-        NewTable.Fit(aim, Mathf.Max(view * cam.aspect, view) * (1 + 2 * Mathf.Abs(slide)) * 1.34f, front);   // (its inlay just outside the picture: plain wood behind the words)
+        NewTable.Fit(aim, Mathf.Max(view * cam.aspect, view) * (1 + 2 * Mathf.Abs(slide)) * 1.5f, front);   // (its inlay just outside the picture: plain wood behind the words)
         return look + dir * (d * zoom);
     }
 

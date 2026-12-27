@@ -268,14 +268,15 @@ public partial class Menus : MonoBehaviour
         seasonGlow.raycastTarget = false;
         var b = Ui.Button(holder, "", Ui.Gold, Ui.Ink, 10, () => { Sfx.Tap(); OpenSeason(); });
         var r = ((RectTransform)b.transform); r.Fill();
-        Ui.RoundFace(b.transform, new Color(1f, 0.86f, 0.45f), 38);
+        Ui.RoundFace(b.transform, Ui.Gold, 38);
         var ic = Ui.Picture(r, "Icon", Icon("pass")); ic.color = Ui.Ink;
         ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -5));
         var t = Ui.Label(r, "الموسم", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 14), new Vector2(0, -1)); Edge(t);
         // days left: a small line inside the button, under its name
-        var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(34, 10), new Vector2(0, 18));
-        seasonDays = Ui.Label(tag, "", 8, new Color32(0x7a, 0x2b, 0x16, 0xff), TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
+        var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(46, 12), new Vector2(0, 13));
+        var dark = Ui.Box(tag, "Dark", new Color(0, 0, 0, 0.62f)); dark.raycastTarget = false; dark.rectTransform.Fill();
+        seasonDays = Ui.Label(tag, "", 8, Color.white, TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
         FitText.OneLine(seasonDays);
         tag.gameObject.SetActive(false);
         return holder;
