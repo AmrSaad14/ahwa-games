@@ -240,8 +240,8 @@ jobs:
           cp "$L" storefilm/ 2>/dev/null
           ls -la storefilm | tee -a "$L"
           if ls storefilm/* > /dev/null 2>&1; then
-            gh release delete store-film --yes --cleanup-tag
-            gh release create store-film storefilm/* --title "Store listing video" --prerelease --notes "Gameplay video for the App Store (1920x886) and Google Play (1920x1080)"
+            gh release delete store-film-trial --yes --cleanup-tag
+            gh release create store-film-trial storefilm/* --title "Store listing video" --prerelease --notes "Gameplay video for the App Store (1920x886) and Google Play (1920x1080)"
           fi
           true
 
