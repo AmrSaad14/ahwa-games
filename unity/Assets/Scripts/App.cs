@@ -330,7 +330,9 @@ public class App : MonoBehaviour
                 Vector2 up = Input.mousePosition;
                 if (!homeTapPinched && (up - homeTapFrom).magnitude < Screen.height * 0.04f)
                 {
-                    if (picked != null) Unpick();   // (the games are picked from their cards)
+                    var t = TableUnder(homeTapFrom);
+                    if (t != null) Pick(t);
+                    else if (picked != null) Unpick();
                 }
             }
         }
@@ -817,7 +819,7 @@ public class App : MonoBehaviour
     void SetNewbie(bool on)
     {
         newbie = on;
-        if (gamesRow != null) gamesRow.gameObject.SetActive(!on);
+        if (gamesRow != null) gamesRow.gameObject.SetActive(false);   // (the games are picked at their tables)
         if (pillsRoot != null) pillsRoot.gameObject.SetActive(!on);
         if (firstHint != null) firstHint.gameObject.SetActive(on);
         menus?.Simple(on);
@@ -842,58 +844,104 @@ public class App : MonoBehaviour
 
     /// The tables' name tags over the café floor, each where its table is on the screen, with the number playing.
     float lobbyAskAt = -100;
-    // the home screen's picture of the café: it covers the 3D room, which then isn't drawn at all (a cooler phone)
-    RawImage homePicture; float pictureFor = -1; int cafeMask;
+    // the home screen's café: a picture of the room with a table for every game, over the 3D room, which then isn't
+    // drawn at all (a cooler phone). Tap a table: the view moves in to it (its own close picture fades in).
+    RawImage homePicture, homeClose; int cafeMask; float near; string nearGame;
+    const float RoomShape = 1.5f;   // the pictures' width to height
+    /// Each table in the picture (0..1 from the bottom left): its middle, half its width, its near edge and the top of
+    /// whoever sits at it. (tools/newlook/lobby.py prints them.)
+    static readonly Dictionary<string, (Vector2 at, float half, float foot, float head)> Places = new Dictionary<string, (Vector2, float, float, float)>
+    {
+        ["domino"] = (new Vector2(0.483f, 0.372f), 0.115f, 0.232f, 0.585f), ["tawla"] = (new Vector2(0.789f, 0.372f), 0.115f, 0.232f, 0.585f),
+        ["chess"] = (new Vector2(0.259f, 0.632f), 0.085f, 0.54f, 0.785f), ["ludo"] = (new Vector2(0.489f, 0.638f), 0.085f, 0.545f, 0.77f), ["estimation"] = (new Vector2(0.731f, 0.632f), 0.085f, 0.54f, 0.765f),
+    };
+    Rect roomView = new Rect(0, 0, 1, 1);
+
+    static Rect Cover(float a, float middle) => a > RoomShape ? new Rect(0, Mathf.Clamp(middle - RoomShape / a / 2, 0, 1 - RoomShape / a), 1, RoomShape / a) : new Rect((1 - a / RoomShape) / 2, 0, a / RoomShape, 1);
+
     void HomePicture()
     {
         if (homePicture == null || cafe == null || !cafe.ready || cafe.cam == null) return;
         bool on = view == null && !Touring && !AdFilm.Any && !cafe.FixedShot && homeGroup.alpha > 0.01f;
-        if (homePicture.gameObject.activeSelf != on)
-        {
-            homePicture.gameObject.SetActive(on);
-        }
+        if (homePicture.gameObject.activeSelf != on) homePicture.gameObject.SetActive(on);
         if (cafeMask == 0) cafeMask = cafe.cam.cullingMask;
         int mask = on && homeGroup.alpha > 0.99f ? 0 : cafeMask;
         if (cafe.cam.cullingMask != mask) cafe.cam.cullingMask = mask;
-        if (!on) return;
-        homePicture.color = new Color(1, 1, 1, homeGroup.alpha);   // (it comes in with the buttons)
-        // fill the screen without stretching: the wide picture on phones, the taller one on tablets
+        if (!on) { near = 0; if (homeClose.gameObject.activeSelf) homeClose.gameObject.SetActive(false); return; }
         float a = Screen.width / (float)Mathf.Max(1, Screen.height);
-        if (Mathf.Abs(a - pictureFor) < 0.001f) return;
-        pictureFor = a;
-        var tex = Ui.New(a > 1.67f ? "homew" : "home"); if (tex == null) return;
-        homePicture.texture = tex;
-        float ta = a > 1.67f ? 1920f / 900f : 1920f / 1300f;
-        homePicture.rectTransform.Fill();
-        homePicture.uvRect = a > ta ? new Rect(0, (1 - ta / a) / 2, 1, ta / a) : new Rect((1 - a / ta) / 2, 0, a / ta, 1);
+        // in to the picked table, and back out
+        if (picked != null && picked != nearGame && Places.ContainsKey(picked) && (near < 0.02f || nearGame == null)) nearGame = picked;
+        bool there = picked != null && picked == nearGame;
+        near = Mathf.MoveTowards(near, there ? 1 : 0, Time.unscaledDeltaTime / 0.6f);
+        float e = near * near * (3 - 2 * near);
+        var whole = Cover(a, 0.53f);
+        roomView = whole;
+        if (nearGame != null && e > 0)
+        {
+            var p = Places[nearGame];
+            float k = Mathf.Lerp(1f, 0.42f, e);
+            // (the table comes to the left of the screen, as in its close picture)
+            var size = new Vector2(whole.width * k, whole.height * k);
+            var from = whole.position; var to = new Vector2(p.at.x - size.x * 0.29f, p.at.y - size.y * 0.45f);
+            to.x = Mathf.Clamp(to.x, 0, 1 - size.x); to.y = Mathf.Clamp(to.y, 0, 1 - size.y);
+            roomView = new Rect(Vector2.Lerp(from, to, e), size);
+        }
+        homePicture.uvRect = roomView;
+        homePicture.color = new Color(1, 1, 1, homeGroup.alpha);   // (it comes in with the buttons)
+        float c = Mathf.Clamp01((near - 0.45f) / 0.55f);
+        bool close = c > 0 && nearGame != null;
+        if (homeClose.gameObject.activeSelf != close) homeClose.gameObject.SetActive(close);
+        if (close)
+        {
+            if (homeClose.name != nearGame) { homeClose.name = nearGame; homeClose.texture = Ui.New("t_" + nearGame); }
+            var full = Cover(a, 0.5f); float z = Mathf.Lerp(0.12f, 0f, c);   // (still moving in as it appears)
+            homeClose.uvRect = new Rect(full.x - full.width * z / 2 + z * 0.06f, full.y - full.height * z / 2, full.width * (1 + z), full.height * (1 + z));
+            homeClose.color = new Color(1, 1, 1, c * c * (3 - 2 * c) * homeGroup.alpha);
+        }
     }
 
+    /// The table under a tap on the room (the table itself, or whoever sits at it), or null.
+    string TableUnder(Vector2 screen)
+    {
+        if (near > 0.05f || newbie) return null;
+        var q = new Vector2(roomView.x + screen.x / Mathf.Max(1, Screen.width) * roomView.width, roomView.y + screen.y / Mathf.Max(1, Screen.height) * roomView.height);
+        string best = null; float bd = float.MaxValue;
+        foreach (var kv in Places)
+        {
+            var p = kv.Value;
+            if (Mathf.Abs(q.x - p.at.x) > p.half * 1.2f || q.y < p.foot - 0.05f || q.y > p.head) continue;
+            float d = (q - p.at).sqrMagnitude;
+            if (d < bd) { bd = d; best = kv.Key; }
+        }
+        return best;
+    }
+
+    /// Every table's name under it, with how many are playing that game now.
     void UpdatePills()
     {
         if (pillsRoot == null || cafe == null || !cafe.ready) return;
-        bool show = false && view == null && !newbie && cafe.focus == null && !cafe.FixedShot && homeGroup.alpha > 0.5f;
+        bool show = view == null && !newbie && !Touring && near < 0.05f && picked == null && homeGroup.alpha > 0.5f && homePicture != null && homePicture.gameObject.activeSelf;
         if (show && net != null && net.Online && Time.time - lobbyAskAt > 20f) { lobbyAskAt = Time.time; Send(new Dictionary<string, object> { ["t"] = "lobby" }); }
         foreach (var kv in pills)
         {
             var (r, t, dot) = kv.Value;
-            if (!show || !cafe.tables.TryGetValue(kv.Key, out var table)) { if (r.gameObject.activeSelf) r.gameObject.SetActive(false); continue; }
-            var sp = cafe.cam.WorldToScreenPoint(table.position + cafe.Front * 4.4f);
-            if (sp.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(pillsRoot, sp, null, out var lp)) { r.gameObject.SetActive(false); continue; }
-            // (not under the bottom row of buttons, nor the top bar)
-            float half = pillsRoot.rect.height / 2;
-            if (lp.y < -half + 96 || lp.y > half - 90) { if (r.gameObject.activeSelf) r.gameObject.SetActive(false); continue; }
+            if (!show || !Places.TryGetValue(kv.Key, out var p)) { if (r.gameObject.activeSelf) r.gameObject.SetActive(false); continue; }
+            var sp = new Vector2((p.at.x - roomView.x) / roomView.width * Screen.width, (p.foot - roomView.y) / roomView.height * Screen.height);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(pillsRoot, sp, null, out var lp)) { r.gameObject.SetActive(false); continue; }
+            lp.y = Mathf.Max(lp.y, -pillsRoot.rect.height / 2 + 20);
             if (!r.gameObject.activeSelf) r.gameObject.SetActive(true);
             r.anchoredPosition = lp;
+            r.localScale = Vector3.one * (1 + 0.02f * Mathf.Sin(Time.unscaledTime * 2.2f + p.at.x * 9));
             playing.TryGetValue(kv.Key, out int n);
             string want = Loc.T(GameNames[kv.Key]) + (n > 0 ? "  ·  " + n + " " + Loc.T("بيلعبوا") : "");
             if (t.name != want)
             {
                 t.name = want; t.Set(want);
-                float w = t.preferredWidth + (n > 0 ? 34 : 20);
-                r.sizeDelta = new Vector2(w, 22);
+                float w = Mathf.Max(92, t.preferredWidth + (n > 0 ? 40 : 30));
+                r.sizeDelta = new Vector2(w, 29);
                 dot.gameObject.SetActive(n > 0);
-                dot.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(8, 8), new Vector2(Loc.En ? 11 : -11, 0));
-                t.rectTransform.offsetMin = new Vector2(n > 0 && Loc.En ? 14 : 0, 0); t.rectTransform.offsetMax = new Vector2(n > 0 && !Loc.En ? -14 : 0, 0);
+                dot.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(8, 8), new Vector2(Loc.En ? 13 : -13, 0));
+                t.rectTransform.offsetMin = new Vector2(n > 0 && Loc.En ? 16 : 0, 0); t.rectTransform.offsetMax = new Vector2(n > 0 && !Loc.En ? -16 : 0, 0);
             }
         }
     }
@@ -1168,8 +1216,9 @@ public class App : MonoBehaviour
 
         // the new café picture behind everything (its own canvas, under the buttons)
         var backCanvas = Ui.MakeCanvas("Home picture", 5);
-        homePicture = Ui.Picture(backCanvas.transform, "Cafe", Ui.New("homew"));
-        homePicture.gameObject.SetActive(false);
+        homePicture = Ui.Picture(backCanvas.transform, "Cafe", Ui.New("lobby")); homePicture.rectTransform.Fill();
+        homeClose = Ui.Picture(backCanvas.transform, "Close", null); homeClose.rectTransform.Fill();
+        homePicture.gameObject.SetActive(false); homeClose.gameObject.SetActive(false);
 
         // soft shades behind the button columns (left and right) and the top bar, so they stand out from the café
         void Shade(Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, float turn, float alpha)
@@ -1233,11 +1282,11 @@ public class App : MonoBehaviour
         pillsRoot = Ui.Rect("Tables", root); pillsRoot.Fill(); pillsRoot.SetSiblingIndex(4);   // over the shades, under everything else
         foreach (var g in HomeGames)
         {
-            var pill = Ui.Box(pillsRoot, "Pill " + g, new Color(0.08f, 0.04f, 0.02f, 0.62f));
-            pill.raycastTarget = false;
+            var pill = Ui.NavyPanel(pillsRoot, "Pill " + g, new Color32(0x14, 0x66, 0x68, 0xff));
+            var pg = g; pill.gameObject.AddComponent<Button>().onClick.AddListener(() => { Sfx.Tap(); Pick(pg); });
             pill.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, 22), Vector2.zero);
             var dot = Ui.Picture(pill.transform, "Live", GameUi.Disc.texture); dot.color = new Color(0.4f, 0.9f, 0.45f);
-            var t = Ui.Label(pill.transform, GameNames[g], 12, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+            var t = Ui.Label(pill.transform, GameNames[g], 15, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
             Destroy(t.GetComponent<FitText>());
             t.rectTransform.Fill();
             pills[g] = (pill.rectTransform, t, dot);

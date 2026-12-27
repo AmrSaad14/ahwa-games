@@ -442,7 +442,10 @@ public partial class GameUi : MonoBehaviour
         int rows = (modes.Length + PerRow - 1) / PerRow;
         float extra = (rows - 1) * 38;
         picker.sizeDelta = new Vector2(400, 344 + extra);
-        picker.anchoredPosition = new Vector2(-40, -14);   // (just under the buttons along the top)
+        // on the right, under your card; the game's table fills the left (smaller only on a phone's short screen)
+        float k_ = Mathf.Min(1f, (root.rect.height - 92) / (344 + extra));
+        picker.localScale = Vector3.one * k_;
+        picker.anchoredPosition = new Vector2(root.rect.width / 2 - 200 * k_ - 14, -root.rect.height / 2 + (344 + extra) * k_ / 2 + Mathf.Max(6, (root.rect.height - 92 - (344 + extra) * k_) / 2));
         modeTrack.sizeDelta = new Vector2(376, 44 + extra);
         modeRow.sizeDelta = new Vector2(368, 36 + extra);
         stakeRect.anchoredPosition = new Vector2(0, -110 - extra);
