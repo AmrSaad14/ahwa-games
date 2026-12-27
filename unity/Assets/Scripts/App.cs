@@ -859,8 +859,8 @@ public class App : MonoBehaviour
     /// whoever sits at it. (tools/newlook/lobby.py prints them.)
     static readonly Dictionary<string, (Vector2 at, float half, float foot, float head)> Places = new Dictionary<string, (Vector2, float, float, float)>
     {
-        ["domino"] = (new Vector2(0.483f, 0.372f), 0.115f, 0.232f, 0.585f), ["tawla"] = (new Vector2(0.789f, 0.372f), 0.115f, 0.232f, 0.585f),
-        ["chess"] = (new Vector2(0.259f, 0.632f), 0.085f, 0.594f, 0.785f), ["ludo"] = (new Vector2(0.489f, 0.638f), 0.085f, 0.598f, 0.77f), ["estimation"] = (new Vector2(0.731f, 0.632f), 0.085f, 0.594f, 0.765f),
+        ["domino"] = (new Vector2(0.312f, 0.372f), 0.115f, 0.245f, 0.585f), ["tawla"] = (new Vector2(0.688f, 0.372f), 0.115f, 0.245f, 0.575f),
+        ["chess"] = (new Vector2(0.249f, 0.634f), 0.085f, 0.575f, 0.775f), ["ludo"] = (new Vector2(0.5f, 0.638f), 0.085f, 0.579f, 0.76f), ["estimation"] = (new Vector2(0.751f, 0.634f), 0.085f, 0.575f, 0.765f),
     };
     Rect roomView = new Rect(0, 0, 1, 1);
 
@@ -1332,9 +1332,9 @@ public class App : MonoBehaviour
 
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
         playGlow = Ui.Picture(root, "Glow", Ui.Glow(96)); playGlow.color = new Color(1f, 0.75f, 0.3f, 0.45f);
-        playGlow.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(320, 150), new Vector2(PlayX, 46));
+        playGlow.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(320, 150), new Vector2(PlayX, 46));
         var now = Ui.Button(root, "العب دلوقتي", Ui.Gold, Ui.Ink, 25, PlayNow);
-        ((RectTransform)now.transform).Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(PlayW, 68), new Vector2(PlayX, 13));
+        ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(PlayW, 66), new Vector2(PlayX, 9));
         // a shine over the top half, a light rim, and the game it starts in a round badge at the front
         // burgundy with a gold edge like the lobby's panels, a little brighter (it's the main button); the game it starts in a
         // gold badge at the front
@@ -1350,7 +1350,7 @@ public class App : MonoBehaviour
         playNow = (RectTransform)now.transform;
         // a new player's first visit: one hint, over the one button
         firstHint = Ui.Label(root, "دوس هنا وابدأ أول لعبة!", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform;
-        firstHint.Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(320, 24), new Vector2(PlayX, 90));
+        firstHint.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(320, 24), new Vector2(PlayX, 90));
         firstHint.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.7f);
         firstHint.gameObject.SetActive(false);
         RefreshPlayNow();
@@ -1367,7 +1367,7 @@ public class App : MonoBehaviour
     }
 
     // the home screen's cards and big button, in canvas units (the button's middle, from the left)
-    const float CardStep = 84, CardH = 100, PlayW = 214, PlayX = 90 + PlayW / 2;
+    const float CardStep = 84, CardH = 100, PlayW = 206, PlayX = 0;   // (in the middle, between the two front tables)
     /// The gold button: bright at the top, a darker lip, a pale edge, standing on a shadow.
     static void GoldDress(Image img)
     {
