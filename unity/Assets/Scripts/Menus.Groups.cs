@@ -37,7 +37,7 @@ public partial class Menus
         At((RectTransform)mk.transform, 164, 120, 30);
         var code = Field(top, Loc.T("كود الشلة"), 13, false); code.characterLimit = 8;
         At((RectTransform)code.transform, 330, 140, 30);
-        var jn = Ui.Button(top, "ادخل", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 13, () =>
+        var jn = Ui.Button(top, "ادخل", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 13, () =>
         {
             Sfx.Tap(); var c = code.text.Trim();
             if (c.Length >= 4) app.Send(new Dictionary<string, object> { ["t"] = "groupJoin", ["code"] = c });
@@ -83,7 +83,7 @@ public partial class Menus
         At((RectTransform)back.transform, 6, 76, 30);
         var nm = Ui.Label(head, "", 16, Ui.Gold, StartAlign, Ui.Bold); nm.Set(gname + "  ·  " + code);
         At(nm.rectTransform, 90, 250, 34);
-        var share = Ui.Button(head, "ادعي للشلة", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 13, () =>
+        var share = Ui.Button(head, "ادعي للشلة", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 13, () =>
         {
             Sfx.Tap();
             string link = Growth.InviteLink(user?.Str("code") ?? "");

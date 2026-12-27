@@ -687,55 +687,22 @@ public class Cafe : MonoBehaviour
             if (l.type == LightType.Point && !lamps.ContainsKey(l)) lamps[l] = l.intensity;
         if (on)
         {
-            // an evening café with one warm pool of light on the game table, like a lamp hung low over it: the room
-            // around falls into a cool dusk, the board is lit warm from above and every tile and piece casts a
-            // crisp, soft-edged shadow on the cloth.
-            // the room: a faint cool light from the windows (no shadows of its own: the lamp over the table casts them)
-            keyLight.transform.rotation = Quaternion.LookRotation(Vector3.down * 4f - front * 0.6f + Vector3.Cross(Vector3.up, front) * 0.35f);
-            keyLight.color = new Color(0.45f, 0.6f, 1f);
-            keyLight.intensity = keyIntensity * 0.36f;
-            keyLight.shadows = LightShadows.None;
-            RenderSettings.ambientSkyColor = new Color(0.18f, 0.25f, 0.5f);
-            RenderSettings.ambientEquatorColor = new Color(0.15f, 0.17f, 0.3f);
-            RenderSettings.ambientGroundColor = new Color(0.05f, 0.05f, 0.09f);
-            // blue light from the café around the table (the evening outside, neon over the walls): it falls on the
-            // floor and the table's sides, never on the board (which keeps the lamp's warm light)
-            if (blueLights.Count == 0)
-                for (int i = 0; i < 3; i++)
-                {
-                    var b = new GameObject("Blue light").AddComponent<Light>();
-                    b.type = LightType.Point; b.color = new Color(0.22f, 0.42f, 1f); b.range = 20f; b.shadows = LightShadows.None;
-                    blueLights.Add(b);
-                }
-            var side = Vector3.Cross(Vector3.up, front);
-            blueLights[0].transform.position = -front * 15f + Vector3.up * 5f;            // behind the table
-            blueLights[1].transform.position = side * 15f - front * 3f + Vector3.up * 4f;  // the two sides
-            blueLights[2].transform.position = -side * 15f - front * 3f + Vector3.up * 4f;
-            foreach (var b in blueLights) { b.intensity = 3f; b.gameObject.SetActive(true); }
-            // the lamp over the table: a warm spot straight down (a little from your side, so pieces keep their shape)
-            if (tableSpot == null)
-            {
-                tableSpot = new GameObject("Table spot").AddComponent<Light>();
-                tableSpot.type = LightType.Spot;
-                tableSpot.color = new Color(1f, 0.83f, 0.6f);
-                tableSpot.range = 40f;
-                tableSpot.spotAngle = 64f;
-                tableSpot.shadows = LightShadows.Soft;
-                tableSpot.shadowStrength = 0.82f;
-                tableSpot.shadowBias = 0.03f; tableSpot.shadowNormalBias = 0.25f;
-                tableSpot.renderMode = LightRenderMode.ForcePixel;   // always lit per pixel, on any phone
-            }
-            tableSpot.transform.position = Vector3.up * 19f - front * 2.2f;
-            tableSpot.transform.rotation = Quaternion.LookRotation((Vector3.up * 0.2f - tableSpot.transform.position).normalized);
-            tableSpot.intensity = 2.48f;   // (20% softer than at first: the board less bright)
-            tableSpot.gameObject.SetActive(true);
+            // a clear, even light from above over the whole table (no hot spot, no dark corners), a little from the
+            // top left, so every tile and piece casts a small soft shadow
+            keyLight.transform.rotation = Quaternion.LookRotation(Vector3.down * 4f + front * 1.1f - Vector3.Cross(Vector3.up, front) * 1.2f);
+            keyLight.color = new Color(1f, 0.965f, 0.9f);
+            keyLight.intensity = 1.0f;
+            keyLight.shadows = LightShadows.Soft; keyLight.shadowStrength = 0.6f;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.61f, 0.6f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.45f, 0.44f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.18f, 0.16f);
             foreach (var kv in lamps)
             {
                 var l = kv.Key; float i = kv.Value;
                 if (l == null) continue;
                 var p = l.transform.position; p.y = 0;
                 // no second hot spot on the board; the café's other lamps glow on as small warm pools in the dark
-                l.intensity = p.magnitude < 5f ? 0f : i * 0.7f;
+                l.intensity = 0f;   // (the café's lamps are out of the picture)
             }
         }
         else
@@ -753,14 +720,17 @@ public class Cafe : MonoBehaviour
         {
             // at the table: a soft glow only on the brightest highlights (gold, the polished frame), never on the
             // white tiles; the floor around the board falls away into shadow, so the eye stays on the game
-            look.bloom = on ? 0.16f : 0.35f; look.threshold = on ? 1.45f : 1.1f;
+            look.bloom = on ? 0.06f : 0.35f; look.threshold = on ? 1.6f : 1.1f;
             look.exposure = on ? 1f : 1.06f;   // (the café floor and walls are darker wood and clay now)
-            look.vignette = on ? 0.85f : 0.5f;   // (the blue-lit floor stays in view to the corners)
+            look.vignette = on ? 0.32f : 0.5f;   // (the blue-lit floor stays in view to the corners)
             look.saturation = on ? 1.1f : 1.08f;
             // the game's grade: a little cooler, so the room reads blue and the lamp's pool warm
-            look.warm = on ? new Color(0.97f, 1f, 1.07f) : new Color(1.04f, 1.0f, 0.93f);
+            look.warm = on ? Color.white : new Color(1.04f, 1.0f, 0.93f);
         }
     }
+
+    /// What the game's own screen takes beside the board, in canvas units: the players' panel, the round buttons.
+    public const float PanelSide = 210, RailSide = 76;
 
     /// Straight down on the board (a few degrees from your side, so 3D pieces keep their shape), framed between
     /// the top bar and the bottom of the screen.
@@ -773,16 +743,21 @@ public class Cafe : MonoBehaviour
         //  dominoes the cloth and the tiles the others hold up at its edges)
         // (top: the scores bar and the tags under it; the sides: "leave" and the timer on the left, the round
         // buttons and "roll the dice" on the right, so no button ever sits on the board)
-        float hx, hz, tall, el, top = 0.225f, bottom, side = 0.17f;
+        float hx, hz, tall, el, top, bottom, left, right_;
+        // (canvas units to a part of the screen: the players' panel takes the left, the round buttons the right)
+        float cs = Mathf.Min(Screen.width / 844f, Screen.height / 390f), sw = Mathf.Max(1, Screen.width), sh = Mathf.Max(1, Screen.height);
+        var safe = Screen.safeArea;
+        left = (safe.xMin + PanelSide * cs) / sw;
+        right_ = (sw - safe.xMax + RailSide * cs) / sw;
+        top = 7f * cs / sh;
+        bottom = (safe.yMin * 0.5f + 8f * cs) / sh;
         switch (gameKind)
         {
-            case "chess": hx = 5.2f; hz = 5.2f; tall = 1.3f; el = 54f; bottom = 0.03f; break;
-            case "tawla": hx = 5.85f; hz = 3.95f; tall = 0.5f; el = 58f; bottom = 0.04f; break;
-            case "ludo": hx = 5.45f; hz = 5.45f; tall = 0.7f; el = 58f; bottom = 0.03f; break;
-            default: hx = 5.5f; hz = 5.35f; tall = 0.8f; el = 58f; bottom = 0.21f; side = 0.1f; break;   // dominoes: your hand at the bottom
+            case "chess": hx = hz = 5.4f; tall = 0.9f; el = 68f; break;
+            case "tawla": hx = 5.6f; hz = 3.8f; tall = 0.6f; el = 82f; break;
+            case "ludo": hx = hz = 6.12f; tall = 0.6f; el = 77f; break;
+            default: hx = DominoTable.MatX; hz = DominoTable.MatZ; tall = 0.1f; el = 85f; bottom = (safe.yMin + 104f * cs) / sh; break;   // dominoes: your hand at the bottom
         }
-        // held upright (ludo): the buttons and the names take rows above and below the board instead of its sides
-        if (TallCanvas.Upright) { top = 0.2f; bottom = 0.19f; side = 0.03f; }
         float e = el * Mathf.Deg2Rad;
         var dir = front * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e);
         // as close as the whole board still fits the free part of the screen, its middle in the middle of it:
@@ -798,38 +773,48 @@ public class Cafe : MonoBehaviour
         Vector3 aim = Vector3.up * 0.3f;
         float d = 20f;
         float lo = 0, hi = 0;
-        for (int it = 0; it < 6; it++)
+        for (int it = 0; it < 9; it++)
         {
             float a = 4f, b = 90f;
             for (int k = 0; k < 22; k++)
             {
                 float m = (a + b) / 2;
                 t.position = aim + dir * m; t.LookAt(aim);
-                bool fits = true;
+                bool fits = true; float lx = 9, hx2 = -9, ly = 9, hy = -9;
                 foreach (var q in corners)
                 {
                     var v = cam.WorldToViewportPoint(q);
-                    if (v.z <= 0 || v.x < side || v.x > 1 - side || v.y < bottom || v.y > 1 - top) { fits = false; break; }
+                    if (v.z <= 0) { fits = false; break; }
+                    lx = Mathf.Min(lx, v.x); hx2 = Mathf.Max(hx2, v.x); ly = Mathf.Min(ly, v.y); hy = Mathf.Max(hy, v.y);
                 }
+                // (its size against the free part; where it sits is put right below)
+                if (hx2 - lx > 1 - left - right_ || hy - ly > 1 - top - bottom) fits = false;
                 if (fits) b = m; else a = m;
             }
             d = b;
             t.position = aim + dir * d; t.LookAt(aim);
-            lo = 1; hi = 0;
-            foreach (var q in corners) { float vy = cam.WorldToViewportPoint(q).y; lo = Mathf.Min(lo, vy); hi = Mathf.Max(hi, vy); }
+            lo = 9; hi = -9; float xl = 9, xr = -9;
+            foreach (var q in corners) { var vp = cam.WorldToViewportPoint(q); lo = Mathf.Min(lo, vp.y); hi = Mathf.Max(hi, vp.y); xl = Mathf.Min(xl, vp.x); xr = Mathf.Max(xr, vp.x); }
+            // sideways: the board's middle in the middle of the free part
+            float wantX = left + (1 - left - right_) / 2, nowX = (xl + xr) / 2;
+            float perX = cam.WorldToViewportPoint(right).x - cam.WorldToViewportPoint(Vector3.zero).x;   // one unit along `right`, on the screen
+            if (Mathf.Abs(perX) > 1e-4f) aim -= right * (wantX - nowX) / perX;
             float want = bottom + (1 - top - bottom) / 2, now = (lo + hi) / 2;
-            if (Mathf.Abs(want - now) < 0.004f) break;
+            if (Mathf.Abs(want - now) < 0.002f && Mathf.Abs(wantX - nowX) < 0.002f) break;
             // the board too low on the screen: aim a little nearer to you (it moves up), and the other way round
             aim += front * (want - now) * (2 * hz) / Mathf.Max(0.05f, hi - lo);
         }
         t.position = p0; t.rotation = r0;
         boardHalf = Mathf.Max(hx, hz); boardDist = d;
-        look = Vector3.zero + (aim - Vector3.zero) * zoom + Vector3.up * 0.3f * (1 - zoom) + pan;
+        look = aim * zoom + Vector3.up * 0.3f * (1 - zoom) + pan;
+        // the table's top fills the whole screen (and a little more)
+        float view = 2f * d * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2);
+        NewTable.Fit(aim, Mathf.Max(view * cam.aspect, view * 1.15f) * 1.04f, front);
         return look + dir * (d * zoom);
     }
 
     // ---------- zoom: two fingers pinch in and out (the mouse wheel on a computer), and move the board while close ----------
-    const float ZoomMin = 0.4f, ZoomMax = 1.25f;
+    const float ZoomMin = 0.4f, ZoomMax = 1f;   // never farther than the fitted view: the table's top fills it
     float zoom = 1f, boardHalf = 5.5f, boardDist = 20f;
     Vector3 pan;
     float pinchFrom; Vector2 pinchMid; bool pinching;
@@ -1117,7 +1102,7 @@ public class Cafe : MonoBehaviour
     void Apply()
     {
         // a slow sway, so the café never looks like a still picture
-        float sw = inGame ? 0.25f : 1f;
+        float sw = inGame ? 0f : 1f;   // (the board stays still: every tile keeps its place)
         var sway = sw * Vector3.Cross(Vector3.up, front) * Mathf.Sin(drift * 0.18f) * 0.6f + Vector3.up * Mathf.Sin(drift * 0.23f) * 0.25f * sw;
         // a short jolt (a tile slammed down): fades quickly
         float sh = shakeUntil - Time.time;

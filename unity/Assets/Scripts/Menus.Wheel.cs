@@ -12,8 +12,8 @@ public partial class Menus
     public static readonly long[] WheelCoins = { 1_000, 5_000, 2_000, 25_000, 3_000, 10_000, 1_500, 50_000 };
     static readonly Color[] WheelColors =
     {
-        new Color(0.62f, 0.11f, 0.18f), new Color(0.93f, 0.71f, 0.29f), new Color(0.16f, 0.45f, 0.34f), new Color(0.93f, 0.71f, 0.29f),
-        new Color(0.62f, 0.11f, 0.18f), new Color(0.93f, 0.71f, 0.29f), new Color(0.16f, 0.45f, 0.34f), new Color(0.98f, 0.86f, 0.45f),
+        new Color(0.77f, 0.14f, 0.23f), new Color(1f, 0.81f, 0.29f), new Color(0.07f, 0.5f, 0.42f), new Color(1f, 0.81f, 0.29f),
+        new Color(0.77f, 0.14f, 0.23f), new Color(1f, 0.81f, 0.29f), new Color(0.07f, 0.5f, 0.42f), new Color(1f, 0.94f, 0.72f),
     };
     static Texture2D wheelTex;
     RectTransform wheelDisc;

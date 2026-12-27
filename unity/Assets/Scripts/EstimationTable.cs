@@ -36,14 +36,19 @@ public class EstimationTable : MonoBehaviour
     {
         app = a;
         canvas = Ui.MakeCanvas("Estimation", 15);
-        root = Ui.Rect("Estimation", canvas.transform).Safe();
-        CardArt.Cloth(root);
+        // the table: the inlaid wood over the whole screen, the green mat in the free part (the players' panel on the
+        // left, the round buttons on the right, as in every game)
+        var wood = Ui.Picture(canvas.transform, "Wood", Ui.New("table")); wood.rectTransform.Fill(); wood.uvRect = new Rect(0.2f, 0.32f, 0.6f, 0.36f);
+        var safe = Ui.Rect("Safe", canvas.transform).Safe();
+        root = Ui.Rect("Estimation", safe).Fill();
+        root.offsetMin = new Vector2(Cafe.PanelSide, 0); root.offsetMax = new Vector2(-Cafe.RailSide, 0);
+        var mat = Ui.Picture(root, "Mat", Ui.New("domino")); mat.rectTransform.Fill(5);
         trickArea = Ui.Rect("Trick", root).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(240, 170), new Vector2(0, 4));   // low enough that the top player's card clears his cards
         handArea = Ui.Rect("Hand", root).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(520, 96), new Vector2(0, 4));
         for (int i = 1; i < 4; i++) backs[i] = Ui.Rect("Backs" + i, root);
-        backs[1].Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(60, 150), new Vector2(-140, 24));
-        backs[2].Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(240, 54), new Vector2(0, -56));
-        backs[3].Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, 150), new Vector2(150, 24));   // clear of the turn line under the clock
+        backs[1].Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(60, 150), new Vector2(-34, 24));
+        backs[2].Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(240, 54), new Vector2(0, -34));
+        backs[3].Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, 150), new Vector2(34, 24));   // clear of the turn line under the clock
         for (int i = 0; i < 4; i++)
         {
             var b = Ui.Box(root, "Said" + i, new Color(0.98f, 0.93f, 0.8f, 0.95f));
@@ -54,16 +59,17 @@ public class EstimationTable : MonoBehaviour
             b.gameObject.SetActive(false);
         }
         // the scores, bottom left (clear of your hand)
-        var ib = Ui.Box(root, "Info", new Color(0.07f, 0.14f, 0.3f, 0.84f));
-        Ui.NavyDress(ib, new Color32(0x22, 0x46, 0x92, 0xfa));
+        var ib = Ui.Box(root, "Info", new Color(0.03f, 0.19f, 0.2f, 0.84f));
+        Ui.NavyDress(ib, new Color32(0x14, 0x66, 0x68, 0xfa));
         var info = ib.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(186, 104), new Vector2(10, 10));
         ib.raycastTarget = false;
         infoText = Ui.Label(info, "", 11, Color.white, TextAnchor.MiddleCenter, Ui.Bold); infoText.rectTransform.Fill(5);
         infoText.horizontalOverflow = HorizontalWrapMode.Wrap; infoText.raycastTarget = false;
+        info.gameObject.SetActive(false);   // (the points are in the players' panel now, the deal and the call beside "leave")
 
         // the call: how many tricks (4 … 13), with which trump, or pass
-        var cp = Ui.Box(root, "Call", new Color(0.07f, 0.14f, 0.3f, 0.94f));
-        Ui.NavyDress(cp, new Color32(0x22, 0x46, 0x92, 0xfa));
+        var cp = Ui.Box(root, "Call", new Color(0.03f, 0.19f, 0.2f, 0.94f));
+        Ui.NavyDress(cp, new Color32(0x14, 0x66, 0x68, 0xfa));
         callPanel = cp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(476, 172), new Vector2(0, 2));
         callTitle = Ui.Label(callPanel, "هتطلب كام لمّة، وإيه الطرنيب؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         callTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(450, 26), new Vector2(0, -4));
@@ -95,8 +101,8 @@ public class EstimationTable : MonoBehaviour
         callPanel.gameObject.SetActive(false);
 
         // the estimate: 0 … the caller's number
-        var ep = Ui.Box(root, "Estimate", new Color(0.07f, 0.14f, 0.3f, 0.94f));
-        Ui.NavyDress(ep, new Color32(0x22, 0x46, 0x92, 0xfa));
+        var ep = Ui.Box(root, "Estimate", new Color(0.03f, 0.19f, 0.2f, 0.94f));
+        Ui.NavyDress(ep, new Color32(0x14, 0x66, 0x68, 0xfa));
         estPanel = ep.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(520, 116), new Vector2(0, 30));
         estTitle = Ui.Label(estPanel, "هتاخد كام لمّة؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         estTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(500, 26), new Vector2(0, -4));
@@ -116,11 +122,19 @@ public class EstimationTable : MonoBehaviour
     public void Hide() { if (canvas != null) canvas.gameObject.SetActive(false); key = ""; lastK = -1; showingTrick = false; }
 
     /// Where a seat sits on the screen, from your point of view (0 you, 1 right, 2 across, 3 left).
+    /// The deal and the call, for the line beside "leave".
+    public static string HeadOf(TableView v)
+    {
+        var t = v?.estimation; if (t == null) return "";
+        int deal = (int)t.Num("deal", 1), deals = (int)t.Num("deals", 5), caller = (int)t.Num("caller", -1);
+        return "  ·  " + (deal <= deals ? Loc.T("دور") + " " + deal + "/" + deals : Loc.T("دور زيادة للتعادل")) + (t.Str("phase") != "call" && caller >= 0 ? "  ·  " + (int)t.Num("bid") + " " + Sym((int)t.Num("suit", -1)) : "");
+    }
+
     static int Rel(TableView v, int seat) { int y = v.you >= 0 ? v.you : 0; return ((seat - y) % 4 + 4) % 4; }
     Vector2 SeatPoint(int rel)
     {
         var half = root.rect.size / 2;
-        switch (rel) { case 0: return new Vector2(0, -half.y + 60); case 1: return new Vector2(half.x - 110, 24); case 2: return new Vector2(0, half.y - 80); default: return new Vector2(-half.x + 110, 24); }
+        switch (rel) { case 0: return new Vector2(0, -half.y + 60); case 1: return new Vector2(half.x - 72, 24); case 2: return new Vector2(0, half.y - 80); default: return new Vector2(-half.x + 72, 24); }
     }
     static Vector2 TrickSpot(int rel) => rel == 0 ? new Vector2(0, -40) : rel == 1 ? new Vector2(64, 0) : rel == 2 ? new Vector2(0, 40) : new Vector2(-64, 0);
     Vector2 TrickCenter => trickArea.anchoredPosition;
@@ -165,6 +179,7 @@ public class EstimationTable : MonoBehaviour
         key = k;
 
         // the call, for you when it's your turn
+        callPanel.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 10) / 476f); estPanel.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 10) / 520f);
         bool calling = myTurn && phase == "call";
         callPanel.gameObject.SetActive(calling);
         if (calling)
@@ -238,7 +253,7 @@ public class EstimationTable : MonoBehaviour
             bg.color = mine ? Ui.Gold : new Color(0.98f, 0.93f, 0.8f, 0.95f);
             var p = SeatPoint(rel);
             var brt = bg.rectTransform;
-            brt.anchoredPosition = rel == 0 ? new Vector2(0, -root.rect.height / 2 + 110) : rel == 2 ? new Vector2(190, root.rect.height / 2 - 98) : new Vector2(p.x, -62);
+            brt.anchoredPosition = rel == 0 ? new Vector2(0, -root.rect.height / 2 + 110) : rel == 2 ? new Vector2(Mathf.Min(170, root.rect.width / 2 - 72), root.rect.height / 2 - 72) : new Vector2(p.x, -70);
             brt.sizeDelta = new Vector2(phase == "play" ? 118 : 84, 24);
         }
 
@@ -255,7 +270,7 @@ public class EstimationTable : MonoBehaviour
 
         // your hand: the cards you may play stand up
         foreach (Transform c in handArea) Destroy(c.gameObject);
-        const float W = 56, H = 78; float step = Mathf.Min(38, (420 - W) / Mathf.Max(1, hand.Count - 1));   // clear of the score box on the left
+        const float W = 56, H = 78; float step = Mathf.Min(40, (Mathf.Min(540, root.rect.width - 24) - W) / Mathf.Max(1, hand.Count - 1));   // clear of the score box on the left
         bool playing = myTurn && phase == "play";
         for (int i = 0; i < hand.Count; i++)
         {

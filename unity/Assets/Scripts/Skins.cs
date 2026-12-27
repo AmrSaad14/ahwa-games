@@ -143,7 +143,7 @@ public static class Skins
             case "tawla_sultan": return new TawlaLook { box = W("#141010", "#050404", "#2c2424"), field = W("#5e0e16", "#3c060c", "#7c1c24"), ptA = W("#e3b75a", "#a7792a", "#f6d58c"), ptB = W("#efe6d2", "#cfc2a6", "#fff8ea"), tray = H("#2a0508"), pearl = H("#f3cd62"), line = H("#f3cd62") };
             // the classic: an Egyptian inlaid board, dark walnut round a honey-maple field, ebony and mahogany points,
             // mother-of-pearl along the rails
-            default: return new TawlaLook { box = W("#4e2a15", "#2e170a", "#6a3a1e"), field = W("#d6b57e", "#b8955c", "#e6caa0"), ptA = W("#2a1a10", "#140c06", "#3e2a1c"), ptB = W("#9a4a26", "#6a2c12", "#b8603a"), tray = H("#1e3b26"), pearl = H("#ece4d4"), line = H("#efe2c2") };
+            default: return new TawlaLook { box = W("#4e2412", "#2e1208", "#6d351a"), field = W("#e0b676", "#c8964e", "#eccd98"), ptA = W("#174a40", "#0e332c", "#226154"), ptB = W("#6e1a14", "#4c0f0b", "#8a2a20"), tray = H("#1e3b26"), pearl = H("#ece4d4"), line = H("#efe2c2") };
         }
     }
 
@@ -182,7 +182,7 @@ public static class Skins
             case "checkers_sapphire": return (F("#e4e8ee", "#a8aeb8", "#ffffff", 0.85f, 0.9f, "plain"), F("#1a3f9a", "#0a1f5a", "#3a64c8", 0.9f, 0.1f, "plain"));
             case "checkers_rosegold": return (F("#e0a48c", "#a86a54", "#f6cbb8", 0.8f, 0.9f, "plain"), F("#18181c", "#c9a0a0", "#34343c", 0.92f, 0.1f, "marble"));
             case "checkers_pharaoh": return (F("#f3cd62", "#b88a2a", "#ffe9a0", 0.7f, 0.85f, "plain"), F("#1f4e9a", "#0f2a5a", "#3a6ac0", 0.8f, 0.1f, "plain"));
-            default: return (F("#efe3c8", "#d6c6a2", "#fbf2dc", 0.72f, 0, "plain"), F("#3a160e", "#1e0a06", "#5a2a1a", 0.8f, 0, "plain"));
+            default: return (F("#efe3c8", "#d6c6a2", "#fbf2dc", 0.72f, 0, "plain"), F("#98201f", "#5c0f10", "#bb3a34", 0.8f, 0, "plain"));
         }
     }
     public static (Finish white, Finish black) Pieces(string id)

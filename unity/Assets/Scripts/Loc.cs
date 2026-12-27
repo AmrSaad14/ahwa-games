@@ -348,7 +348,7 @@ public static class Loc
         ["تسجيل الدخول بأبل ما تمش"] = "Signing in with Apple didn't work",
         ["رجّع مشترياتي"] = "Restore purchases",
         ["شوف السباق"] = "See the race",
-        ["حجر"] = "tile", ["حجارة"] = "tiles",
+        ["الميك"] = "Mic", ["شات"] = "Chat", ["حجر"] = "tile", ["حجارة"] = "tiles",
         ["▲ اسحب من فوق"] = "▲ Take top", ["▼ اسحب من تحت"] = "▼ Take bottom",
         ["شوف"] = "Look", ["▲ خد"] = "▲ Take", ["▼ خد"] = "▼ Take",
         ["مفيش حجر يركب: اسحب"] = "Nothing fits: draw",

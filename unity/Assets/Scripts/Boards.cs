@@ -97,8 +97,20 @@ public class ChessBoard : Board
         });
         // matte, so the light never washes a square out
         Art.Sheet("Squares", spin, B, B, new Vector3(0, 0.303f, 0), Art.Mat(Color.white, L.kind == "wood" ? 0.3f : 0.12f, 0, tex));   // a lacquered wooden board keeps a soft sheen
+        // the classic board: the new inlaid one (stars in dark wood round maple and walnut squares)
+        var inlaid = Skins.Worn("chess") == Skins.Default("chess") ? Ui.New("chess") : null;
+        if (inlaid != null)
+        {
+            inlaid.anisoLevel = 4;
+            float whole = B * 2048f / 1746f;
+            Art.Box("Inlaid base", spin, whole, 0.3035f, whole, Vector3.zero, frameMat);
+            Art.Sheet("Inlaid", spin, whole, whole, new Vector3(0, 0.3045f, 0), Art.Mat(Color.white, 0.22f, 0, inlaid));
+            onFrame = false;
+        }
         coordsFor = null;
     }
+    // the letters and numbers: along the plain frames, or small in the corner of the edge squares (the inlaid frame)
+    bool onFrame = true;
 
     // the files (a–h) and ranks (1–8) along the frame, the right way up for you (they don't turn with the board)
     Transform coords; string coordsFor;
@@ -115,18 +127,27 @@ public class ChessBoard : Board
         for (int i = 0; i < 8; i++)
         {
             int f = black ? 7 - i : i, r = black ? 7 - i : i;
-            Label(coords, font, ((char)('a' + f)).ToString(), new Vector3((i - 3.5f) * S, 0.31f, -edge), ink);
-            Label(coords, font, (r + 1).ToString(), new Vector3(-edge, 0.31f, (i - 3.5f) * S), ink);
+            string file = ((char)('a' + f)).ToString(), rank = (r + 1).ToString();
+            if (onFrame)
+            {
+                Label(coords, font, file, new Vector3((i - 3.5f) * S, 0.31f, -edge), ink);
+                Label(coords, font, rank, new Vector3(-edge, 0.31f, (i - 3.5f) * S), ink);
+                continue;
+            }
+            // (the near left corner square is dark; the colour is the other squares')
+            var pale = new Color(0.96f, 0.87f, 0.7f); var deep = new Color(0.36f, 0.17f, 0.08f);
+            Label(coords, font, file, new Vector3((i - 3.5f) * S + S * 0.38f, 0.312f, -3.5f * S - S * 0.36f), i % 2 == 0 ? pale : deep, 0.028f);
+            Label(coords, font, rank, new Vector3(-3.5f * S - S * 0.39f, 0.312f, (i - 3.5f) * S + S * 0.34f), i % 2 == 0 ? pale : deep, 0.028f);
         }
     }
-    static void Label(Transform parent, Font font, string text, Vector3 at, Color c)
+    static void Label(Transform parent, Font font, string text, Vector3 at, Color c, float size = 0.045f)
     {
         var go = new GameObject("Coord " + text);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = at;
         go.transform.localRotation = Quaternion.Euler(90, 0, 0);
         var tm = go.AddComponent<TextMesh>();
-        tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = 0.045f;
+        tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = size;
         tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c; tm.fontStyle = FontStyle.Bold;
         go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
     }
@@ -511,13 +532,16 @@ public class TawlaBoard : Board
         Art.Sheet("Field", spin, TW, TD, new Vector3(0, FIELD_Y + 0.001f, 0), Art.Mat(new Color(0.68f, 0.66f, 0.64f), 0.25f, 0, tex));
         // the rails: four sides, the middle bar and the tray's divider, each with a strip of mother-of-pearl mosaic on
         // top (pearl diamonds set in dark wood between two fine brass lines, like the inlaid boards of Damascus and Cairo)
-        var mosaic = Mosaic(L);
+        bool classic = Skins.Worn("tawla") == Skins.Default("tawla");
+        var band = classic ? Ui.New("strip") : null;
+        if (band != null) { band.wrapMode = TextureWrapMode.Repeat; band.anisoLevel = 4; }
+        var mosaic = band != null ? band : Mosaic(L);
         var railMats = new Dictionary<int, Material>();
         void Rail(float x, float z, float w, float d)
         {
             Art.Box("Rail", spin, w, RAIL_H, d, new Vector3(x, FIELD_Y, z), side);
             float len = Mathf.Max(w, d) - 0.1f, wide = Mathf.Max(0.04f, Mathf.Min(w, d) - 0.1f);
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / wide));
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / wide / (band != null ? 420f / 74f : 1f)));
             if (!railMats.TryGetValue(n, out var m)) { m = Art.Mat(Color.white, 0.62f, 0.05f, mosaic); m.mainTextureScale = new Vector2(n, 1); railMats[n] = m; }
             var strip = Art.Sheet("Pearl", spin, len, wide, new Vector3(x, FIELD_Y + RAIL_H + 0.003f, z), m);
             if (d > w) strip.transform.localRotation = Quaternion.Euler(90, 90, 0);   // the pattern runs along the rail
@@ -701,7 +725,7 @@ public class LudoBoard : Board
     const int TRACK = 52, HOME = 56, LAP = -2;
     static readonly int[] COLOR_OFFSET = { 0, 13, 26, 39 };
     static readonly HashSet<int> Stars = new HashSet<int> { 8, 21, 34, 47 };
-    public static readonly Color[] Colors = { Art.Hex("#c8402f"), Art.Hex("#2f8a4a"), Art.Hex("#e0b030"), Art.Hex("#2f6fb8") };
+    public static readonly Color[] Colors = { Art.Hex("#c4202a"), Art.Hex("#128a52"), Art.Hex("#ffc60a"), Art.Hex("#1c62b8") };
     static readonly Vector2Int[] BaseOrigin = { new Vector2Int(0, 0), new Vector2Int(9, 0), new Vector2Int(9, 9), new Vector2Int(0, 9) };
     static readonly Vector2[] BaseSpots = { new Vector2(1.5f, 1.5f), new Vector2(3.5f, 1.5f), new Vector2(1.5f, 3.5f), new Vector2(3.5f, 3.5f) };
     static List<Vector2Int> path;
@@ -754,7 +778,16 @@ public class LudoBoard : Board
         float size = CELL * 15;
         var _ = Path;
         Art.Box("Board", spin, size + 0.6f, 0.3f, size + 0.6f, Vector3.zero, Art.Mat(Color.white, 0.7f, 0, Art.WoodTex(256, 256, Art.Hex("#5a2d18"), Art.Hex("#2e130a"), Art.Hex("#7a4428"), 50, 5.5f)));
-        // the printed card
+        // the printed card: the new inlaid one, a picture of the same squares
+        var card = Ui.New("ludo");
+        if (card != null)
+        {
+            card.anisoLevel = 4;
+            float whole = size * 2048f / 1758f;
+            Art.Box("Inlaid base", spin, whole, 0.2995f, whole, Vector3.zero, Art.Mat(Art.Hex("#4a2212"), 0.5f));
+            Art.Sheet("Card", spin, whole, whole, new Vector3(0, 0.3005f, 0), Art.Mat(Color.white, 0.12f, 0, card));
+            return;
+        }
         var cellOf = new Dictionary<Vector2Int, Color>();
         Color track = Art.Hex("#f7f1e3"), line = Art.Hex("#3a2a20"), star = Art.Hex("#b9a68a");
         for (int i = 0; i < path.Count; i++) { int st = System.Array.IndexOf(COLOR_OFFSET, i); cellOf[path[i]] = st >= 0 ? Colors[st] : track; }

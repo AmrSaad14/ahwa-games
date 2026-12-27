@@ -90,7 +90,7 @@ public partial class Menus : MonoBehaviour
         eventChip.gameObject.SetActive(false);
 
         // along the top, left of your name and coins: watch an ad, sign in, language
-        var ad = Tile(extras, "video", "+2K", new Color32(0x2f, 0x6b, 0x3a, 0xf0), Color.white, WatchAd, out adText);
+        var ad = Tile(extras, "video", "+2K", new Color32(0x22, 0xa0, 0x80, 0xf0), Color.white, WatchAd, out adText);
 #if UNITY_WEBGL && !UNITY_EDITOR
         ad.gameObject.SetActive(false);   // no video ads in the browser (they are in the app)
 #endif
@@ -219,11 +219,11 @@ public partial class Menus : MonoBehaviour
     {
         var b = Ui.Button(parent, "", bg, fg, 10, () => { onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(1, 1), new Vector2(1, 1), Btn, new Vector2(-252, -8));
-        Ui.NavyDress(b.GetComponent<Image>());   // (its own colour, shaded, with the gold edge)
+        Ui.RoundFace(b.transform, bg, 38);
         var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = fg;
-        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         text = Ui.Label(r, label, 9, fg, TextAnchor.MiddleCenter, Ui.Bold);
-        text.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
+        text.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
         FitText.OneLine(text);
         return r;
     }
@@ -232,11 +232,11 @@ public partial class Menus : MonoBehaviour
     {
         var b = Ui.Button(row, "", GlassColor, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(Btn.x, Btn.y), new Vector2(i * (Btn.x + 4), 0));
-        Ui.Glass(b.transform, 0.5f);
-        var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.Gold;
-        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
+        Ui.RoundFace(b.transform, GlassColor, 38);
+        var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.GoldLight;
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(60, 16), new Vector2(0, 2));
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(60, 14), new Vector2(0, -1));
         return r;
     }
 
@@ -244,11 +244,11 @@ public partial class Menus : MonoBehaviour
     {
         var b = Ui.Button(rail, "", GlassColor, Ui.GoldLight, 10, () => { Sfx.Tap(); onClick(); });
         var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, Btn.y), new Vector2(0, -i * (Btn.y + RailGap)));
-        Ui.Glass(b.transform, 0.5f);
-        var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.Gold;
-        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(24, 24), new Vector2(0, -6));
+        Ui.RoundFace(b.transform, GlassColor, 38);
+        var ic = Ui.Picture(r, "Icon", Icon(icon)); ic.color = Ui.GoldLight;
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -9));
         var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 16), new Vector2(0, 2));
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
         return r;
     }
     const float RailGap = 6;
@@ -266,14 +266,13 @@ public partial class Menus : MonoBehaviour
         seasonGlow.raycastTarget = false;
         var b = Ui.Button(holder, "", Ui.Gold, Ui.Ink, 10, () => { Sfx.Tap(); OpenSeason(); });
         var r = ((RectTransform)b.transform); r.Fill();
-        Ui.Glass(b.transform, 0.35f);
-        Ui.Ring(r, Ui.GoldLight);
+        Ui.RoundFace(b.transform, Ui.Gold, 38);
         var ic = Ui.Picture(r, "Icon", Icon("pass")); ic.color = Ui.Ink;
-        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(20, 20), new Vector2(0, -4));
-        var t = Ui.Label(r, "الموسم", 9, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, 13));
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -5));
+        var t = Ui.Label(r, "الموسم", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 4, 14), new Vector2(0, -1));
         // days left: a small line inside the button, under its name
-        var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 4, 12), new Vector2(0, 2));
+        var tag = Ui.Rect("Days", r).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(34, 10), new Vector2(0, 18));
         seasonDays = Ui.Label(tag, "", 8, new Color32(0x7a, 0x2b, 0x16, 0xff), TextAnchor.MiddleCenter, Ui.Bold); seasonDays.rectTransform.Fill();
         FitText.OneLine(seasonDays);
         tag.gameObject.SetActive(false);
@@ -570,10 +569,11 @@ public partial class Menus : MonoBehaviour
         var sz = size ?? new Vector2(640, 340);
         var sheet = Ui.Box(root, "Sheet", Sheet);
         sheet.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), sz, new Vector2(0, -6));
-        Ui.NavyDress(sheet, Ui.LobbySheet);   // burgundy, shaded, with the gold edge
+        Ui.NavyDress(sheet, Ui.LobbySheet);   // teal, shaded, with the gold edge and the inlaid band
+        Ui.Mosaic(sheet.transform);
         sheet.raycastTarget = true;
         var t = Ui.Label(sheet.transform, title, 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
-        t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 36), new Vector2(0, -6));
+        t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(400, 34), new Vector2(0, -12));
         var x = Ui.Button(sheet.transform, "", new Color(1, 1, 1, 0.08f), Color.white, 10, Close);
         ((RectTransform)x.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(34, 34), new Vector2(-8, -8));
         var xi = Ui.Picture(x.transform, "X", Icon("close")); xi.rectTransform.Fill(9);
@@ -1542,7 +1542,7 @@ public partial class Menus : MonoBehaviour
         if (adsNeed > 0 && Ads.Offered)
         {
             int have = Skins.AdsWatched(s.id);
-            var ab = Ui.Button(c, "▶ " + Loc.T("إعلان") + " " + have + "/" + adsNeed, new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 12, () => { Sfx.Tap(); WatchSkinAd(s.id); });
+            var ab = Ui.Button(c, "▶ " + Loc.T("إعلان") + " " + have + "/" + adsNeed, new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 12, () => { Sfx.Tap(); WatchSkinAd(s.id); });
             ((RectTransform)ab.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(w - 16, 26), new Vector2(0, 44));
             // how far along: a thin bar under the label
             if (have > 0)
@@ -1568,7 +1568,7 @@ public partial class Menus : MonoBehaviour
             tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w - 8, 14), new Vector2(0, -2));
         }
         if (wearing) BuyButton(c, Loc.T("متلبس"), new Color(1, 1, 1, 0.1f), Ui.GoldLight, null);
-        else if (owned) BuyButton(c, Loc.T("البس"), new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "equipSkin", ["id"] = s.id }));
+        else if (owned) BuyButton(c, Loc.T("البس"), new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "equipSkin", ["id"] = s.id }));
         else if (s.pass) BuyButton(c, Loc.T("من الموسم"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenSeason(); });
         else if (s.pack != null) BuyButton(c, Loc.T("من العروض"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenOffers(s.pack == "starter_pack" ? 0 : 2); });
         else BuyButton(c, Loc.Short(s.price), Ui.Gold, Ui.Ink, () =>

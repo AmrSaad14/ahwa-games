@@ -36,7 +36,7 @@ public partial class Menus
         var buttons = new List<GameObject>();
         if (share)
         {
-            var sb = Ui.Button(body, "شارك", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 16, () =>
+            var sb = Ui.Button(body, "شارك", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 16, () =>
             {
                 Sfx.Tap();
                 string code = user?.Str("code") ?? "", link = Growth.InviteLink(code);

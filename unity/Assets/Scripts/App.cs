@@ -286,9 +286,10 @@ public class App : MonoBehaviour
             float beat = Mathf.Sin(Time.time * 3.2f);
             playNow.localScale = Vector3.one * (1 + 0.035f * beat);
             if (playGlow != null) { playGlow.color = new Color(1f, 0.75f, 0.3f, 0.32f + 0.2f * beat); playGlow.rectTransform.localScale = Vector3.one * (1 + 0.07f * beat); }
-            if (newbie && firstHint != null) firstHint.anchoredPosition = new Vector2(-132, 86 + 5 * Mathf.Abs(Mathf.Sin(Time.time * 2.6f)));
+            if (newbie && firstHint != null) firstHint.anchoredPosition = new Vector2(PlayX, 92 + 5 * Mathf.Abs(Mathf.Sin(Time.time * 2.6f)));
         }
         UpdatePills();
+        HomePicture();
         if (Input.GetKeyDown(KeyCode.Escape) && menus != null && menus.IsOpen) { menus.Close(); return; }   // Android's back button
         if (menus != null && menus.IsOpen) return;
         if (toastGroup != null) toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, Time.time < toastUntil ? 1 : 0, Time.deltaTime * 4);
@@ -329,9 +330,7 @@ public class App : MonoBehaviour
                 Vector2 up = Input.mousePosition;
                 if (!homeTapPinched && (up - homeTapFrom).magnitude < Screen.height * 0.04f)
                 {
-                    var t = cafe.TableAt(homeTapFrom);
-                    if (t != null) Pick(t);
-                    else if (picked != null) Unpick();
+                    if (picked != null) Unpick();   // (the games are picked from their cards)
                 }
             }
         }
@@ -736,7 +735,6 @@ public class App : MonoBehaviour
         {
             bool on = kv.Key == g;
             kv.Value.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
-            if (gameIcons.TryGetValue(kv.Key, out var ic)) ic.color = on ? Ui.Ink : Ui.Gold;
             if (gameMarks.TryGetValue(kv.Key, out var mk)) mk.SetActive(on);
             kv.Value.color = on ? Ui.Gold : Menus.GlassColor;
         }
@@ -844,10 +842,36 @@ public class App : MonoBehaviour
 
     /// The tables' name tags over the café floor, each where its table is on the screen, with the number playing.
     float lobbyAskAt = -100;
+    // the home screen's picture of the café: it covers the 3D room, which then isn't drawn at all (a cooler phone)
+    RawImage homePicture; float pictureFor = -1; int cafeMask;
+    void HomePicture()
+    {
+        if (homePicture == null || cafe == null || !cafe.ready || cafe.cam == null) return;
+        bool on = view == null && !Touring && !AdFilm.Any && !cafe.FixedShot && homeGroup.alpha > 0.01f;
+        if (homePicture.gameObject.activeSelf != on)
+        {
+            homePicture.gameObject.SetActive(on);
+        }
+        if (cafeMask == 0) cafeMask = cafe.cam.cullingMask;
+        int mask = on && homeGroup.alpha > 0.99f ? 0 : cafeMask;
+        if (cafe.cam.cullingMask != mask) cafe.cam.cullingMask = mask;
+        if (!on) return;
+        homePicture.color = new Color(1, 1, 1, homeGroup.alpha);   // (it comes in with the buttons)
+        // fill the screen without stretching: the wide picture on phones, the taller one on tablets
+        float a = Screen.width / (float)Mathf.Max(1, Screen.height);
+        if (Mathf.Abs(a - pictureFor) < 0.001f) return;
+        pictureFor = a;
+        var tex = Ui.New(a > 1.67f ? "homew" : "home"); if (tex == null) return;
+        homePicture.texture = tex;
+        float ta = a > 1.67f ? 1920f / 900f : 1920f / 1300f;
+        homePicture.rectTransform.Fill();
+        homePicture.uvRect = a > ta ? new Rect(0, (1 - ta / a) / 2, 1, ta / a) : new Rect((1 - a / ta) / 2, 0, a / ta, 1);
+    }
+
     void UpdatePills()
     {
         if (pillsRoot == null || cafe == null || !cafe.ready) return;
-        bool show = view == null && !newbie && cafe.focus == null && !cafe.FixedShot && homeGroup.alpha > 0.5f;
+        bool show = false && view == null && !newbie && cafe.focus == null && !cafe.FixedShot && homeGroup.alpha > 0.5f;
         if (show && net != null && net.Online && Time.time - lobbyAskAt > 20f) { lobbyAskAt = Time.time; Send(new Dictionary<string, object> { ["t"] = "lobby" }); }
         foreach (var kv in pills)
         {
@@ -1142,11 +1166,16 @@ public class App : MonoBehaviour
         homeGroup = root.gameObject.AddComponent<CanvasGroup>();
         homeGroup.alpha = 0;
 
+        // the new café picture behind everything (its own canvas, under the buttons)
+        var backCanvas = Ui.MakeCanvas("Home picture", 5);
+        homePicture = Ui.Picture(backCanvas.transform, "Cafe", Ui.New("homew"));
+        homePicture.gameObject.SetActive(false);
+
         // soft shades behind the button columns (left and right) and the top bar, so they stand out from the café
         void Shade(Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, float turn, float alpha)
         {
             var sh = Ui.Picture(ui.transform, "Shade", Ui.Fade);
-            sh.raycastTarget = false; sh.color = new Color(0.07f, 0.03f, 0.02f, alpha);
+            sh.raycastTarget = false; sh.color = new Color(0.01f, 0.06f, 0.06f, alpha);
             var r = sh.rectTransform; r.SetParent(root, false); r.SetAsFirstSibling();
             r.anchorMin = anchorMin; r.anchorMax = anchorMax; r.pivot = pivot; r.sizeDelta = size; r.anchoredPosition = Vector2.zero;
             r.localRotation = Quaternion.Euler(0, 0, turn);
@@ -1155,14 +1184,14 @@ public class App : MonoBehaviour
         Shade(new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(170, 0), 180, 0.42f);       // right (turned round)
         // (the bottom: a band across, turned to fade upward, behind the big button and the games)
         var low = Ui.Picture(root, "ShadeBottom", Ui.Fade);
-        low.raycastTarget = false; low.color = new Color(0.07f, 0.03f, 0.02f, 0.5f);
+        low.raycastTarget = false; low.color = new Color(0.01f, 0.06f, 0.06f, 0.75f);
         low.rectTransform.SetAsFirstSibling();
         low.rectTransform.anchorMin = low.rectTransform.anchorMax = new Vector2(0.5f, 0);
         low.rectTransform.pivot = new Vector2(0, 0.5f); low.rectTransform.anchoredPosition = Vector2.zero;
-        low.rectTransform.sizeDelta = new Vector2(120, 4000); low.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
+        low.rectTransform.sizeDelta = new Vector2(170, 4000); low.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
         // (the top: a band across, turned to fade downward)
         var top = Ui.Picture(root, "ShadeTop", Ui.Fade);
-        top.raycastTarget = false; top.color = new Color(0.07f, 0.03f, 0.02f, 0.45f);
+        top.raycastTarget = false; top.color = new Color(0.01f, 0.06f, 0.06f, 0.6f);
         top.rectTransform.SetAsFirstSibling();
         top.rectTransform.anchorMin = new Vector2(0.5f, 1); top.rectTransform.anchorMax = new Vector2(0.5f, 1);
         top.rectTransform.pivot = new Vector2(0, 0.5f); top.rectTransform.anchoredPosition = Vector2.zero;
@@ -1216,52 +1245,56 @@ public class App : MonoBehaviour
         }
 
         // the games, a row of cards at the bottom right (or tap a table in the café)
-        gamesRow = Ui.Rect("Games", root).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(HomeGames.Length * 64 - 6, 64), new Vector2(-12, 12));
-        var title = Ui.Label(gamesRow, "اختار لعبتك", 12, new Color(1, 1, 1, 0.8f), TextAnchor.MiddleCenter, Ui.Bold);
-        title.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(300, 18), new Vector2(0, 2));
+        gamesRow = Ui.Rect("Games", root).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(HomeGames.Length * CardStep - 6, CardH), new Vector2(-12, 12));
+        var title = Ui.Label(gamesRow, "اختار لعبتك", 15, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        title.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(300, 22), new Vector2(0, 5));
+        title.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.9f);
         for (int i = 0; i < HomeGames.Length; i++)
         {
             var g = HomeGames[i];
             int k = Loc.En ? i : HomeGames.Length - 1 - i;   // Arabic reads right to left: the first game on the right
             var b = Ui.Button(gamesRow, GameNames[g], Menus.GlassColor, Ui.GoldLight, 11, () => { Sfx.Tap(); Pick(g); });
-            ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(58, 64), new Vector2(k * 64, 0));
+            ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(CardStep - 6, CardH), new Vector2(k * CardStep, 0));
             var lbl = b.GetComponentInChildren<Text>();
             lbl.rectTransform.anchorMin = new Vector2(0, 0); lbl.rectTransform.anchorMax = new Vector2(1, 0); lbl.rectTransform.pivot = new Vector2(0.5f, 0);
-            lbl.rectTransform.sizeDelta = new Vector2(-4, 18); lbl.rectTransform.anchoredPosition = new Vector2(0, 5);
-            FitText.OneLine(lbl);
-            var ic = Ui.Picture(b.transform, "Icon", GameIcon(g)); ic.color = Ui.Gold;
-            ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(32, 32), new Vector2(0, -7));
+            lbl.rectTransform.sizeDelta = new Vector2(-6, 22); lbl.rectTransform.anchoredPosition = new Vector2(0, 3);
+            lbl.fontSize = 14; FitText.OneLine(lbl);
+            // the game's own board, from above, over its name
+            var ic = Ui.Picture(b.transform, "Icon", Ui.New("g_" + g)); ic.color = Color.white;
+            ic.rectTransform.anchorMin = Vector2.zero; ic.rectTransform.anchorMax = Vector2.one;
+            ic.rectTransform.offsetMin = new Vector2(5, 26); ic.rectTransform.offsetMax = new Vector2(-5, -5);
+            float shape = (CardStep - 16f) / (CardH - 31f), pic = 294f / 336f;
+            ic.uvRect = shape > pic ? new Rect(0, (1 - pic / shape) / 2, 1, pic / shape) : new Rect((1 - shape / pic) / 2, 0, shape / pic, 1);
             gameButtons[g] = b.GetComponent<Image>();
             gameIcons[g] = ic;
             Ui.Glass(b.transform, 0.5f);
             // the chosen game: a gold tile, and a little gold bar under it
             var mark = Ui.Box(gamesRow, "Mark", Ui.Gold);
-            mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(20, 3.5f), new Vector2(k * 64 + 29, -4));
+            mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(26, 3.5f), new Vector2(k * CardStep + CardStep / 2 - 3, -4));
             gameMarks[g] = mark.gameObject;
         }
 
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
         playGlow = Ui.Picture(root, "Glow", Ui.Glow(96)); playGlow.color = new Color(1f, 0.75f, 0.3f, 0.45f);
-        playGlow.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(400, 150), new Vector2(-132, 44));
-        var now = Ui.Button(root, "العب دلوقتي", new Color32(0xb4, 0x34, 0x50, 0xff), Color.white, 24, PlayNow);
-        ((RectTransform)now.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(270, 64), new Vector2(-132, 13));
+        playGlow.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(320, 150), new Vector2(PlayX, 46));
+        var now = Ui.Button(root, "العب دلوقتي", Ui.Gold, Ui.Ink, 25, PlayNow);
+        ((RectTransform)now.transform).Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(PlayW, 68), new Vector2(PlayX, 13));
         // a shine over the top half, a light rim, and the game it starts in a round badge at the front
         // burgundy with a gold edge like the lobby's panels, a little brighter (it's the main button); the game it starts in a
         // gold badge at the front
-        Ui.NavyDress(now.GetComponent<Image>());
-        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = Ui.Gold;
+        GoldDress(now.GetComponent<Image>());
+        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = new Color32(0x0f, 0x55, 0x58, 0xff);
         playBadge = badge.rectTransform;
-        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = new Color32(0x4a, 0x0c, 0x18, 0xff);
+        playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = Ui.GoldLight;
         playIcon.rectTransform.Fill(10);
         playTitle = now.GetComponentInChildren<Text>();
-        playSub = Ui.Label(now.transform, "", 12, new Color(1f, 0.91f, 0.69f, 0.9f), TextAnchor.MiddleCenter, Ui.Bold);
-        playTitle.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.55f);
+        playSub = Ui.Label(now.transform, "", 12, new Color(0.17f, 0.07f, 0f, 0.9f), TextAnchor.MiddleCenter, Ui.Bold);
         LayoutPlayNow();
         Loc.Changed += LayoutPlayNow;
         playNow = (RectTransform)now.transform;
         // a new player's first visit: one hint, over the one button
         firstHint = Ui.Label(root, "دوس هنا وابدأ أول لعبة!", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold).rectTransform;
-        firstHint.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(320, 24), new Vector2(-132, 84));
+        firstHint.Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(320, 24), new Vector2(PlayX, 90));
         firstHint.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.7f);
         firstHint.gameObject.SetActive(false);
         RefreshPlayNow();
@@ -1269,12 +1302,22 @@ public class App : MonoBehaviour
         // toasts, over everything
         toastCanvas = Ui.MakeCanvas("Toast", 50);
         toastCanvas.gameObject.AddComponent<TallCanvas>();
-        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color32(0x22, 0x46, 0x92, 0xfa));
+        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color32(0x14, 0x66, 0x68, 0xfa));
         Ui.NavyDress(toast);
         toast.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 40), new Vector2(0, 60));
         toastGroup = toast.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
         toastText = Ui.Label(toast.transform, "", 15, Color.white, TextAnchor.MiddleCenter, Ui.Bold);
         toastText.rectTransform.Fill(6);
+    }
+
+    // the home screen's cards and big button, in canvas units (the button's middle, from the left)
+    const float CardStep = 84, CardH = 100, PlayW = 214, PlayX = 90 + PlayW / 2;
+    /// The gold button: bright at the top, a darker lip, a pale edge, standing on a shadow.
+    static void GoldDress(Image img)
+    {
+        img.sprite = Ui.Bevel; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f; img.color = new Color32(0xff, 0xb5, 0x2e, 0xff);
+        Ui.Shine(img.transform, 0.28f);
+        var r = Ui.Ring(img.transform, new Color32(0xff, 0xf0, 0xc0, 0xff)); r.sprite = Ui.RingThick;
     }
 
     static IEnumerator FadeIn(CanvasGroup g, float d)

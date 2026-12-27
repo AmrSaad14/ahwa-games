@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class GameUi : MonoBehaviour
+public partial class GameUi : MonoBehaviour
 {
     /// The table stakes to choose from (the control room can change them: App.ApplyConfig).
     public static int[] Stakes = { 5000, 20000, 50000, 100000, 250000, 500000, 1000000 };
@@ -64,7 +64,8 @@ public class GameUi : MonoBehaviour
         var tex = QuickChat.Emoji(k);
         if (tex == null) return;
         Vector2 at;
-        if (seat == v.you) at = new Vector2(-root.rect.width / 2 + 104, -root.rect.height / 2 + 70);   // bottom left: clear of the turn timer and its hint
+        if (RowOf(seat, out var rowAt)) at = rowAt;
+        else if (seat == v.you) at = new Vector2(-root.rect.width / 2 + 104, -root.rect.height / 2 + 70);   // bottom left: clear of the turn timer and its hint
         else
         {
             int pos = System.Array.IndexOf(app.dominoTable.posToSeat, seat);
@@ -170,7 +171,7 @@ public class GameUi : MonoBehaviour
         bool on = v != null && v.Joined && !v.MicMuted;
         micIcon.texture = Menus.Icon(on ? "mic" : "micoff");
         micIcon.color = on ? Ui.Ink : Ui.GoldLight;
-        micButton.color = on ? Ui.Gold : Ui.Navy;   // (the side buttons are blue now)
+        if (micFace != null) micFace.color = on ? Ui.Gold : Ui.Navy; else micButton.color = on ? Ui.Gold : Ui.Navy;
     }
     string handKey = "";
 
@@ -490,7 +491,7 @@ public class GameUi : MonoBehaviour
     void BuildLobby()
     {
         var card = Ui.Card(root, "Lobby");
-        card.color = new Color32(0x22, 0x46, 0x92, 0xfa);   // it opens at the table: the table's blue
+        card.color = new Color32(0x14, 0x66, 0x68, 0xfa);   // it opens at the table: the table's blue
         lobby = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(440, 340), new Vector2(0, -10));
         Heading(lobby, "friends", "غرفة صحابك", 21, out _, out _);
         Ui.Divider(lobby, 360, -49);
@@ -603,7 +604,7 @@ public class GameUi : MonoBehaviour
             // an empty seat: sit there (in a team game, to play with the partner you want)
             if (s == null && v.you >= 0 && teamGame)
             {
-                var sb = Ui.Button(row.transform, "اقعد هنا", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 12, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "sit", ["seat"] = (double)seat }); });
+                var sb = Ui.Button(row.transform, "اقعد هنا", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 12, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "sit", ["seat"] = (double)seat }); });
                 ((RectTransform)sb.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(84, 26), new Vector2(Loc.En ? (host ? -108 : -4) : (host ? 108 : 4), 0));
             }
         }
@@ -702,7 +703,7 @@ public class GameUi : MonoBehaviour
     readonly Text[] seatStatus = new Text[4], seatCount = new Text[4];
     readonly Image[] seatDot = new Image[4]; readonly RawImage[] seatCountIcon = new RawImage[4];
     readonly GameObject[] seatHalo = new GameObject[4];
-    public const float RailTop = 62, RailStep = 62, RailSize = 54;
+    public const float RailTop = 10, RailStep = 63, RailSize = 58;
     const float TimerSize = 52;
 
     // the scores bar, like a fight card: [photo] name [score] VS [score] name [photo]
@@ -829,6 +830,14 @@ public class GameUi : MonoBehaviour
     /// held upright, one bar of everyone's points.
     void ShowScores(bool two, bool many)
     {
+        if (!upright)
+        {
+            // everyone is in the panel down the left
+            vsBar.gameObject.SetActive(false); ffaBar.gameObject.SetActive(false); scoreBar.SetActive(false);
+            panel.gameObject.SetActive(two || many);
+            return;
+        }
+        panel.gameObject.SetActive(false);
         two &= !upright; many &= !upright;
         if (vsBar.gameObject.activeSelf != two) vsBar.gameObject.SetActive(two);
         if (ffaBar.gameObject.activeSelf != many) ffaBar.gameObject.SetActive(many);
@@ -960,6 +969,7 @@ public class GameUi : MonoBehaviour
     /// squares with gold edges, one under another below the round's pill.
     void RestyleRail()
     {
+        string[] names = { "الميك", "شات", "الصوت", "مشروب", "ملصقات" };
         foreach (RectTransform r in hud)
         {
             if (r.anchorMin != Vector2.one || r.anchorMax != Vector2.one) continue;
@@ -967,24 +977,37 @@ public class GameUi : MonoBehaviour
             if (sz == new Vector2(46, 46) && Mathf.Abs(pos.x + 12) < 0.5f)
             {
                 int i = Mathf.RoundToInt((-pos.y - 44) / 52f);
-                r.sizeDelta = new Vector2(RailSize, RailSize); r.anchoredPosition = new Vector2(-14, -RailTop - i * RailStep);
-                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, Ui.Navy);
-                foreach (var ri in r.GetComponentsInChildren<RawImage>(true)) if (ri.color == Ui.GoldLight) ri.color = Color.white;
+                r.sizeDelta = new Vector2(RailSize, RailSize); r.anchoredPosition = new Vector2(-10, -RailTop - i * RailStep);
+                // (the stickers' button has its name already: only its picture stays)
+                foreach (var old in r.GetComponentsInChildren<Text>(true)) if (old.text.Length > 0) Destroy(old.gameObject);
+                var pic = r.GetComponentInChildren<RawImage>(true);
+                var face = Ui.RoundFace(r, Ui.Navy, 44);
+                face.SetAsFirstSibling();
+                if (r.gameObject == micButton.gameObject) micFace = face.Find("Disc").GetComponent<RawImage>();
+                if (pic != null) { pic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), i == 4 ? new Vector2(32, 32) : new Vector2(24, 24), new Vector2(0, -22)); if (pic.color != Color.white) pic.color = Ui.GoldLight; }
+                if (i >= 0 && i < names.Length)
+                {
+                    var t = Ui.Label(r, names[i], 10, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+                    t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(60, 13), new Vector2(0, -45));
+                    t.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+                    FitText.OneLine(t);
+                }
             }
             else if (Mathf.Abs(pos.x + 64) < 0.5f)
             {
                 int i = Mathf.Max(0, Mathf.RoundToInt((-pos.y - 44) / 52f));
-                r.anchoredPosition = new Vector2(-14 - RailSize - 10, -RailTop - i * RailStep);
-                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x1c, 0x3a, 0x7a, 0xff));
+                r.anchoredPosition = new Vector2(-10 - RailSize - 10, -RailTop - i * RailStep);
+                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x0f, 0x55, 0x58, 0xff));
             }
         }
     }
+    RawImage micFace;
 
     void BuildHud()
     {
         hud = Ui.Rect("Hud", root).Fill();
         var leave = Ui.Button(hud, "خروج", Ui.Navy, Color.white, 16, () => { Sfx.Tap(); app.AskLeave(); });
-        ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, 38), new Vector2(12, -10));
+        ((RectTransform)leave.transform).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(80, 38), new Vector2(12, -10));
         Ui.NavyDress(leave.GetComponent<Image>());
 
         // three or four players: everyone's points in one blue bar with a gold edge, in the middle at the top
@@ -1000,14 +1023,15 @@ public class GameUi : MonoBehaviour
         // two sides (one against one, or two teams): a fight card's bar instead
         BuildVs();
         BuildFfa();
+        BuildPanel();
         // the round and the stake: a pill top right
         var rpill = Ui.NavyPanel(hud, "RoundPill");
-        roundPill = rpill.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(150, 40), new Vector2(-12, -10));
+        roundPill = rpill.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(104, 38), new Vector2(96, -10));
+        rpill.color = Color.clear; foreach (var o in rpill.GetComponents<Shadow>()) Destroy(o);
+        for (int i = roundPill.childCount - 1; i >= 0; i--) Destroy(roundPill.GetChild(i).gameObject);
         roundText = Ui.Label(roundPill, "", 13, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         roundText.rectTransform.Fill(8);
-        roundText.rectTransform.offsetMin = new Vector2(8, 3); roundText.rectTransform.offsetMax = new Vector2(-8, -3);
-        roundText.horizontalOverflow = HorizontalWrapMode.Wrap; roundText.verticalOverflow = VerticalWrapMode.Truncate;
-        roundText.resizeTextForBestFit = true; roundText.resizeTextMinSize = 8; roundText.resizeTextMaxSize = 13;
+        roundText.rectTransform.offsetMin = new Vector2(2, 0); roundText.rectTransform.offsetMax = new Vector2(-2, 0);
 
         for (int p = 0; p < 4; p++) BuildSeatCard(p);
 
@@ -1021,7 +1045,7 @@ public class GameUi : MonoBehaviour
         discGo.transform.SetParent(turnChip, false);
         turnChipBg = discGo.GetComponent<Image>(); turnChipBg.sprite = Disc; turnChipBg.raycastTarget = false;
         turnChipBg.rectTransform.Fill();
-        var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.16f, 0.26f, 0.45f, 1f);
+        var rim = Ui.Picture(turnChip, "Rim", Ring.texture); rim.color = new Color(0.85f, 0.65f, 0.28f, 1f);
         rim.rectTransform.Fill(-1);
         var track = Ui.Picture(turnChip, "Track", Ring.texture); track.color = new Color(1, 1, 1, 0.1f);
         track.rectTransform.Fill(4);
@@ -1041,10 +1065,10 @@ public class GameUi : MonoBehaviour
         turnText = Ui.Label(pill.transform, "", 15, Ui.Ink, TextAnchor.MiddleCenter, Ui.Bold);
         turnText.rectTransform.Fill(6);
         FitText.OneLine(turnText);   // "Hajj Mahmoud's turn": smaller letters, one line
-        handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(760, 86), new Vector2(0, 6));
+        handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(560, 86), new Vector2((Cafe.PanelSide - Cafe.RailSide) / 2, 6));
 
         // voice chat: turn the mic on (then tap to mute and unmute)
-        var mic = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, ToggleMic);
+        var mic = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, ToggleMic);
         ((RectTransform)mic.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -44));
         micIcon = Ui.Picture(mic.transform, "Mic", Menus.Icon("micoff")); micIcon.rectTransform.Fill(9); micIcon.color = Ui.GoldLight;
         micButton = mic.GetComponent<Image>();
@@ -1052,7 +1076,7 @@ public class GameUi : MonoBehaviour
         // sound: one tap mutes everything (music, café sounds, game sounds); another brings back what was on.
         // Voice chat is not affected. (The same switches as in Settings.)
         RawImage soundIcon = null;
-        var snd = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, () =>
+        var snd = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, () =>
         {
             bool anyOn = Sfx.SoundOn || Music.On || Music.CafeOn;
             if (anyOn)
@@ -1081,7 +1105,7 @@ public class GameUi : MonoBehaviour
         gameObject.AddComponent<DrinkMenu>().Build(app, hud);
 
         // the view: the whole scene, or just the board from above
-        var vb = Ui.Button(hud, "", new Color(0.07f, 0.14f, 0.3f, 0.85f), Color.white, 10, () =>
+        var vb = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, () =>
         {
             Sfx.Tap();
             app.cafe.SetView(!Cafe.BoardView); app.dominoTable.ApplyView(); ShowViewIcon();
@@ -1094,13 +1118,13 @@ public class GameUi : MonoBehaviour
 
         // tawla and ludo: throw the dice
         var roll = Ui.Button(hud, "ارمي الزهر", Ui.Gold, Ui.Ink, 20, () => { app.boardGame.Roll(); });
-        ((RectTransform)roll.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(124, 46), new Vector2(-12, 12));   // in the corner, clear of the board
+        ((RectTransform)roll.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(188, 46), new Vector2(12, 9));   // in the corner, clear of the board
         roll.GetComponentInChildren<Text>().fontSize = 16; FitText.OneLine(roll.GetComponentInChildren<Text>());
         roll.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.4f);
         rollButton = roll.gameObject; rollButton.SetActive(false);
         // tawla: take back this turn's moves
         var undo = Ui.Button(hud, "رجّع", Ui.Panel, Ui.GoldLight, 17, () => app.boardGame.Undo());
-        ((RectTransform)undo.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(124, 46), new Vector2(-12, 12));
+        ((RectTransform)undo.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(188, 46), new Vector2(12, 9));
         Ui.NavyDress(undo.GetComponent<Image>(), Ui.Navy);
         undoButton = undo.gameObject; undoButton.SetActive(false);
 
@@ -1118,9 +1142,9 @@ public class GameUi : MonoBehaviour
         endButtons.gameObject.SetActive(false);
 
         // the end of a round
-        var rp = Ui.Box(hud, "Round", new Color(0.07f, 0.14f, 0.3f, 0.93f));
-        Ui.NavyDress(rp, new Color32(0x22, 0x46, 0x92, 0xfa));
-        resultPanel = rp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 130), new Vector2(0, 30));
+        var rp = Ui.Box(hud, "Round", new Color(0.03f, 0.19f, 0.2f, 0.93f));
+        Ui.NavyDress(rp, new Color32(0x14, 0x66, 0x68, 0xfa));
+        resultPanel = rp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 130), new Vector2(67, 30));
         resultTitle = Ui.Label(resultPanel, "", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         resultTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(360, 34), new Vector2(0, -16));
         resultSub = Ui.Label(resultPanel, "", 15, Color.white);
@@ -1128,9 +1152,9 @@ public class GameUi : MonoBehaviour
         resultPanel.gameObject.SetActive(false);
 
         // the end of the match
-        var mp = Ui.Box(hud, "Match", new Color(0.07f, 0.14f, 0.3f, 0.96f));
-        Ui.NavyDress(mp, new Color32(0x22, 0x46, 0x92, 0xfa));
-        matchPanel = mp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 220), new Vector2(0, 10));
+        var mp = Ui.Box(hud, "Match", new Color(0.03f, 0.19f, 0.2f, 0.96f));
+        Ui.NavyDress(mp, new Color32(0x14, 0x66, 0x68, 0xfa));
+        matchPanel = mp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 220), new Vector2(67, 4));
         matchTitle = Ui.Label(matchPanel, "", 26, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         matchTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 40), new Vector2(0, -16));
         // long names ("Hajj Mahmoud won the match") shrink to fit instead of running under the share button
@@ -1151,7 +1175,7 @@ public class GameUi : MonoBehaviour
         ((RectTransform)home.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(150, 44), new Vector2(-90, 18));
         homeButton = home.gameObject;
         // the same people again (matchmade games)
-        var re = Ui.Button(matchPanel, "ماتش تاني معاهم", new Color32(0x2f, 0x6b, 0x3a, 0xff), Color.white, 15, () =>
+        var re = Ui.Button(matchPanel, "ماتش تاني معاهم", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 15, () =>
         {
             if (rematchMine) return;
             Sfx.Tap(); rematchMine = true; app.Send(new Dictionary<string, object> { ["t"] = "rematch" }); ShowRematch();
@@ -1446,9 +1470,9 @@ public class GameUi : MonoBehaviour
     {
         if (watchBanner == null)
         {
-            var bg = Ui.Box(hud, "Watching", new Color(0.07f, 0.14f, 0.3f, 0.88f));
+            var bg = Ui.Box(hud, "Watching", new Color(0.03f, 0.19f, 0.2f, 0.88f));
             Ui.NavyDress(bg, Ui.Navy);
-            watchBanner = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 38), new Vector2(0, -60));
+            watchBanner = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 38), new Vector2((Cafe.PanelSide - Cafe.RailSide) / 2, -6));
             var eye = Ui.Picture(watchBanner, "Eye", Menus.Icon("view")); eye.color = Ui.Gold;
             eye.rectTransform.Place(new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(Loc.En ? 0 : 1, 0.5f), new Vector2(22, 22), new Vector2(Loc.En ? 10 : -10, 0));
             var t = Ui.Label(watchBanner, "بتتفرج", 14, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
@@ -1548,7 +1572,7 @@ public class GameUi : MonoBehaviour
         TwoSides(v, false);
         string modeName = BoardModeNames.TryGetValue(v.mode, out var mn) ? Loc.T(mn) : v.mode;
         roundText.Set(v.game == "tawla" ? modeName + "  ·  " + Loc.T("إلى") + " " + v.target + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : "")
-            : modeName + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : ""));
+            : modeName + EstimationTable.HeadOf(v) + (v.stake > 0 ? Loc.T("  ·  رهان ") + Short(v.stake) : ""));
         string msg = "";
         if (v.phase == "play")
         {
@@ -1587,9 +1611,10 @@ public class GameUi : MonoBehaviour
     void TwoSides(TableView v, bool teams)
     {
         // the room still filling up: no score bar over empty seats
-        if (v.phase == "lobby") { ShowScores(false, false); if (scoreBar.activeSelf) scoreBar.SetActive(false); return; }
+        if (v.phase == "lobby") { ShowScores(false, false); panel.gameObject.SetActive(false); if (scoreBar.activeSelf) scoreBar.SetActive(false); return; }
         bool two = teams || v.seats.Count == 2;
         ShowScores(two, !two && v.seats.Count > 2);
+        if (!upright) return;
         if (!two) { if (!upright && v.seats.Count > 2) ShowFfa(v); return; }
         int me = v.you >= 0 ? v.you : 0;
         if (teams)
@@ -1637,15 +1662,15 @@ public class GameUi : MonoBehaviour
     /// on top of it (a board, which comes close to that corner). Held upright, Orient() has placed them.
     void LayTurn(TableView v)
     {
-        if (upright || App.CardGame(v.game)) return;
-        bool board = v.Board;
-        var want = board ? new Vector2(12 + 64, 12 + TimerSize / 2) : new Vector2(12 + TimerSize / 2, 12 + TimerSize / 2);
-        if (turnChip.anchoredPosition != want || turnChip.anchorMin != Vector2.zero)
+        if (upright) return;
+        // at the foot of the column: the timer, whose turn beside it; the dice (or "take it back") under them
+        bool act = rollButton.activeSelf || undoButton.activeSelf;
+        var want = new Vector2(12 + TimerSize / 2, (act ? 60 : 10) + TimerSize / 2);
+        if (turnChip.anchoredPosition != want || turnChip.anchorMin != Vector2.zero || turnPill.sizeDelta.x != 130)
         {
             turnChip.anchorMin = turnChip.anchorMax = Vector2.zero; turnChip.sizeDelta = new Vector2(TimerSize, TimerSize);
             turnChip.anchoredPosition = want;
-            if (board) turnPill.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(128, 30), new Vector2(0, 8));
-            else turnPill.Place(new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 32), new Vector2(8, 0));
+            turnPill.Place(new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(130, 34), new Vector2(6, 0));
         }
     }
 
@@ -1653,6 +1678,8 @@ public class GameUi : MonoBehaviour
     /// clock and the pieces taken.
     void Tags(TableView v)
     {
+        ShowPanel(v);
+        if (!upright) return;
         bool on = OneOnOne(v) && !upright && vsBar.gameObject.activeSelf;
         for (int k = 0; k < 2; k++)
         {
@@ -1733,11 +1760,12 @@ public class GameUi : MonoBehaviour
             bool on = need && !(k == 1 && v.yard == 1);   // (one tile left: it's both ends; one box)
             if (b.activeSelf != on) b.SetActive(on);
             if (!on) continue;
-            var sp = cam.WorldToScreenPoint(app.dominoTable.YardEnd(k));
+            var sp = cam.WorldToScreenPoint(app.dominoTable.TakeSpot(k));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, sp, null, out var local);
             // just right of the tile at that end (the tile is about 34 wide on the screen), on the floor beside the
             // table, clear of the tiles played
-            ((RectTransform)b.transform).anchoredPosition = local + new Vector2(30, 0);
+            ((RectTransform)b.transform).pivot = new Vector2(1, 0.5f);
+            ((RectTransform)b.transform).anchoredPosition = local;
             // the tile: face up once you've looked at it
             var (face, back, look, q) = takeParts[b];
             int seen = k == 0 ? v.peekTop : v.peekBottom;
@@ -1782,7 +1810,8 @@ public class GameUi : MonoBehaviour
         handKey = key;
         for (int i = handBar.childCount - 1; i >= 0; i--) Destroy(handBar.GetChild(i).gameObject);
         int n = v.hand.Count;
-        const float w = 44, h = 84, gap = 8;
+        float room = root.rect.width - Cafe.PanelSide - Cafe.RailSide - 6, gap = n > 9 ? 5 : 8;
+        float w = Mathf.Min(44, (room - (n - 1) * gap) / Mathf.Max(1, n)), h = w * 84f / 44f;
         float x0 = -(n * w + (n - 1) * gap) / 2 + w / 2;
         for (int i = 0; i < n; i++)
         {
@@ -1793,7 +1822,7 @@ public class GameUi : MonoBehaviour
             float lift = id == sel ? 22 : fits ? 8 : 0;
             bg.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(w, h), new Vector2(x0 + i * (w + gap), lift));
             var face = Ui.Picture(bg.transform, "Face", TileArt.FaceTexture(Domino.Tiles[id][0], Domino.Tiles[id][1]));
-            face.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(h - 6, w - 6), Vector2.zero);
+            face.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(h - 6 * w / 44f, w - 6 * w / 44f), Vector2.zero);
             face.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
             if (v.MyTurn && !fits) { bg.color = new Color(0.62f, 0.6f, 0.55f); face.color = new Color(0.65f, 0.65f, 0.65f); }
             // the tiles you can play glow gold
@@ -1857,7 +1886,7 @@ public class GameUi : MonoBehaviour
         if (v.MyTurn && secs >= 1 && secs <= 5 && secs != lastBeep) { if (secs == 5) { Sfx.Alert(); Sfx.Buzz(); } else Sfx.Tick(); }
         lastBeep = v.MyTurn ? secs : -1;
         timerSecs.color = hurry ? new Color(1f, 0.55f, 0.45f) : Color.white;
-        turnChipBg.color = v.MyTurn ? new Color(0.05f, 0.1f, 0.2f, 0.97f) : new Color(0.03f, 0.06f, 0.13f, 0.9f);
+        turnChipBg.color = v.MyTurn ? new Color(0.02f, 0.13f, 0.14f, 0.97f) : new Color(0.02f, 0.1f, 0.11f, 0.9f);
         // your turn just started: a chime, a short buzz, and the timer pulses gold three times
         bool mine = v.MyTurn && v.phase == "play" && !app.Watching;
         if (mine && !wasMyTurn) { turnPulseAt = Time.time; Sfx.Chime(); Sfx.Buzz(); }
@@ -1876,7 +1905,7 @@ public class GameUi : MonoBehaviour
         for (int pos = 0; pos < 4; pos++)
         {
             int seat = table.posToSeat[pos];
-            bool show = (pos > 0 || v.you < 0) && seat >= 0 && seat < v.seats.Count && v.seats[seat] != null && !OneOnOne(v);
+            bool show = (pos > 0 || v.you < 0) && seat >= 0 && seat < v.seats.Count && v.seats[seat] != null && !OneOnOne(v) && upright;   // (sideways: the panel down the left says it all)
             seatTagBg[pos].gameObject.SetActive(show);
             if (!show) continue;
             var s = v.seats[seat];

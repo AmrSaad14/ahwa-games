@@ -9,7 +9,11 @@ public class DominoTable : MonoBehaviour
     public const float TS = 0.62f;            // one layout unit in the world (a tile is 2 long)
     public const float T = 6f;                // half the side of the table
     const float SEAT_R = T + 1.5f;
-    static readonly float XMax = (T - 3.1f) / TS;   // turns before it reaches the tiles the players hold up at the sides
+    // the green mat (half sizes): with its inlaid frame, and the cloth inside it
+    public const float MatX = 8.8f, MatZ = 4.7f, FieldX = 7.8f, FieldZ = 3.72f;
+    const float YardX = 7.0f, YTS = 0.5f;     // the boneyard's column on the cloth, and its tiles' size
+    static readonly float XMax = 5.7f / TS;   // the line turns here: a clear gap before the boneyard
+    float fit = 1f;                           // a long line gets a little smaller, so it stays on the cloth
     public static readonly string[] CharNames = { "AmFathi", "CaptainSami", "Ziko", "Mona", "Nada", "HajjMahmoud" };
 
     Cafe cafe;
@@ -69,7 +73,7 @@ public class DominoTable : MonoBehaviour
         : toRight ? new[] { 0, 3, 2, 1 } : new[] { 0, 1, 2, 3 };
 
     /// Where a point of the layout (tile units) is on the table.
-    Vector3 At(float x, float y, float lift = 0) => C + R * (x * TS) + F * (y * TS) + U * (TileArt.H * TS / 2 + lift);
+    Vector3 At(float x, float y, float lift = 0) => C + R * (x * TS * fit) + F * (y * TS * fit) + U * (TileArt.H * TS / 2 + 0.02f + lift);
     /// Which of these ends a tile dropped at a screen point is closest to (where it would land on each).
     public char NearestEnd(Domino.Line line, int id, List<char> ends, Vector2 screen)
     {
@@ -91,9 +95,17 @@ public class DominoTable : MonoBehaviour
         return Quaternion.LookRotation(Vector3.Cross(dir, U), U);
     }
 
+    Renderer[] tableParts;
     public void Show(bool on)
     {
-        if (table != null) table.SetActive(on);
+        if (table != null)
+        {
+            table.SetActive(on);
+            // the old table's own wood stays out of the picture: the new top is drawn instead
+            if (tableParts == null) tableParts = table.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in tableParts) if (r != null) r.enabled = false;
+        }
+        NewTable.Show(on);
         lineG.gameObject.SetActive(on); propsG.gameObject.SetActive(on); ghostG.gameObject.SetActive(on);
         if (!on)
         {
@@ -111,12 +123,7 @@ public class DominoTable : MonoBehaviour
         view = v; this.sel = sel; this.choose = choose;
         Seat();
         // the cloth on your table (your own choice, from the shop or the season pass)
-        if (feltId != Look.MyFelt && table != null)
-        {
-            if (felt != null) Destroy(felt);
-            feltId = Look.MyFelt;
-            felt = Look.Felt(feltId, table.transform, C, T - 0.35f, Quaternion.LookRotation(F, U));
-        }
+        NewTable.ShowMat(v.game == "domino", Look.MyFelt, F);
         Rebuild();
     }
 
@@ -147,19 +154,22 @@ public class DominoTable : MonoBehaviour
         drinkId[pos] = id;
         if (drinks[pos] != null) { Destroy(drinks[pos]); drinks[pos] = null; }
         if (id == null || table == null) return;
-        var toP = (SeatPoint(pos) - C).normalized;
-        var right = Vector3.Cross(toP, U);   // the player's right, looking in at the table
-        drinks[pos] = Look.Drink(id, table.transform, C + toP * (T - 1.15f) + right * 3.7f, 1.25f);
+        if (pos != 0 && !served.Contains(pos)) return;   // (yours, and any glass the waiter brought: the board stays clear)
+        drinks[pos] = Look.Drink(id, table.transform, DrinkSpot(pos), 1.1f);
     }
 
     /* ---------- the waiter ---------- */
 
     readonly string[] serving = new string[4];
+    readonly HashSet<int> served = new HashSet<int>();
     Vector3 DrinkSpot(int pos)
     {
-        var toP = (SeatPoint(pos) - C).normalized;
-        var right = Vector3.Cross(toP, U);
-        return C + toP * (T - 1.15f) + right * 3.7f;
+        // on the wood beside the board: under the mat's left corner (dominoes), or left of the board
+        string g = view != null ? view.game : "domino";
+        float k = pos == 0 ? 0 : 1.15f;
+        if (g == "domino") return C - R * (MatX - 0.7f - k) + F * (MatZ + 0.95f);
+        float hx = g == "tawla" ? 5.6f : g == "ludo" ? 6.1f : 5.4f, hz = g == "tawla" ? 3.8f : hx;
+        return g == "tawla" ? C - R * (hx - 0.8f - k) + F * (hz + 1f) : C - R * (hx + 1f) + F * (hz - 1f - k);
     }
 
     /// A drink someone ordered: the waiter's tray comes in from that player's side of the table, sets the glass
@@ -168,7 +178,7 @@ public class DominoTable : MonoBehaviour
     {
         int pos = System.Array.IndexOf(posToSeat, seat);
         if (pos < 0 || table == null) return;
-        serving[pos] = id;
+        serving[pos] = id; served.Add(pos);
         StartCoroutine(ServeRun(pos, id));
     }
 
@@ -268,11 +278,20 @@ public class DominoTable : MonoBehaviour
         if (v == null || v.phase == "lobby") return;
         if (v.Board) { TurnAndCheers(v); return; }   // chess, tawla, ludo: their board is drawn by BoardGame
         float now = Time.time;
-        foreach (var pl in Domino.LayoutLine(v.line, XMax))
+        var laid = Domino.LayoutLine(v.line, XMax);
+        // how far the line reaches: smaller tiles only when it would leave the cloth
+        float reach = 0.1f;
+        foreach (var pl in laid)
+        {
+            float c = Mathf.Abs(Mathf.Cos(pl.ang)), s = Mathf.Abs(Mathf.Sin(pl.ang));
+            reach = Mathf.Max(reach, (Mathf.Abs(pl.y) + s * 1f + c * 0.5f) * TS / (FieldZ - 0.12f), (Mathf.Abs(pl.x) + c * 1f + s * 0.5f) * TS / (YardX - 0.75f));
+        }
+        fit = Mathf.Min(1f, 1f / reach);
+        foreach (var pl in laid)
         {
             var m = TileArt.Make(pl.a, pl.b);
             m.transform.SetParent(lineG, false);
-            m.transform.localScale = Vector3.one * TS;
+            m.transform.localScale = Vector3.one * TS * fit;
             m.transform.SetPositionAndRotation(At(pl.x, pl.y), Along(pl.ang));
             if (!known.Contains(pl.id))
             {
@@ -289,31 +308,12 @@ public class DominoTable : MonoBehaviour
                 m.transform.SetParent(ghostG, false);
                 m.AddComponent<MeshFilter>().sharedMesh = TileArt.Body;
                 m.AddComponent<MeshRenderer>().sharedMaterial = TileArt.GhostMat;
-                m.transform.localScale = Vector3.one * TS * 1.06f;
+                m.transform.localScale = Vector3.one * TS * fit * 1.06f;
                 m.transform.SetPositionAndRotation(At(g.x, g.y, 0.02f), Along(g.ang));
                 var col = m.AddComponent<BoxCollider>(); col.size = new Vector3(TileArt.W, TileArt.H * 3, TileArt.D);
                 m.AddComponent<GhostEnd>().end = e;
             }
-        // opponents stand their tiles on edge, facing themselves
-        for (int pos = 1; pos < 4; pos++)
-        {
-            int seat = posToSeat[pos];
-            if (seat < 0 || seat >= v.seats.Count || v.seats[seat] == null) continue;
-            int n = v.seats[seat].count;
-            var toP = (SeatPoint(pos) - C).normalized;
-            var perp = Vector3.Cross(U, toP);
-            var bas = C + toP * (T - 0.75f);
-            for (int i = 0; i < n; i++)
-            {
-                float off = (i - (n - 1) / 2f) * TS * 1.12f;
-                var t = TileArt.Make(0, 0, false);
-                t.transform.SetParent(propsG, false);
-                t.transform.localScale = Vector3.one * TS;
-                t.transform.position = bas + perp * off + U * (TileArt.W * TS / 2);
-                var face = Quaternion.AngleAxis((i - (n - 1) / 2f) * 1.2f, U) * toP;
-                t.transform.rotation = Quaternion.LookRotation(Vector3.Cross(U, face), face);
-            }
-        }
+        // (the others' tiles: their number is in the players' panel, the table stays clear for the game)
         // the boneyard: face down in one straight line along the right of the table, its top far from you and its
         // bottom near you; you draw from either end (until a drawn tile fits: then everybody uses that end)
         string deal = v.id + ":" + v.round;
@@ -323,14 +323,14 @@ public class DominoTable : MonoBehaviour
         YardCount = v.yard;
         if (v.yard > 0)
         {
-            float pitch = Mathf.Min(0.7f, 9f / Mathf.Max(1, yardStart - 1)), len = (yardStart - 1) * pitch;
+            float pitch = Mathf.Min(0.58f, (2 * FieldZ - 0.75f) / Mathf.Max(1, yardStart - 1)), len = (yardStart - 1) * pitch;
             bool pick = v.MyTurn && v.phase == "play" && !Domino.CanPlay(v.line, v.hand) && v.you >= 0;
             for (int j = yardBottomGone; j < yardBottomGone + v.yard; j++)
             {
-                var at = C + R * (T - 1.6f) + F * (len / 2 - j * pitch) + U * (TileArt.H * TS / 2);
+                var at = C + R * YardX + F * (len / 2 - j * pitch) + U * (TileArt.H * YTS / 2 + 0.02f);
                 var t = TileArt.Make(0, 0, false);
                 t.transform.SetParent(propsG, false);
-                t.transform.localScale = Vector3.one * TS;
+                t.transform.localScale = Vector3.one * YTS;
                 t.transform.SetPositionAndRotation(at, Along(0));
                 bool bottom = j == yardBottomGone, top = j == yardBottomGone + v.yard - 1;
                 if (top) yardEnds[0] = at; if (bottom) yardEnds[1] = at;
@@ -359,7 +359,7 @@ public class DominoTable : MonoBehaviour
             {
                 var dir = (SeatPoint(pos) - C).normalized;
                 ring.transform.position = C + dir * (T - 0.6f) + U * 0.02f;
-                ring.SetActive(true);
+                ring.SetActive(false);   // (the players' panel shows whose turn it is)
             }
         }
         string rk = v.phase == "rend" || v.phase == "mend" ? v.id + ":" + v.round + ":" + v.phase : "";
@@ -399,6 +399,8 @@ public class DominoTable : MonoBehaviour
         }
     }
 
+    /// Where the "draw" buttons go: on the mat's inlaid frame, above and below the boneyard (their right ends).
+    public Vector3 TakeSpot(int k) => C + R * (MatX - 0.1f) + F * ((MatZ - 0.45f) * (k == 0 ? -1 : 1));
     /// Where the boneyard's top (0) or bottom (1) tile lies now.
     public Vector3 YardEnd(int k) => yardEnds[k];
 
@@ -408,14 +410,14 @@ public class DominoTable : MonoBehaviour
         var g = new GameObject("Glow");
         g.transform.SetParent(propsG, false);
         var mesh = new Mesh();
-        float hx = TileArt.W * TS / 2 + 0.12f, hz = TileArt.D * TS / 2 + 0.12f;
+        float hx = TileArt.W * YTS / 2 + 0.12f, hz = TileArt.D * YTS / 2 + 0.09f;
         mesh.SetVertices(new List<Vector3> { new Vector3(-hx, 0, -hz), new Vector3(hx, 0, -hz), new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz) });
         var tri = new List<int> { 0, 2, 1, 0, 3, 2 };
         mesh.SetTriangles(tri, 0); mesh.RecalculateNormals();
         if (mesh.normals[0].y < 0) { tri.Reverse(); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); }
         g.AddComponent<MeshFilter>().sharedMesh = mesh;
         g.AddComponent<MeshRenderer>().sharedMaterial = TileArt.Make(TileArt.Clear, new Color(1f, 0.8f, 0.3f, 0.85f));
-        g.transform.SetPositionAndRotation(at - U * (TileArt.H * TS / 2 - 0.01f), rot);
+        g.transform.SetPositionAndRotation(at - U * (TileArt.H * YTS / 2 - 0.01f), rot);
     }
 
     GameObject MakeRing()
@@ -457,7 +459,7 @@ public class DominoTable : MonoBehaviour
             m.transform.SetParent(hintG, false);
             m.AddComponent<MeshFilter>().sharedMesh = TileArt.Body;
             m.AddComponent<MeshRenderer>().sharedMaterial = TileArt.GhostMat;
-            m.transform.localScale = Vector3.one * TS * 1.06f;
+            m.transform.localScale = Vector3.one * TS * fit * 1.06f;
             m.transform.SetPositionAndRotation(At(g.x, g.y, 0.02f), Along(g.ang));
         }
     }
