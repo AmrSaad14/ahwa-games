@@ -265,24 +265,19 @@ public partial class Menus
             {
                 var e = Ui.Label(list, "", 14, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
                 e.Set(L("لسه محدش لعب " + PrizeMinGames + " ماتش الشهر ده. العب واطلع الأول!", "Nobody has played " + PrizeMinGames + " matches this month yet. Play and take the lead!"));
-                e.rectTransform.Fill(10);
+                e.rectTransform.Fill(10); e.rectTransform.offsetMin = new Vector2(10, 52);
             }
             int shown = Mathf.Min(rows.Count, 7);
-            bool meIn = false;
             float y = 0;
             for (int i = 0; i < shown; i++)
             {
                 var r = (Dictionary<string, object>)rows[i];
-                bool mine = r.Bool("me"); meIn |= mine;
+                bool mine = r.Bool("me");
                 RaceRow(list, y, i + 1, r.Str("name"), (int)r.Num("ch"), r.Str("photo"), (int)r.Num("games"), (int)r.Num("wins"), (int)r.Num("points"), i == 0, mine);
                 y += i == 0 ? 38 : 33;
             }
-            if (!meIn && me != null && me.Num("games") > 0)
-            {
-                y += 6;
-                int rank = (int)me.Num("rank");
-                RaceRow(list, y, rank, L("انت", "You") + " · " + (user?.Str("name") ?? ""), (int)(user?.Num("ch") ?? 0), user?.Str("photo"), (int)me.Num("games"), (int)me.Num("wins"), (int)me.Num("points"), false, true);
-            }
+            // you, always, pinned along the foot of the dialog: your place (or not ranked yet), games, wins and points
+            if (race != null) MyRaceRow(list, me);
 
             // the facts: time left, what you need, how it works, how it's paid, last month's winner
             float iy = 0;
@@ -332,6 +327,35 @@ public partial class Menus
         raceRefresh = Draw;
         refreshOpen = Draw;
         Draw();
+    }
+
+    void MyRaceRow(RectTransform list, Dictionary<string, object> me)
+    {
+        bool en = Loc.En;
+        int games = me != null ? (int)me.Num("games") : 0, wins = me != null ? (int)me.Num("wins") : 0, points = me != null ? (int)me.Num("points") : 0, rank = me != null ? (int)me.Num("rank") : 0;
+        bool ranked = rank > 0 && games >= PrizeMinGames;
+        const float H = 40;
+        var line = Ui.Box(list, "Line", new Color(1, 1, 1, 0.14f), false).rectTransform;
+        line.anchorMin = Vector2.zero; line.anchorMax = new Vector2(1, 0); line.offsetMin = new Vector2(6, H + 6); line.offsetMax = new Vector2(-6, H + 7);
+        var row = Ui.Box(list, "Me", new Color(0.12f, 0.62f, 0.5f, 0.75f)).rectTransform;
+        row.anchorMin = Vector2.zero; row.anchorMax = new Vector2(1, 0); row.pivot = new Vector2(0.5f, 0); row.offsetMin = Vector2.zero; row.offsetMax = new Vector2(0, H);
+        var edge = Ui.Ring(row, Ui.Gold); edge.sprite = Ui.RingThick;
+        float s = en ? 1 : -1, a = en ? 0 : 1;
+        // the place: a gold badge with the number, or "not ranked"
+        var badge = Ui.Box(row, "Rank", ranked ? Ui.Gold : new Color(0, 0, 0, 0.42f)).rectTransform;
+        badge.Place(new Vector2(a, 0.5f), new Vector2(a, 0.5f), new Vector2(70, 26), new Vector2(s * 7, 0));
+        var r = Ui.Label(badge, "", ranked ? 15 : 11, ranked ? Ui.Ink : Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); r.rectTransform.Fill(3);
+        r.Set(ranked ? "#" + rank : L("مش مصنّف", "Unranked")); FitText.OneLine(r);
+        var face = Ui.Picture(row, "Face", Face((int)(user?.Num("ch") ?? 0))); Photo.Into(face, user?.Str("photo"));
+        face.rectTransform.Place(new Vector2(a, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(H - 9, H - 9), new Vector2(s * 98, 0));
+        var nm = Ui.Label(row, "", 14, Color.white, en ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, Ui.Bold); nm.Set(L("انت", "You"));
+        nm.rectTransform.anchorMin = Vector2.zero; nm.rectTransform.anchorMax = Vector2.one;
+        nm.rectTransform.offsetMin = new Vector2(en ? 121 : 215, 0); nm.rectTransform.offsetMax = new Vector2(en ? -215 : -121, 0);
+        FitText.OneLine(nm);
+        var gw = Ui.Label(row, "", 11, new Color(1, 1, 1, 0.92f), TextAnchor.MiddleCenter, Ui.Bold); gw.Set(L(games + " ماتش · " + wins + " مكسب", games + " games · " + wins + " wins"));
+        gw.rectTransform.Place(new Vector2(1 - a, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(124, H), new Vector2(-s * 146, 0)); FitText.OneLine(gw);
+        var p = Ui.Label(row, "", 16, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); p.Set(points + L(" نقطة", points == 1 ? " point" : " points"));
+        p.rectTransform.Place(new Vector2(1 - a, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(76, H), new Vector2(-s * 42, 0)); FitText.OneLine(p);
     }
 
     void RaceRow(RectTransform list, float y, int rank, string name, int ch, string photo, int games, int wins, int points, bool first, bool mine)
