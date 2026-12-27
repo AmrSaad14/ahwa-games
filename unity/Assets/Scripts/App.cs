@@ -853,7 +853,7 @@ public class App : MonoBehaviour
     static readonly Dictionary<string, (Vector2 at, float half, float foot, float head)> Places = new Dictionary<string, (Vector2, float, float, float)>
     {
         ["domino"] = (new Vector2(0.483f, 0.372f), 0.115f, 0.232f, 0.585f), ["tawla"] = (new Vector2(0.789f, 0.372f), 0.115f, 0.232f, 0.585f),
-        ["chess"] = (new Vector2(0.259f, 0.632f), 0.085f, 0.54f, 0.785f), ["ludo"] = (new Vector2(0.489f, 0.638f), 0.085f, 0.545f, 0.77f), ["estimation"] = (new Vector2(0.731f, 0.632f), 0.085f, 0.54f, 0.765f),
+        ["chess"] = (new Vector2(0.259f, 0.632f), 0.085f, 0.594f, 0.785f), ["ludo"] = (new Vector2(0.489f, 0.638f), 0.085f, 0.598f, 0.77f), ["estimation"] = (new Vector2(0.731f, 0.632f), 0.085f, 0.594f, 0.765f),
     };
     Rect roomView = new Rect(0, 0, 1, 1);
 
@@ -874,7 +874,7 @@ public class App : MonoBehaviour
         bool there = picked != null && picked == nearGame;
         near = Mathf.MoveTowards(near, there ? 1 : 0, Time.unscaledDeltaTime / 0.6f);
         float e = near * near * (3 - 2 * near);
-        var whole = Cover(a, 0.53f);
+        var whole = Cover(a, 0.56f);
         roomView = whole;
         if (nearGame != null && e > 0)
         {
@@ -909,7 +909,7 @@ public class App : MonoBehaviour
         foreach (var kv in Places)
         {
             var p = kv.Value;
-            if (Mathf.Abs(q.x - p.at.x) > p.half * 1.2f || q.y < p.foot - 0.05f || q.y > p.head) continue;
+            if (Mathf.Abs(q.x - p.at.x) > p.half * 1.2f || q.y < p.at.y - 0.16f || q.y > p.head) continue;
             float d = (q - p.at).sqrMagnitude;
             if (d < bd) { bd = d; best = kv.Key; }
         }

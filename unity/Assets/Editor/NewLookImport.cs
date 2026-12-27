@@ -10,7 +10,11 @@ public class NewLookImport : AssetPostprocessor
         var t = (TextureImporter)assetImporter;
         t.npotScale = TextureImporterNPOTScale.None;
         t.maxTextureSize = 4096;
-        t.textureCompression = TextureImporterCompression.CompressedHQ;
-        t.anisoLevel = 4;
+        t.textureCompression = TextureImporterCompression.Compressed;
+        // (the pictures of the screens are drawn at their size: no smaller copies; the table and boards need them)
+        string n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        bool flat = n == "lobby" || n.StartsWith("t_") || n.StartsWith("g_");
+        t.mipmapEnabled = !flat;
+        t.anisoLevel = flat ? 1 : 4;
     }
 }
