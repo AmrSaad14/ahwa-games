@@ -319,7 +319,29 @@ public class DominoTable : MonoBehaviour
                 var col = m.AddComponent<BoxCollider>(); col.size = new Vector3(TileArt.W, TileArt.H * 3, TileArt.D);
                 m.AddComponent<GhostEnd>().end = e;
             }
-        // (the others' tiles: their number is in the players' panel, the table stays clear for the game)
+        // the others' tiles, face down in a row on their side of the inlaid frame, their picture beside them: how many
+        // each still holds, at a glance
+        for (int pos = 1; pos < 4; pos++)
+        {
+            int seat = posToSeat[pos];
+            if (seat < 0 || seat >= v.seats.Count || v.seats[seat] == null) continue;
+            int n = v.seats[seat].count;
+            bool across = pos == 2;
+            const float HS = 0.42f;   // smaller than the tiles played
+            float room = across ? 7.5f : 2 * MatZ - 2.6f, pit = Mathf.Min(0.47f, room / Mathf.Max(1, n - 1)), wide = (n - 1) * pit;
+            // (across: a little left of the middle, clear of the "draw" button on the right)
+            Vector3 mid = across ? C - F * (MatZ - 0.5f) - R * 1.4f : C + R * ((MatX - 0.5f) * (pos == 3 ? 1 : -1)) + F * 0.45f;
+            var step = across ? R : F;
+            for (int i = 0; i < n; i++)
+            {
+                var t = TileArt.Make(0, 0, false);
+                t.transform.SetParent(propsG, false);
+                t.transform.localScale = Vector3.one * HS;
+                t.transform.SetPositionAndRotation(mid + step * (i * pit - wide / 2) + U * (TileArt.H * HS / 2 + 0.03f), Along(across ? Mathf.PI / 2 : 0));
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterial = BackMat;
+            }
+            Portrait(v.seats[seat].ch, mid - step * (wide / 2 + 0.95f), v.phase == "play" && v.turn == seat);
+        }
         // the boneyard: face down in one straight line along the right of the table, its top far from you and its
         // bottom near you; you draw from either end (until a drawn tile fits: then everybody uses that end)
         string deal = v.id + ":" + v.round;
@@ -403,6 +425,27 @@ public class DominoTable : MonoBehaviour
             if (who == null || wt < 0) continue;
             if (v.TeamOf(seat) == wt) who.Win(); else who.Lose();
         }
+    }
+
+    static Material backMat;
+    /// The back of the tiles the others hold: deep red, so they never look like the boneyard's.
+    static Material BackMat => backMat != null ? backMat : backMat = Art.Mat(new Color(0.62f, 0.07f, 0.11f), 0.45f);
+    static readonly Dictionary<int, Material> faceMats = new Dictionary<int, Material>();
+
+    /// A small picture of a player lying on the frame, in a gold edge (brighter on their turn).
+    void Portrait(int ch, Vector3 at, bool turn)
+    {
+        if (!faceMats.TryGetValue(ch, out var m) || m == null)
+        {
+            m = Art.Mat(Color.white, 0.1f, 0, Menus.Face(ch));
+            m.mainTextureScale = new Vector2(1, 0.8f); m.mainTextureOffset = new Vector2(0, 0.2f);
+            faceMats[ch] = m;
+        }
+        var flat = Quaternion.LookRotation(-F, U) * Quaternion.Euler(90, 0, 0);
+        var edge = Art.Sheet("Edge", propsG, turn ? 1.04f : 0.94f, turn ? 1.04f : 0.94f, Vector3.zero, Art.Mat(turn ? new Color(1f, 0.8f, 0.25f) : new Color(0.75f, 0.52f, 0.2f), 0.3f));
+        edge.transform.SetPositionAndRotation(at + U * 0.03f, flat);
+        var pic = Art.Sheet("Face", propsG, 0.82f, 0.82f, Vector3.zero, m);
+        pic.transform.SetPositionAndRotation(at + U * 0.04f, flat);
     }
 
     /// Where the "draw" buttons go: on the mat's inlaid frame, above and below the boneyard (their right ends).
