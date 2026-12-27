@@ -427,7 +427,7 @@ public class DominoTable : MonoBehaviour
         }
     }
 
-    static Material backMat;
+    static Material backMat, edgeOn, edgeOff;
     /// The back of the tiles the others hold: deep red, so they never look like the boneyard's.
     static Material BackMat => backMat != null ? backMat : backMat = Art.Mat(new Color(0.62f, 0.07f, 0.11f), 0.45f);
     static readonly Dictionary<int, Material> faceMats = new Dictionary<int, Material>();
@@ -442,7 +442,7 @@ public class DominoTable : MonoBehaviour
             faceMats[ch] = m;
         }
         var flat = Quaternion.LookRotation(-F, U) * Quaternion.Euler(90, 0, 0);
-        var edge = Art.Sheet("Edge", propsG, turn ? 1.04f : 0.94f, turn ? 1.04f : 0.94f, Vector3.zero, Art.Mat(turn ? new Color(1f, 0.8f, 0.25f) : new Color(0.75f, 0.52f, 0.2f), 0.3f));
+        var edge = Art.Sheet("Edge", propsG, turn ? 1.04f : 0.94f, turn ? 1.04f : 0.94f, Vector3.zero, turn ? (edgeOn != null ? edgeOn : edgeOn = Art.Mat(new Color(1f, 0.8f, 0.25f), 0.3f)) : (edgeOff != null ? edgeOff : edgeOff = Art.Mat(new Color(0.75f, 0.52f, 0.2f), 0.3f)));
         edge.transform.SetPositionAndRotation(at + U * 0.03f, flat);
         var pic = Art.Sheet("Face", propsG, 0.82f, 0.82f, Vector3.zero, m);
         pic.transform.SetPositionAndRotation(at + U * 0.04f, flat);
