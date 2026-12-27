@@ -293,6 +293,13 @@ public class App : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) && menus != null && menus.IsOpen) { menus.Close(); return; }   // Android's back button
         if (menus != null && menus.IsOpen) return;
         if (toastGroup != null) toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, Time.time < toastUntil ? 1 : 0, Time.deltaTime * 4);
+        // at a game: on the board's top edge (never over the tiles played); elsewhere a little above the middle
+        if (toastGroup != null)
+        {
+            var tr = (RectTransform)toastGroup.transform; var tc = (RectTransform)toastCanvas.transform;
+            var want = view != null && view.phase != "lobby" ? new Vector2((Cafe.PanelSide - Cafe.RailSide) / 2, tc.rect.height / 2 - 27) : new Vector2(0, 60);
+            if (tr.anchoredPosition != want) tr.anchoredPosition = want;
+        }
         // at a game, a touch counts when the finger lifts: two fingers on the screen are a zoom, never a move
         if (Input.touchCount >= 2) boardPinched = true;
         if (boardDragging && Input.GetMouseButtonUp(0))

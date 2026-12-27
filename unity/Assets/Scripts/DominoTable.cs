@@ -165,12 +165,12 @@ public class DominoTable : MonoBehaviour
     readonly HashSet<int> served = new HashSet<int>();
     Vector3 DrinkSpot(int pos)
     {
-        // on the wood beside the board: under the mat's left corner (dominoes), or left of the board
+        // on the wood beside the board: under the mat's left corner (dominoes), or right of the board
         string g = view != null ? view.game : "domino";
         float k = pos == 0 ? 0 : 1.15f;
         if (g == "domino") return C - R * (MatX - 0.7f - k) + F * (MatZ + 0.95f);
         float hx = g == "tawla" ? 5.6f : g == "ludo" ? 6.1f : 5.4f, hz = g == "tawla" ? 3.8f : hx;
-        return g == "tawla" ? C - R * (hx - 0.6f - k) + F * (hz + 0.7f) : C - R * (hx + 1f) + F * (hz - 1f - k);
+        return g == "tawla" ? C - R * (hx - 0.6f - k) + F * (hz + 0.7f) : C + R * (hx + 1f) + F * (hz - 1f - k);
     }
 
     /// A drink someone ordered: the waiter's tray comes in from that player's side of the table, sets the glass
