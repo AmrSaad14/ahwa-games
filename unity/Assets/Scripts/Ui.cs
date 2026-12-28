@@ -10,7 +10,7 @@ public static class Ui
     public static readonly Color Gold = new Color32(0xff, 0xc2, 0x3e, 0xff);
     public static readonly Color GoldLight = new Color32(0xff, 0xe3, 0xa0, 0xff);
     public static readonly Color Ink = new Color32(0x2b, 0x12, 0x00, 0xff);
-    public static readonly Color Panel = new Color32(0x0e, 0x4a, 0x4c, 0xf0);   // deep teal: the game's panels and dark buttons
+    public static readonly Color Panel = new Color32(0x6a, 0x10, 0x24, 0xf0);   // burgundy: the game's panels and dark buttons
     public static readonly Color Bordeaux = new Color32(0x4a, 0x0b, 0x16, 0xff);
 
     static Font body, bold, display;
@@ -106,7 +106,7 @@ public static class Ui
         }
     }
     static Sprite ringThick;
-    /// The thicker gold edge of the table's dark blue panels.
+    /// The thicker gold edge of the table's panels.
     public static Sprite RingThick => ringThick ??= MakeRing(4.6f);
     static Sprite MakeRing(float W)
     {
@@ -127,10 +127,10 @@ public static class Ui
         }
     }
 
-    /* ---------- the table's look: deep blue panels with a gold edge (the scores, the players, the buttons) ---------- */
-    public static readonly Color Navy = new Color32(0x16, 0x6e, 0x6e, 0xff);       // (multiplies Deep: bright at the top, deep below)
-    /// The lobby's colour (the café, its menus and dialogs): burgundy, shaded like the table's blue panels.
-    public static readonly Color Lobby = new Color32(0x15, 0x68, 0x6a, 0xff), LobbySheet = new Color32(0x14, 0x62, 0x64, 0xff);
+    /* ---------- the table's look: burgundy panels with a gold edge (the scores, the players, the buttons) ---------- */
+    public static readonly Color Navy = new Color32(0x98, 0x1a, 0x36, 0xff);       // (multiplies Deep: bright at the top, deep below)
+    /// The lobby's colour (the café, its menus and dialogs): burgundy, shaded like the table's panels.
+    public static readonly Color Lobby = new Color32(0x90, 0x18, 0x33, 0xff), LobbySheet = new Color32(0x86, 0x16, 0x2f, 0xff);
     public static readonly Color NavyRed = new Color32(0xb4, 0x22, 0x40, 0xff);
     public static readonly Color GoldEdge = new Color32(0xd9, 0xa6, 0x47, 0xff);
     public static readonly Color OnlineGreen = new Color32(0x3e, 0xd6, 0x5e, 0xff);
@@ -138,14 +138,14 @@ public static class Ui
     /// A panel's face that runs from bright at the top to deep at the bottom (multiplied by its colour).
     public static Sprite Deep => deep ??= Shaded(y => Mathf.Lerp(0.4f, 1f, Mathf.Pow(Mathf.Clamp01(y), 0.85f)));
 
-    /// A deep blue panel: shaded, a faint shine on top, a gold edge, standing on a shadow.
+    /// A burgundy panel: shaded, a faint shine on top, a gold edge, standing on a shadow.
     public static Image NavyPanel(Transform parent, string name, Color? tint = null)
     {
         var img = Box(parent, name, tint ?? Navy);
         NavyDress(img);
         return img;
     }
-    /// Gives a box (or button) the blue panel's look.
+    /// Gives a box (or button) the burgundy panel's look.
     public static void NavyDress(Image img, Color? tint = null)
     {
         img.sprite = Deep; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2f;
@@ -208,7 +208,7 @@ public static class Ui
         var hi = holder.GetComponent<Image>(); hi.sprite = GameUi.Disc; hi.raycastTarget = false;
         holder.GetComponent<Mask>().showMaskGraphic = false;
         ((RectTransform)holder.transform).Fill();
-        var back = Box(holder.transform, "Back", new Color32(0x0c, 0x3b, 0x3c, 0xff), false); back.rectTransform.Fill(); back.raycastTarget = false;
+        var back = Box(holder.transform, "Back", new Color32(0x4a, 0x0b, 0x19, 0xff), false); back.rectTransform.Fill(); back.raycastTarget = false;
         var face = Picture(holder.transform, "Face", null); face.rectTransform.Fill();
         if (circleRing == null)
         {
@@ -401,6 +401,7 @@ public static class Ui
 
     public static void Set(this Text t, string text) { Loc.Untrack(t); t.text = Arabic.Fix(text); }
 
+    public static RawImage Tinted(this RawImage img, Color c) { img.color = c; return img; }
     public static RawImage Picture(Transform parent, string name, Texture tex)
     {
         var r = Rect(name, parent);

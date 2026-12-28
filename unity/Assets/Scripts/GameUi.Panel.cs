@@ -19,7 +19,7 @@ public partial class GameUi
 
     void BuildPanel()
     {
-        var p = Ui.NavyPanel(hud, "Panel", new Color32(0x12, 0x5e, 0x60, 0xff));
+        var p = Ui.NavyPanel(hud, "Panel", new Color32(0x84, 0x16, 0x2e, 0xff));
         p.raycastTarget = true;
         panel = p.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(PanelWide, 120), new Vector2(12, -PanelTop));
         for (int i = 0; i < 4; i++)
@@ -82,7 +82,7 @@ public partial class GameUi
             r.box.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(PanelWide - 10, rowH), new Vector2(0, y));
             y -= rowH + 2;
             if (r.line.activeSelf != (i > 0)) r.line.SetActive(i > 0);
-            r.tint.color = !team ? Color.clear : i < 2 ? new Color(0.25f, 0.95f, 0.75f, 0.1f) : new Color(1f, 0.35f, 0.3f, 0.14f);
+            r.tint.color = !team ? Color.clear : i < 2 ? new Color(1f, 0.8f, 0.3f, 0.16f) : new Color(0, 0, 0, 0.2f);
             bool turn = v.phase == "play" && v.turn == seat;
             if (r.gold.activeSelf != turn) r.gold.SetActive(turn);
             float mid = chess && n == 2 ? 9 : 0, d = en ? 1 : -1;

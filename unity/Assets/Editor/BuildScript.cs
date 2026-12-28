@@ -56,7 +56,7 @@ public static class BuildScript
         if (logoSprite == null) Debug.Log("[build] splash logo: importer " + (AssetImporter.GetAtPath(splashLogo)?.GetType().Name ?? "none"));
         PlayerSettings.SplashScreen.show = logoSprite != null;
         PlayerSettings.SplashScreen.showUnityLogo = false;
-        PlayerSettings.SplashScreen.backgroundColor = new Color32(0x0b, 0x0f, 0x17, 0xff);
+        PlayerSettings.SplashScreen.backgroundColor = new Color32(0x1c, 0x04, 0x0a, 0xff);
         PlayerSettings.SplashScreen.overlayOpacity = 0;
         PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
         PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
@@ -68,6 +68,8 @@ public static class BuildScript
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        // the game turns with the phone itself, even when the phone's own auto-rotate is off (most people keep it off)
+        PlayerSettings.Android.autoRotationBehavior = AndroidAutoRotationBehavior.Sensor;
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/UI/AppIcon.png");
         if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         QualitySettings.shadowDistance = 60;

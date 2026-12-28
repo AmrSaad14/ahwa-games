@@ -602,13 +602,13 @@ public class Cafe : MonoBehaviour
         return aim + dir * d;
     }
 
-    int lastW, lastH;
+    int lastW, lastH; Rect lastSafe;
     /// The screen changed shape (turned, split screen, a foldable opened): frame the café again.
     void Reframe()
     {
-        if (Screen.width == lastW && Screen.height == lastH) return;
+        if (Screen.width == lastW && Screen.height == lastH && Screen.safeArea == lastSafe) return;   // (turned end for end, only the camera's side changes)
         bool first = lastW == 0;
-        lastW = Screen.width; lastH = Screen.height;
+        lastW = Screen.width; lastH = Screen.height; lastSafe = Screen.safeArea;
         if (first) return;
         if (inGame) { camPosTo = GameShot(out camLookTo); return; }   // (ludo turns the phone upright)
         ResetLobbyZoom();

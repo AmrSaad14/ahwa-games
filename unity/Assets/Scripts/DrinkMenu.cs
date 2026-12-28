@@ -21,12 +21,12 @@ public class DrinkMenu : MonoBehaviour
     public void Build(App a, RectTransform hud)
     {
         app = a;
-        var b = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, Toggle);
+        var b = Ui.Button(hud, "", new Color(0.24f, 0.035f, 0.075f, 0.85f), Color.white, 10, Toggle);
         ((RectTransform)b.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -200));
         var ic = Ui.Picture(b.transform, "Glass", Menus.Icon("glass")); ic.rectTransform.Fill(9); ic.color = Ui.GoldLight;
         button = b.gameObject;
 
-        panel = Ui.Box(hud, "Drinks", new Color(0.03f, 0.19f, 0.2f, 0.96f)).rectTransform;
+        panel = Ui.Box(hud, "Drinks", new Color(0.24f, 0.035f, 0.075f, 0.96f)).rectTransform;
         panel.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 196), new Vector2(-64, -150));
         panel.gameObject.AddComponent<Outline>().effectColor = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.45f);
         panel.GetComponent<Image>().raycastTarget = true;

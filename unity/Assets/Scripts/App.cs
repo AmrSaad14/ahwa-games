@@ -115,6 +115,7 @@ public class App : MonoBehaviour
         Screen.autorotateToLandscapeLeft = true; Screen.autorotateToLandscapeRight = true;
         Screen.autorotateToPortrait = false; Screen.autorotateToPortraitUpsideDown = false;
         Screen.orientation = ScreenOrientation.AutoRotation;
+        TurnWithPhone();
         QualitySettings.shadowDistance = 60;
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowResolution = ShadowResolution.High;
@@ -380,7 +381,7 @@ public class App : MonoBehaviour
     void OnApplicationQuit() { CrashReport.SetMark(false); net?.Stop(); }
 
     /// Back in the app (after a call, the home screen…): reconnect right away; the server puts you back in your game.
-    void OnApplicationPause(bool paused) { CrashReport.SetMark(!paused); if (!paused) net?.Resume(); }
+    void OnApplicationPause(bool paused) { CrashReport.SetMark(!paused); if (!paused) { net?.Resume(); if (upright != 1) TurnWithPhone(); } }
 
     /* ---------- push reminders (Push.cs) ---------- */
 
@@ -635,12 +636,27 @@ public class App : MonoBehaviour
 #endif
     }
 
+    /// Android: asks the phone to follow its own sensor between the two sideways positions (camera on the left or on the
+    /// right), whatever its auto-rotate button says.
+    static void TurnWithPhone()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try
+        {
+            using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+                act.Call("setRequestedOrientation", 6);   // ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        catch (System.Exception e) { Debug.Log("[app] turning with the phone: " + e.Message); }
+#endif
+    }
+
     /// Back to sideways: first one way round, then free to turn with the phone again.
     IEnumerator Sideways()
     {
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         yield return null; yield return null;
-        if (upright != 1) Screen.orientation = ScreenOrientation.AutoRotation;
+        if (upright != 1) { Screen.orientation = ScreenOrientation.AutoRotation; yield return null; yield return null; TurnWithPhone(); }
     }
 
     /// Your move in a practice board game, made by the computer (filming the advert's game footage).
@@ -1231,7 +1247,7 @@ public class App : MonoBehaviour
         void Shade(Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, float turn, float alpha)
         {
             var sh = Ui.Picture(ui.transform, "Shade", Ui.Fade);
-            sh.raycastTarget = false; sh.color = new Color(0.01f, 0.06f, 0.06f, alpha);
+            sh.raycastTarget = false; sh.color = new Color(0.07f, 0.01f, 0.02f, alpha);
             var r = sh.rectTransform; r.SetParent(root, false); r.SetAsFirstSibling();
             r.anchorMin = anchorMin; r.anchorMax = anchorMax; r.pivot = pivot; r.sizeDelta = size; r.anchoredPosition = Vector2.zero;
             r.localRotation = Quaternion.Euler(0, 0, turn);
@@ -1240,14 +1256,14 @@ public class App : MonoBehaviour
         Shade(new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(170, 0), 180, 0.42f);       // right (turned round)
         // (the bottom: a band across, turned to fade upward, behind the big button and the games)
         var low = Ui.Picture(root, "ShadeBottom", Ui.Fade);
-        low.raycastTarget = false; low.color = new Color(0.01f, 0.06f, 0.06f, 0.75f);
+        low.raycastTarget = false; low.color = new Color(0.07f, 0.01f, 0.02f, 0.75f);
         low.rectTransform.SetAsFirstSibling();
         low.rectTransform.anchorMin = low.rectTransform.anchorMax = new Vector2(0.5f, 0);
         low.rectTransform.pivot = new Vector2(0, 0.5f); low.rectTransform.anchoredPosition = Vector2.zero;
         low.rectTransform.sizeDelta = new Vector2(170, 4000); low.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
         // (the top: a band across, turned to fade downward)
         var top = Ui.Picture(root, "ShadeTop", Ui.Fade);
-        top.raycastTarget = false; top.color = new Color(0.01f, 0.06f, 0.06f, 0.6f);
+        top.raycastTarget = false; top.color = new Color(0.07f, 0.01f, 0.02f, 0.6f);
         top.rectTransform.SetAsFirstSibling();
         top.rectTransform.anchorMin = new Vector2(0.5f, 1); top.rectTransform.anchorMax = new Vector2(0.5f, 1);
         top.rectTransform.pivot = new Vector2(0, 0.5f); top.rectTransform.anchoredPosition = Vector2.zero;
@@ -1289,7 +1305,7 @@ public class App : MonoBehaviour
         pillsRoot = Ui.Rect("Tables", root); pillsRoot.Fill(); pillsRoot.SetSiblingIndex(4);   // over the shades, under everything else
         foreach (var g in HomeGames)
         {
-            var pill = Ui.NavyPanel(pillsRoot, "Pill " + g, new Color32(0x14, 0x66, 0x68, 0xff));
+            var pill = Ui.NavyPanel(pillsRoot, "Pill " + g, new Color32(0x8e, 0x18, 0x32, 0xff));
             var pg = g; pill.gameObject.AddComponent<Button>().onClick.AddListener(() => { Sfx.Tap(); Pick(pg); });
             pill.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, 22), Vector2.zero);
             var dot = Ui.Picture(pill.transform, "Live", GameUi.Disc.texture); dot.color = new Color(0.4f, 0.9f, 0.45f);
@@ -1339,7 +1355,7 @@ public class App : MonoBehaviour
         // burgundy with a gold edge like the lobby's panels, a little brighter (it's the main button); the game it starts in a
         // gold badge at the front
         GoldDress(now.GetComponent<Image>());
-        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = new Color32(0x0f, 0x55, 0x58, 0xff);
+        var badge = Ui.Picture(now.transform, "Badge", GameUi.Disc.texture); badge.color = new Color32(0x78, 0x13, 0x29, 0xff);
         playBadge = badge.rectTransform;
         playIcon = Ui.Picture(badge.transform, "Icon", GameIcon(LastGame)); playIcon.color = Ui.GoldLight;
         playIcon.rectTransform.Fill(10);
@@ -1358,7 +1374,7 @@ public class App : MonoBehaviour
         // toasts, over everything
         toastCanvas = Ui.MakeCanvas("Toast", 50);
         toastCanvas.gameObject.AddComponent<TallCanvas>();
-        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color32(0x14, 0x66, 0x68, 0xfa));
+        var toast = Ui.Box(toastCanvas.transform, "Toast", new Color32(0x8e, 0x18, 0x32, 0xfa));
         Ui.NavyDress(toast);
         toast.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 40), new Vector2(0, 60));
         toastGroup = toast.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
@@ -1367,7 +1383,7 @@ public class App : MonoBehaviour
     }
 
     // the home screen's cards and big button, in canvas units (the button's middle, from the left)
-    const float CardStep = 84, CardH = 100, PlayW = 206, PlayX = 0;   // (in the middle, between the two front tables)
+    const float CardStep = 84, CardH = 100, PlayW = 184, PlayX = 0;   // (in the middle, between the two front tables)
     /// The gold button: bright at the top, a darker lip, a pale edge, standing on a shadow.
     static void GoldDress(Image img)
     {

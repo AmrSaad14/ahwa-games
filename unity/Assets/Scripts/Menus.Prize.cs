@@ -72,7 +72,7 @@ public partial class Menus
         prizeIcon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(18, 18), new Vector2(0, -5));
         prizeLine1 = Ui.Label(r, "", 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
         prizeLine1.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 13), new Vector2(0, 0));
-        prizeLine1.color = Color.white; prizeLine1.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0.06f, 0.06f, 0.95f);
+        prizeLine1.color = Color.white; prizeLine1.gameObject.AddComponent<Outline>().effectColor = new Color(0.08f, 0.005f, 0.02f, 0.95f);
         FitText.OneLine(prizeLine1);
         var cd = Ui.Box(r, "Count", new Color(0, 0, 0, 0.62f)); cd.raycastTarget = false;
         cd.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x - 6, 12), new Vector2(0, 13));
@@ -337,7 +337,7 @@ public partial class Menus
         const float H = 40;
         var line = Ui.Box(list, "Line", new Color(1, 1, 1, 0.14f), false).rectTransform;
         line.anchorMin = Vector2.zero; line.anchorMax = new Vector2(1, 0); line.offsetMin = new Vector2(6, H + 6); line.offsetMax = new Vector2(-6, H + 7);
-        var row = Ui.Box(list, "Me", new Color(0.12f, 0.62f, 0.5f, 0.75f)).rectTransform;
+        var row = Ui.Box(list, "Me", new Color32(0xb8, 0x22, 0x42, 0xf0)).rectTransform;
         row.anchorMin = Vector2.zero; row.anchorMax = new Vector2(1, 0); row.pivot = new Vector2(0.5f, 0); row.offsetMin = Vector2.zero; row.offsetMax = new Vector2(0, H);
         var edge = Ui.Ring(row, Ui.Gold); edge.sprite = Ui.RingThick;
         float s = en ? 1 : -1, a = en ? 0 : 1;
@@ -362,7 +362,7 @@ public partial class Menus
     {
         bool en = Loc.En;
         float h = first ? 34 : 29;
-        var bg = first ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.22f) : mine ? new Color(0.18f, 0.49f, 0.29f, 0.45f) : new Color(1, 1, 1, 0.05f);
+        var bg = first ? new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.22f) : mine ? new Color(1, 1, 1, 0.16f) : new Color(1, 1, 1, 0.05f);
         var row = Ui.Box(list, "Row", bg).rectTransform;
         row.anchorMin = new Vector2(0, 1); row.anchorMax = new Vector2(1, 1); row.pivot = new Vector2(0.5f, 1);
         row.offsetMin = new Vector2(0, -y - h); row.offsetMax = new Vector2(0, -y);

@@ -64,7 +64,7 @@ public partial class Menus
         var pic = Ui.Picture(b.transform, "Wheel", WheelTexture()); pic.rectTransform.Fill(2);
         pic.gameObject.AddComponent<Spin>().speed = 18f;
         var lbl = Ui.Label(b.transform, "العجلة", 11, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        lbl.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(80, 16), new Vector2(0, -15)); lbl.color = Color.white; lbl.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0.06f, 0.06f, 0.95f);
+        lbl.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(80, 16), new Vector2(0, -15)); lbl.color = Color.white; lbl.gameObject.AddComponent<Outline>().effectColor = new Color(0.08f, 0.005f, 0.02f, 0.95f);
         wheelDot = Dot((RectTransform)b.transform);
         if (App.StoreFilm) b.gameObject.SetActive(false);   // (the store video shows no wheel, as on the iPhone)
     }

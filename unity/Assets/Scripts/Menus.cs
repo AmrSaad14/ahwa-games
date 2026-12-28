@@ -90,7 +90,7 @@ public partial class Menus : MonoBehaviour
         eventChip.gameObject.SetActive(false);
 
         // along the top, left of your name and coins: watch an ad, sign in, language
-        var ad = Tile(extras, "video", "+2K", new Color32(0x22, 0xa0, 0x80, 0xf0), Color.white, WatchAd, out adText);
+        var ad = Tile(extras, "video", "+2K", new Color32(0xc8, 0x26, 0x48, 0xf0), Color.white, WatchAd, out adText);
 #if UNITY_WEBGL && !UNITY_EDITOR
         ad.gameObject.SetActive(false);   // no video ads in the browser (they are in the app)
 #endif
@@ -253,7 +253,7 @@ public partial class Menus : MonoBehaviour
     }
     const float RailGap = 6;
     /// Words that lie straight on the café's picture: bigger, white, with a dark edge.
-    static void Edge(Text t) { t.fontSize = 10; t.color = Color.white; var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0.06f, 0.06f, 0.95f); o.effectDistance = new Vector2(1, -1); FitText.OneLine(t); }
+    static void Edge(Text t) { t.fontSize = 10; t.color = Color.white; var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.005f, 0.02f, 0.95f); o.effectDistance = new Vector2(1, -1); FitText.OneLine(t); }
 
     // the season button's glow (pulses) and its days-left tag
     RawImage seasonGlow; Text seasonDays;
@@ -572,7 +572,7 @@ public partial class Menus : MonoBehaviour
         var sz = size ?? new Vector2(640, 340);
         var sheet = Ui.Box(root, "Sheet", Sheet);
         sheet.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), sz, new Vector2(0, -6));
-        Ui.NavyDress(sheet, Ui.LobbySheet);   // teal, shaded, with the gold edge and the inlaid band
+        Ui.NavyDress(sheet, Ui.LobbySheet);   // burgundy, shaded, with the gold edge and the inlaid band
         Ui.Mosaic(sheet.transform);
         sheet.raycastTarget = true;
         var t = Ui.Label(sheet.transform, title, 20, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
@@ -1545,7 +1545,7 @@ public partial class Menus : MonoBehaviour
         if (adsNeed > 0 && Ads.Offered)
         {
             int have = Skins.AdsWatched(s.id);
-            var ab = Ui.Button(c, "▶ " + Loc.T("إعلان") + " " + have + "/" + adsNeed, new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 12, () => { Sfx.Tap(); WatchSkinAd(s.id); });
+            var ab = Ui.Button(c, "▶ " + Loc.T("إعلان") + " " + have + "/" + adsNeed, new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 12, () => { Sfx.Tap(); WatchSkinAd(s.id); });
             ((RectTransform)ab.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(w - 16, 26), new Vector2(0, 44));
             // how far along: a thin bar under the label
             if (have > 0)
@@ -1571,7 +1571,7 @@ public partial class Menus : MonoBehaviour
             tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(w - 8, 14), new Vector2(0, -2));
         }
         if (wearing) BuyButton(c, Loc.T("متلبس"), new Color(1, 1, 1, 0.1f), Ui.GoldLight, null);
-        else if (owned) BuyButton(c, Loc.T("البس"), new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "equipSkin", ["id"] = s.id }));
+        else if (owned) BuyButton(c, Loc.T("البس"), new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "equipSkin", ["id"] = s.id }));
         else if (s.pass) BuyButton(c, Loc.T("من الموسم"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenSeason(); });
         else if (s.pack != null) BuyButton(c, Loc.T("من العروض"), new Color(1, 1, 1, 0.08f), Ui.Gold, () => { Close(); OpenOffers(s.pack == "starter_pack" ? 0 : 2); });
         else BuyButton(c, Loc.Short(s.price), Ui.Gold, Ui.Ink, () =>

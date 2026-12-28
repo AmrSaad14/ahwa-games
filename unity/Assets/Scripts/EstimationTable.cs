@@ -59,8 +59,8 @@ public class EstimationTable : MonoBehaviour
             b.gameObject.SetActive(false);
         }
         // the scores, bottom left (clear of your hand)
-        var ib = Ui.Box(root, "Info", new Color(0.03f, 0.19f, 0.2f, 0.84f));
-        Ui.NavyDress(ib, new Color32(0x14, 0x66, 0x68, 0xfa));
+        var ib = Ui.Box(root, "Info", new Color(0.24f, 0.035f, 0.075f, 0.84f));
+        Ui.NavyDress(ib, new Color32(0x8e, 0x18, 0x32, 0xfa));
         var info = ib.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(186, 104), new Vector2(10, 10));
         ib.raycastTarget = false;
         infoText = Ui.Label(info, "", 11, Color.white, TextAnchor.MiddleCenter, Ui.Bold); infoText.rectTransform.Fill(5);
@@ -68,8 +68,8 @@ public class EstimationTable : MonoBehaviour
         info.gameObject.SetActive(false);   // (the points are in the players' panel now, the deal and the call beside "leave")
 
         // the call: how many tricks (4 … 13), with which trump, or pass
-        var cp = Ui.Box(root, "Call", new Color(0.03f, 0.19f, 0.2f, 0.94f));
-        Ui.NavyDress(cp, new Color32(0x14, 0x66, 0x68, 0xfa));
+        var cp = Ui.Box(root, "Call", new Color(0.24f, 0.035f, 0.075f, 0.94f));
+        Ui.NavyDress(cp, new Color32(0x8e, 0x18, 0x32, 0xfa));
         callPanel = cp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(476, 172), new Vector2(0, 2));
         callTitle = Ui.Label(callPanel, "هتطلب كام لمّة، وإيه الطرنيب؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         callTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(450, 26), new Vector2(0, -4));
@@ -101,8 +101,8 @@ public class EstimationTable : MonoBehaviour
         callPanel.gameObject.SetActive(false);
 
         // the estimate: 0 … the caller's number
-        var ep = Ui.Box(root, "Estimate", new Color(0.03f, 0.19f, 0.2f, 0.94f));
-        Ui.NavyDress(ep, new Color32(0x14, 0x66, 0x68, 0xfa));
+        var ep = Ui.Box(root, "Estimate", new Color(0.24f, 0.035f, 0.075f, 0.94f));
+        Ui.NavyDress(ep, new Color32(0x8e, 0x18, 0x32, 0xfa));
         estPanel = ep.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(520, 116), new Vector2(0, 30));
         estTitle = Ui.Label(estPanel, "هتاخد كام لمّة؟", 15, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         estTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(500, 26), new Vector2(0, -4));

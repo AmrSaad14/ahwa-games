@@ -191,12 +191,12 @@ public partial class Menus
             string fr = c0.Str("friend");
             if (fr == "friend") buttons.Add(("إلغاء الصداقة", new Color(0.42f, 0.16f, 0.16f, 1), Color.white, () => FriendSend("friendRemove", pid)));
             else if (fr == "outgoing") buttons.Add(("الطلب اتبعت · إلغاء", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => FriendSend("friendRemove", pid)));
-            else if (fr == "incoming") buttons.Add(("قبول الصداقة", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "friendAnswer", ["pid"] = pid, ["yes"] = true })));
+            else if (fr == "incoming") buttons.Add(("قبول الصداقة", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, () => app.Send(new Dictionary<string, object> { ["t"] = "friendAnswer", ["pid"] = pid, ["yes"] = true })));
             else buttons.Add(("أضف صديق", Ui.Gold, Ui.Ink, () => FriendSend("friendAdd", pid)));
             bool m = IsMuted(pid);
             buttons.Add((m ? "إلغاء الكتم" : "كتم الشات", new Color(1, 1, 1, 0.1f), Ui.GoldLight, () => { SetMuted(pid, !IsMuted(pid)); app.Toast(Loc.T(IsMuted(pid) ? "مش هتشوف رسايله" : "هتشوف رسايله تاني")); refreshOpen?.Invoke(); }));
             buttons.Add(("بلاغ", new Color(1, 1, 1, 0.1f), new Color(1f, 0.65f, 0.55f), () => Report(pid)));
-            if (fr == "friend" && c0.Bool("playing") && cardSeat < 0) buttons.Insert(0, ("تفرّج", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, () => { Close(); app.Watch(pid); }));
+            if (fr == "friend" && c0.Bool("playing") && cardSeat < 0) buttons.Insert(0, ("تفرّج", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, () => { Close(); app.Watch(pid); }));
         }
         float bw = buttons.Count > 4 ? 106 : buttons.Count > 3 ? 132 : 168;
         for (int i = 0; i < buttons.Count; i++)
@@ -268,7 +268,7 @@ public partial class Menus
             var rf = Ui.Button(body, "عندك كود دعوة؟  +50K", Ui.Gold, Ui.Ink, 13, () => { Sfx.Tap(); AskReferral(); });
             ((RectTransform)rf.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(240, 34), new Vector2(0, 0));
         }
-        var inv = Ui.Button(top, "ادعي صحابك  +50K", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 13, () => { Sfx.Tap(); ShareInvite(); });
+        var inv = Ui.Button(top, "ادعي صحابك  +50K", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 13, () => { Sfx.Tap(); ShareInvite(); });
         At((RectTransform)inv.transform, 258, 160, 30);
         var field = Field(top, Loc.T("كود صاحبك"), 13, false);
         At((RectTransform)field.transform, 424, 100, 30);
@@ -304,7 +304,7 @@ public partial class Menus
             At(Ui.Label(row, sub, 12, on || st == "incoming" ? Ui.Gold : new Color(1, 1, 1, 0.55f), StartAlign).rectTransform, 48, 200, 18).anchoredPosition += new Vector2(0, -10);
             if (st == "incoming")
             {
-                var yes = Ui.Button(row, "قبول", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 13, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "friendAnswer", ["id"] = id, ["yes"] = true }); });
+                var yes = Ui.Button(row, "قبول", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 13, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "friendAnswer", ["id"] = id, ["yes"] = true }); });
                 At((RectTransform)yes.transform, 420, 80, 32);
                 var no = Ui.Button(row, "رفض", new Color(1, 1, 1, 0.1f), Ui.GoldLight, 13, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "friendAnswer", ["id"] = id, ["yes"] = false }); });
                 At((RectTransform)no.transform, 506, 70, 32);

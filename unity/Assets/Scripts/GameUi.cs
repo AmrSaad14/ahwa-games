@@ -277,7 +277,7 @@ public partial class GameUi : MonoBehaviour
 
     // the picker's parts that move when a game has two rows of modes (ludo)
     RectTransform modeTrack, stakeRect, pickerHead; RawImage pickerIcon; Button stakeMinus, stakePlus;
-    static readonly Color Green = new Color32(0x2f, 0x7a, 0x40, 0xff);
+    static readonly Color Primary = new Color32(0xc8, 0x26, 0x48, 0xff);
 
     /// A dialog's heading: an icon and a title, centred together.
     static RectTransform Heading(Transform parent, string icon, string title, int size, out Text text, out RawImage pic)
@@ -354,7 +354,7 @@ public partial class GameUi : MonoBehaviour
         ((RectTransform)q.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(360, 50), new Vector2(0, 84));
         Ui.Shine(q.transform, 0.2f); Ui.Ring(q.transform, new Color(1, 0.97f, 0.85f, 0.6f));
         Ui.WithIcon(q, "globe", Ui.Ink, 24);
-        var f = Ui.Button(picker, "العب مع صاحبك", Green, Color.white, 16, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(true); });
+        var f = Ui.Button(picker, "العب مع صاحبك", Primary, Color.white, 16, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(true); });
         ((RectTransform)f.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(176, 42), new Vector2(en ? -92 : 92, 34));
         Ui.Shine(f.transform, 0.1f);
         Ui.WithIcon(f, "friends", Color.white, 20);
@@ -374,7 +374,7 @@ public partial class GameUi : MonoBehaviour
         ((RectTransform)mk.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 46), new Vector2(0, -64));
         Ui.Shine(mk.transform, 0.2f);
         Ui.WithIcon(mk, "share", Ui.Ink, 22);
-        var free = Ui.Button(friendPanel, "غرفة ودية (من غير رهان)", Green, Color.white, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, 0); });
+        var free = Ui.Button(friendPanel, "غرفة ودية (من غير رهان)", Primary, Color.white, 15, () => { Sfx.Tap(); friendPanel.gameObject.SetActive(false); app.CreateRoom(mode, 0); });
         ((RectTransform)free.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(340, 40), new Vector2(0, -122));
         Ui.Shine(free.transform, 0.1f);
         Ui.WithIcon(free, "glass", Color.white, 20);
@@ -494,7 +494,7 @@ public partial class GameUi : MonoBehaviour
     void BuildLobby()
     {
         var card = Ui.Card(root, "Lobby");
-        card.color = new Color32(0x14, 0x66, 0x68, 0xfa);   // it opens at the table: the table's blue
+        card.color = new Color32(0x8e, 0x18, 0x32, 0xfa);   // the table's burgundy
         lobby = card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(440, 340), new Vector2(0, -10));
         Heading(lobby, "friends", "غرفة صحابك", 21, out _, out _);
         Ui.Divider(lobby, 360, -49);
@@ -506,7 +506,7 @@ public partial class GameUi : MonoBehaviour
         var tag = Ui.Box(chip.transform, "Copy", new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.18f)); tag.raycastTarget = false;
         tag.name = "Copy";
         var tt = Ui.Label(tag.transform, "انسخ", 12, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold); tt.rectTransform.Fill(2);
-        var share = Ui.Button(lobby, "شارك", Green, Color.white, 16, () => { Sfx.Tap(); Share(app.view); });
+        var share = Ui.Button(lobby, "شارك", Primary, Color.white, 16, () => { Sfx.Tap(); Share(app.view); });
         lobbyShare = (RectTransform)share.transform;
         Ui.Shine(share.transform, 0.1f);
         Ui.WithIcon(share, "share", Color.white, 20);
@@ -607,7 +607,7 @@ public partial class GameUi : MonoBehaviour
             // an empty seat: sit there (in a team game, to play with the partner you want)
             if (s == null && v.you >= 0 && teamGame)
             {
-                var sb = Ui.Button(row.transform, "اقعد هنا", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 12, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "sit", ["seat"] = (double)seat }); });
+                var sb = Ui.Button(row.transform, "اقعد هنا", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 12, () => { Sfx.Tap(); app.Send(new Dictionary<string, object> { ["t"] = "sit", ["seat"] = (double)seat }); });
                 ((RectTransform)sb.transform).Place(new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(Loc.En ? 1 : 0, 0.5f), new Vector2(84, 26), new Vector2(Loc.En ? (host ? -108 : -4) : (host ? 108 : 4), 0));
             }
         }
@@ -697,7 +697,7 @@ public partial class GameUi : MonoBehaviour
 
     /* ---------- at the table ---------- */
 
-    /* ---------- the table's frame: deep blue panels with gold edges, like the café's best tables ---------- */
+    /* ---------- the table's frame: burgundy panels with gold edges, like the café's best tables ---------- */
     // the two sides' bar (one against one, or two teams)
     RectTransform vsBar; readonly Text[] vsName = new Text[2], vsScore = new Text[2];
     readonly RawImage[] vsFace = new RawImage[2]; readonly RectTransform[] vsAvatar = new RectTransform[2]; readonly string[] vsFaceKey = new string[2];
@@ -1000,7 +1000,7 @@ public partial class GameUi : MonoBehaviour
             {
                 int i = Mathf.Max(0, Mathf.RoundToInt((-pos.y - 44) / 52f));
                 r.anchoredPosition = new Vector2(-10 - RailSize - 10, -RailTop - i * RailStep);
-                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x0f, 0x55, 0x58, 0xff));
+                var img = r.GetComponent<Image>(); if (img != null) Ui.NavyDress(img, new Color32(0x78, 0x13, 0x29, 0xff));
             }
         }
     }
@@ -1072,7 +1072,7 @@ public partial class GameUi : MonoBehaviour
         handBar = Ui.Rect("Hand", hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(560, 86), new Vector2((Cafe.PanelSide - Cafe.RailSide) / 2, 6));
 
         // voice chat: turn the mic on (then tap to mute and unmute)
-        var mic = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, ToggleMic);
+        var mic = Ui.Button(hud, "", new Color(0.24f, 0.035f, 0.075f, 0.85f), Color.white, 10, ToggleMic);
         ((RectTransform)mic.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(46, 46), new Vector2(-12, -44));
         micIcon = Ui.Picture(mic.transform, "Mic", Menus.Icon("micoff")); micIcon.rectTransform.Fill(9); micIcon.color = Ui.GoldLight;
         micButton = mic.GetComponent<Image>();
@@ -1080,7 +1080,7 @@ public partial class GameUi : MonoBehaviour
         // sound: one tap mutes everything (music, café sounds, game sounds); another brings back what was on.
         // Voice chat is not affected. (The same switches as in Settings.)
         RawImage soundIcon = null;
-        var snd = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, () =>
+        var snd = Ui.Button(hud, "", new Color(0.24f, 0.035f, 0.075f, 0.85f), Color.white, 10, () =>
         {
             bool anyOn = Sfx.SoundOn || Music.On || Music.CafeOn;
             if (anyOn)
@@ -1109,7 +1109,7 @@ public partial class GameUi : MonoBehaviour
         gameObject.AddComponent<DrinkMenu>().Build(app, hud);
 
         // the view: the whole scene, or just the board from above
-        var vb = Ui.Button(hud, "", new Color(0.03f, 0.19f, 0.2f, 0.85f), Color.white, 10, () =>
+        var vb = Ui.Button(hud, "", new Color(0.24f, 0.035f, 0.075f, 0.85f), Color.white, 10, () =>
         {
             Sfx.Tap();
             app.cafe.SetView(!Cafe.BoardView); app.dominoTable.ApplyView(); ShowViewIcon();
@@ -1146,8 +1146,8 @@ public partial class GameUi : MonoBehaviour
         endButtons.gameObject.SetActive(false);
 
         // the end of a round
-        var rp = Ui.Box(hud, "Round", new Color(0.03f, 0.19f, 0.2f, 0.93f));
-        Ui.NavyDress(rp, new Color32(0x14, 0x66, 0x68, 0xfa));
+        var rp = Ui.Box(hud, "Round", new Color(0.24f, 0.035f, 0.075f, 0.93f));
+        Ui.NavyDress(rp, new Color32(0x8e, 0x18, 0x32, 0xfa));
         resultPanel = rp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(380, 130), new Vector2(67, 30));
         resultTitle = Ui.Label(resultPanel, "", 22, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         resultTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(360, 34), new Vector2(0, -16));
@@ -1156,8 +1156,8 @@ public partial class GameUi : MonoBehaviour
         resultPanel.gameObject.SetActive(false);
 
         // the end of the match
-        var mp = Ui.Box(hud, "Match", new Color(0.03f, 0.19f, 0.2f, 0.96f));
-        Ui.NavyDress(mp, new Color32(0x14, 0x66, 0x68, 0xfa));
+        var mp = Ui.Box(hud, "Match", new Color(0.24f, 0.035f, 0.075f, 0.96f));
+        Ui.NavyDress(mp, new Color32(0x8e, 0x18, 0x32, 0xfa));
         matchPanel = mp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(400, 220), new Vector2(67, 4));
         matchTitle = Ui.Label(matchPanel, "", 26, Ui.Gold, TextAnchor.MiddleCenter, Ui.Bold);
         matchTitle.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 40), new Vector2(0, -16));
@@ -1179,7 +1179,7 @@ public partial class GameUi : MonoBehaviour
         ((RectTransform)home.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(150, 44), new Vector2(-90, 18));
         homeButton = home.gameObject;
         // the same people again (matchmade games)
-        var re = Ui.Button(matchPanel, "ماتش تاني معاهم", new Color32(0x22, 0xa0, 0x80, 0xff), Color.white, 15, () =>
+        var re = Ui.Button(matchPanel, "ماتش تاني معاهم", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 15, () =>
         {
             if (rematchMine) return;
             Sfx.Tap(); rematchMine = true; app.Send(new Dictionary<string, object> { ["t"] = "rematch" }); ShowRematch();
@@ -1192,7 +1192,7 @@ public partial class GameUi : MonoBehaviour
         var shi = Ui.Picture(sh.transform, "Share", Menus.Icon("share")); shi.rectTransform.Fill(8); shi.color = Ui.GoldLight;
         shareButton = sh.gameObject;
         // after a win with coins: watch one ad and get the winnings again
-        var db = Ui.Button(matchPanel, "", new Color32(0x2f, 0x9d, 0x6b, 0xff), Color.white, 14, () =>
+        var db = Ui.Button(matchPanel, "", new Color32(0xc8, 0x26, 0x48, 0xff), Color.white, 14, () =>
         {
             Sfx.Tap();
             if (app.net == null || !app.net.Online) { app.Toast(Loc.T("مش متصل بالسيرفر لسه")); return; }
@@ -1474,7 +1474,7 @@ public partial class GameUi : MonoBehaviour
     {
         if (watchBanner == null)
         {
-            var bg = Ui.Box(hud, "Watching", new Color(0.03f, 0.19f, 0.2f, 0.88f));
+            var bg = Ui.Box(hud, "Watching", new Color(0.24f, 0.035f, 0.075f, 0.88f));
             Ui.NavyDress(bg, Ui.Navy);
             watchBanner = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(300, 38), new Vector2((Cafe.PanelSide - Cafe.RailSide) / 2, -6));
             var eye = Ui.Picture(watchBanner, "Eye", Menus.Icon("view")); eye.color = Ui.Gold;
@@ -1891,7 +1891,7 @@ public partial class GameUi : MonoBehaviour
         if (v.MyTurn && secs >= 1 && secs <= 5 && secs != lastBeep) { if (secs == 5) { Sfx.Alert(); Sfx.Buzz(); } else Sfx.Tick(); }
         lastBeep = v.MyTurn ? secs : -1;
         timerSecs.color = hurry ? new Color(1f, 0.55f, 0.45f) : Color.white;
-        turnChipBg.color = v.MyTurn ? new Color(0.02f, 0.13f, 0.14f, 0.97f) : new Color(0.02f, 0.1f, 0.11f, 0.9f);
+        turnChipBg.color = v.MyTurn ? new Color(0.22f, 0.03f, 0.065f, 0.97f) : new Color(0.13f, 0.02f, 0.04f, 0.9f);
         // your turn just started: a chime, a short buzz, and the timer pulses gold three times
         bool mine = v.MyTurn && v.phase == "play" && !app.Watching;
         if (mine && !wasMyTurn) { turnPulseAt = Time.time; Sfx.Chime(); Sfx.Buzz(); }
