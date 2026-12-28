@@ -37,8 +37,6 @@ public class App : MonoBehaviour
     GameObject levelBox;
     RectTransform playNow, meCard, pillsRoot, gamesRow, firstHint, xpFill;
     RawImage playGlow, playIcon; Text playSub;
-    readonly Dictionary<string, GameObject> gameMarks = new Dictionary<string, GameObject>();
-    readonly Dictionary<string, RawImage> gameIcons = new Dictionary<string, RawImage>();
     readonly Dictionary<string, (RectTransform r, Text t, RawImage dot)> pills = new Dictionary<string, (RectTransform, Text, RawImage)>();
     readonly Dictionary<string, int> playing = new Dictionary<string, int>();
     /// Your card on the home screen (name, coins, level): the friends and collection buttons sit in it too.
@@ -47,7 +45,6 @@ public class App : MonoBehaviour
     public bool Touring { get; private set; }
     CanvasGroup homeGroup, toastGroup;
     float toastUntil;
-    readonly Dictionary<string, Image> gameButtons = new Dictionary<string, Image>();
 
     /// The games on the home list: the café's five tables.
     public static readonly string[] HomeGames = { "domino", "tawla", "chess", "ludo", "estimation" };
@@ -279,13 +276,14 @@ public class App : MonoBehaviour
         if (playNow != null)
         {
             // the big button steps aside while a game's choices are open (they have their own "quick play")
-            bool showPlay = game == null || !game.PickerOpen;
+            bool showPlay = game == null || (!game.PickerOpen && near < 0.4f);
+            playIn = showPlay ? Mathf.MoveTowards(playIn, 1, Mathf.Min(Time.unscaledDeltaTime, 1 / 30f) / 0.32f) : 0;
             if (playNow.gameObject.activeSelf != showPlay) { playNow.gameObject.SetActive(showPlay); if (playGlow != null) playGlow.gameObject.SetActive(showPlay); }
         }
         if (playNow != null && view == null)
         {
             float beat = Mathf.Sin(Time.time * 3.2f);
-            playNow.localScale = Vector3.one * (1 + 0.035f * beat);
+            playNow.localScale = Vector3.one * (1 + 0.035f * beat) * Mathf.LerpUnclamped(0.6f, 1, Ui.Back(playIn));
             if (playGlow != null) { playGlow.color = new Color(1f, 0.75f, 0.3f, 0.32f + 0.2f * beat); playGlow.rectTransform.localScale = Vector3.one * (1 + 0.07f * beat); }
             if (newbie && firstHint != null) firstHint.anchoredPosition = new Vector2(PlayX, 92 + 5 * Mathf.Abs(Mathf.Sin(Time.time * 2.6f)));
         }
@@ -361,7 +359,6 @@ public class App : MonoBehaviour
         picked = null;
         game.HidePicker();
         cafe.Focus(null);
-        PaintGames(null);
         Sfx.Tap();
     }
 
@@ -680,6 +677,7 @@ public class App : MonoBehaviour
         toastUntil = 0;   // a game's hint doesn't stay up over the café
         voice.Leave(); voice.Sync(null);
         cafe.SetGame(false);
+        picked = null; cafe.Focus(null);
         Upright(false);
         Music.Home(true);
         homeGroup.alpha = 1; homeGroup.blocksRaycasts = true;
@@ -737,7 +735,7 @@ public class App : MonoBehaviour
         get { var g = PlayerPrefs.GetString("lastGame", "domino"); return GameUi.GameModes.ContainsKey(g) && !GamesOff.Contains(g) ? g : "domino"; }
     }
 
-    string picked;
+    string picked; float playIn = 1;
     void Pick(string g)
     {
         if (!GameUi.GameModes.ContainsKey(g)) return;
@@ -746,23 +744,10 @@ public class App : MonoBehaviour
         if (g == picked && game.PickerOpen) return;   // already showing this game's choices
         picked = g;
         cafe.Focus(g);
-        PaintGames(g);
         RefreshPlayNow();
         game.ShowPicker(g, Loc.T(GameNames[g]));
         // the big button steps aside at once (not a frame later, in Update)
         if (playNow != null) { playNow.gameObject.SetActive(false); if (playGlow != null) playGlow.gameObject.SetActive(false); }
-    }
-
-    /// The game cards at the bottom: the chosen one lit gold.
-    void PaintGames(string g)
-    {
-        foreach (var kv in gameButtons)
-        {
-            bool on = kv.Key == g;
-            kv.Value.GetComponentInChildren<Text>().color = on ? Ui.Ink : Ui.GoldLight;
-            if (gameMarks.TryGetValue(kv.Key, out var mk)) mk.SetActive(on);
-            kv.Value.color = on ? Ui.Gold : Menus.GlassColor;
-        }
     }
 
     public static Texture2D GameIconOf(string g) => GameIcon(g);
@@ -830,7 +815,7 @@ public class App : MonoBehaviour
         if (cafe != null && cafe.ready && !Recording && cafe.focus != g)
         {
             picked = g; game.HidePicker();
-            cafe.Focus(g); PaintGames(g);
+            cafe.Focus(g);
             for (float t = 0; t < 0.7f; t += Time.deltaTime) yield return null;
         }
         launching = false;
@@ -842,7 +827,7 @@ public class App : MonoBehaviour
     void SetNewbie(bool on)
     {
         newbie = on;
-        if (gamesRow != null) gamesRow.gameObject.SetActive(false);   // (the games are picked at their tables)
+        if (gamesRow != null) gamesRow.gameObject.SetActive(!on);
         if (pillsRoot != null) pillsRoot.gameObject.SetActive(!on);
         if (firstHint != null) firstHint.gameObject.SetActive(on);
         menus?.Simple(on);
@@ -867,9 +852,10 @@ public class App : MonoBehaviour
 
     /// The tables' name tags over the café floor, each where its table is on the screen, with the number playing.
     float lobbyAskAt = -100;
+    CanvasGroup pillsGroup, gamesGroup;
     // the home screen's café: a picture of the room with a table for every game, over the 3D room, which then isn't
     // drawn at all (a cooler phone). Tap a table: the view moves in to it (its own close picture fades in).
-    RawImage homePicture, homeClose; int cafeMask; float near; string nearGame;
+    RawImage homePicture; int cafeMask; float near; string nearGame;
     const float RoomShape = 1.5f;   // the pictures' width to height
     /// Each table in the picture (0..1 from the bottom left): its middle, half its width, its near edge and the top of
     /// whoever sits at it. (tools/newlook/lobby.py prints them.)
@@ -882,45 +868,113 @@ public class App : MonoBehaviour
 
     static Rect Cover(float a, float middle) => a > RoomShape ? new Rect(0, Mathf.Clamp(middle - RoomShape / a / 2, 0, 1 - RoomShape / a), 1, RoomShape / a) : new Rect((1 - a / RoomShape) / 2, 0, a / RoomShape, 1);
 
+    /// The way in to each table: two pictures taken from camera places on the way and the close one, each as the part of
+    /// the room's picture it covers (matched on the table itself, tools/newlook/fit.py), so the table never slips from
+    /// one picture to the next and the whole move reads as one camera.
+    static readonly Dictionary<string, Rect[]> Way = new Dictionary<string, Rect[]>
+    {
+        ["domino"] = new[] { new Rect(0.0635f, 0.0604f, 0.8138f, 0.8153f), new Rect(0.1039f, 0.116f, 0.6516f, 0.6574f), new Rect(0.1319f, 0.169f, 0.5019f, 0.5163f) },
+        ["tawla"] = new[] { new Rect(0.2207f, 0.0604f, 0.8138f, 0.8153f), new Rect(0.3827f, 0.116f, 0.6516f, 0.6574f), new Rect(0.5101f, 0.169f, 0.5019f, 0.5163f) },
+        ["chess"] = new[] { new Rect(0.0593f, 0.2186f, 0.7647f, 0.7158f), new Rect(0.0938f, 0.3895f, 0.5608f, 0.4806f), new Rect(0.1161f, 0.5251f, 0.3699f, 0.2805f) },
+        ["ludo"] = new[] { new Rect(0.1671f, 0.2206f, 0.7569f, 0.7147f), new Rect(0.283f, 0.3929f, 0.5509f, 0.4786f), new Rect(0.3687f, 0.5292f, 0.3683f, 0.2781f) },
+        ["estimation"] = new[] { new Rect(0.268f, 0.2186f, 0.7647f, 0.7158f), new Rect(0.4644f, 0.3895f, 0.5608f, 0.4806f), new Rect(0.62f, 0.5251f, 0.3699f, 0.2805f) }
+    };
+    readonly RawImage[] wayPics = new RawImage[3]; readonly EdgeFade[] wayEdges = new EdgeFade[3];
+    float nearAim, nearSpeed, homeShow, nearSince; string wayGame;
+
+    /// How big the view is at a point of the way in (0 the whole room, 1 at the table): each step shrinks it by the same
+    /// part, which the eye reads as an even speed, about the one spot that doesn't move.
+    static Rect Along(Rect from, Rect to, float e)
+    {
+        float kx = to.width / from.width, ky = to.height / from.height;
+        float fx = (to.x - from.x * kx) / (1 - kx), fy = (to.y - from.y * ky) / (1 - ky);
+        float x = Mathf.Pow(kx, e), y = Mathf.Pow(ky, e);
+        return new Rect(fx + (from.x - fx) * x, fy + (from.y - fy) * y, from.width * x, from.height * y);
+    }
+
     void HomePicture()
     {
         if (homePicture == null || cafe == null || !cafe.ready || cafe.cam == null) return;
         bool on = view == null && !Touring && !AdFilm.Any && !cafe.FixedShot && homeGroup.alpha > 0.01f;
-        if (homePicture.gameObject.activeSelf != on) homePicture.gameObject.SetActive(on);
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 1 / 30f);   // (a slow frame never skips part of the move)
+        // a game opening: the table's picture gives way to the real table; and after a game, the other way round
+        homeShow = Mathf.MoveTowards(homeShow, on ? 1 : 0, dt / 0.35f);
+        if (Touring || AdFilm.Any || cafe.FixedShot || (view != null && near < 0.5f)) homeShow = 0;
+        bool draw = homeShow > 0;
+        if (homePicture.gameObject.activeSelf != draw) homePicture.gameObject.SetActive(draw);
         if (cafeMask == 0) cafeMask = cafe.cam.cullingMask;
-        int mask = on && homeGroup.alpha > 0.99f ? 0 : cafeMask;
+        int mask = on && homeShow >= 1 ? 0 : cafeMask;
         if (cafe.cam.cullingMask != mask) cafe.cam.cullingMask = mask;
-        if (!on) { near = 0; if (homeClose.gameObject.activeSelf) homeClose.gameObject.SetActive(false); return; }
+        if (view != null)
+        {
+            // (when it ends, the view starts at that game's table and pulls back to the whole café)
+            string g = Modes.GameOf(view.mode);
+            if (!draw && g != null && Way.ContainsKey(g)) { nearGame = g; near = nearAim = 1; nearSpeed = 0; }
+        }
+        if (!draw)
+        {
+            if (view == null) { near = nearAim = nearSpeed = 0; }
+            foreach (var w in wayPics) if (w != null && w.gameObject.activeSelf) w.gameObject.SetActive(false);
+            return;
+        }
         float a = Screen.width / (float)Mathf.Max(1, Screen.height);
-        // in to the picked table, and back out
-        if (picked != null && picked != nearGame && Places.ContainsKey(picked) && (near < 0.02f || nearGame == null)) nearGame = picked;
-        bool there = picked != null && picked == nearGame;
-        near = Mathf.MoveTowards(near, there ? 1 : 0, Time.unscaledDeltaTime / 0.6f);
-        float e = near * near * (3 - 2 * near);
+        if (on)
+        {
+            // in to the picked table and back out: it gathers speed, and lands softly; a change of mind half way just turns it
+            if (picked != null && picked != nearGame && Places.ContainsKey(picked) && (near < 0.02f || nearGame == null)) nearGame = picked;
+            bool there = picked != null && picked == nearGame;
+            nearAim = Mathf.MoveTowards(nearAim, there ? 1 : 0, dt / 0.42f);
+            near = Mathf.SmoothDamp(near, nearAim, ref nearSpeed, 0.12f, 20f, dt);
+            if (Mathf.Abs(near - (there ? 1 : 0)) < 0.0015f && nearAim == (there ? 1 : 0)) near = nearAim;
+        }
+        nearSince = near > 0.98f ? nearSince + dt : 0;
         var whole = Cover(a, 0.56f);
         roomView = whole;
-        if (nearGame != null && e > 0)
+        bool way = nearGame != null && near > 0 && Way.ContainsKey(nearGame);
+        Rect[] legs = way ? Way[nearGame] : null;
+        if (way)
         {
-            var p = Places[nearGame];
-            float k = Mathf.Lerp(1f, 0.42f, e);
-            // (the table comes to the left of the screen, as in its close picture)
-            var size = new Vector2(whole.width * k, whole.height * k);
-            var from = whole.position; var to = new Vector2(p.at.x - size.x * 0.29f, p.at.y - size.y * 0.45f);
-            to.x = Mathf.Clamp(to.x, 0, 1 - size.x); to.y = Mathf.Clamp(to.y, 0, 1 - size.y);
-            roomView = new Rect(Vector2.Lerp(from, to, e), size);
+            var full = Cover(a, 0.5f); var last = legs[2];
+            var to = new Rect(last.x + full.x * last.width, last.y + full.y * last.height, full.width * last.width, full.height * last.height);
+            // at the table the view keeps breathing a little, and moves in a touch more as the real game opens
+            float hold = Mathf.Clamp01(nearSince / 1.5f); hold = hold * hold * (3 - 2 * hold);
+            float close = 0.012f * hold * (1 - Mathf.Cos(nearSince * 0.6f)) + (on ? 0 : 0.06f * (1 - homeShow));
+            roomView = Along(whole, to, near);
+            var c = roomView.center; roomView.size *= 1 - close; roomView.center = c;
         }
         homePicture.uvRect = roomView;
-        homePicture.color = new Color(1, 1, 1, homeGroup.alpha);   // (it comes in with the buttons)
-        float c = Mathf.Clamp01((near - 0.45f) / 0.55f);
-        bool close = c > 0 && nearGame != null;
-        if (homeClose.gameObject.activeSelf != close) homeClose.gameObject.SetActive(close);
-        if (close)
+        homePicture.color = new Color(1, 1, 1, Mathf.Min(homeShow, homeGroup.alpha > 0 || !on ? 1 : 0));
+        if (way && wayGame != nearGame)
         {
-            if (homeClose.name != nearGame) { homeClose.name = nearGame; homeClose.texture = Ui.New("t_" + nearGame); }
-            var full = Cover(a, 0.5f); float z = Mathf.Lerp(0.12f, 0f, c);   // (still moving in as it appears)
-            homeClose.uvRect = new Rect(full.x - full.width * z / 2 + z * 0.06f, full.y - full.height * z / 2, full.width * (1 + z), full.height * (1 + z));
-            homeClose.color = new Color(1, 1, 1, c * c * (3 - 2 * c) * homeGroup.alpha);
+            wayGame = nearGame;
+            wayPics[0].texture = Ui.New("w_" + nearGame + "_1"); wayPics[1].texture = Ui.New("w_" + nearGame + "_2"); wayPics[2].texture = Ui.New("t_" + nearGame);
         }
+        // each picture of the way fades in (from its middle outward) while the view comes down to what it shows
+        int top = -1; float before = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            bool show = false;
+            if (way)
+            {
+                float fills = i == 2 ? 1 : Mathf.Log(legs[i].width) / Mathf.Log(legs[2].width);
+                float k = Mathf.Clamp01((near - Mathf.Lerp(before, fills, 0.12f)) / ((fills - before) * 0.88f)); before = fills;
+                k = k * k * (3 - 2 * k);
+                show = k > 0.002f && wayPics[i].texture != null;
+                if (show)
+                {
+                    var r = wayPics[i].rectTransform; var u = legs[i];
+                    r.anchorMin = new Vector2((u.x - roomView.x) / roomView.width, (u.y - roomView.y) / roomView.height);
+                    r.anchorMax = new Vector2((u.xMax - roomView.x) / roomView.width, (u.yMax - roomView.y) / roomView.height);
+                    r.offsetMin = r.offsetMax = Vector2.zero;
+                    wayPics[i].color = new Color(1, 1, 1, k * homeShow);
+                    wayEdges[i].Set(0.16f * (1 - k));
+                    if (k >= 1 && i == 2) top = i;
+                }
+            }
+            if (wayPics[i].gameObject.activeSelf != show) wayPics[i].gameObject.SetActive(show);
+        }
+        // (the pictures wholly covered by the last one aren't drawn)
+        if (top == 2) { homePicture.color = Color.clear; wayPics[0].gameObject.SetActive(false); wayPics[1].gameObject.SetActive(false); }
     }
 
     /// The table under a tap on the room (the table itself, or whoever sits at it), or null.
@@ -943,8 +997,16 @@ public class App : MonoBehaviour
     void UpdatePills()
     {
         if (pillsRoot == null || cafe == null || !cafe.ready) return;
-        bool show = view == null && !newbie && !Touring && near < 0.05f && picked == null && homeGroup.alpha > 0.5f && homePicture != null && homePicture.gameObject.activeSelf;
+        bool show = view == null && !newbie && !Touring && near < 0.35f && homeGroup.alpha > 0.5f && homePicture != null && homePicture.gameObject.activeSelf;
         if (show && net != null && net.Online && Time.time - lobbyAskAt > 20f) { lobbyAskAt = Time.time; Send(new Dictionary<string, object> { ["t"] = "lobby" }); }
+        // (the names and the games' buttons go as the view moves in, and come back as it pulls out)
+        float here = 1 - Mathf.Clamp01(near / 0.3f); here = here * here * (3 - 2 * here);
+        if (pillsGroup == null) { pillsGroup = pillsRoot.gameObject.AddComponent<CanvasGroup>(); gamesGroup = gamesRow.gameObject.AddComponent<CanvasGroup>(); }
+        pillsGroup.alpha = here; pillsGroup.blocksRaycasts = here > 0.9f;
+        gamesGroup.alpha = here; gamesGroup.blocksRaycasts = here > 0.9f;
+        float step = Mathf.Min(50, (homeRoot.rect.height - 138) / HomeGames.Length);
+        gamesRow.sizeDelta = new Vector2(56, step * HomeGames.Length); gamesRow.anchoredPosition = new Vector2(-12 + 70 * (1 - here), 4);
+        for (int i = 0; i < gamesRow.childCount; i++) ((RectTransform)gamesRow.GetChild(i)).anchoredPosition = new Vector2(0, -i * step);
         foreach (var kv in pills)
         {
             var (r, t, dot) = kv.Value;
@@ -1240,8 +1302,12 @@ public class App : MonoBehaviour
         // the new café picture behind everything (its own canvas, under the buttons)
         var backCanvas = Ui.MakeCanvas("Home picture", 5);
         homePicture = Ui.Picture(backCanvas.transform, "Cafe", Ui.New("lobby")); homePicture.rectTransform.Fill();
-        homeClose = Ui.Picture(backCanvas.transform, "Close", null); homeClose.rectTransform.Fill();
-        homePicture.gameObject.SetActive(false); homeClose.gameObject.SetActive(false);
+        homePicture.gameObject.SetActive(false);
+        for (int i = 0; i < 3; i++)
+        {
+            wayPics[i] = Ui.Picture(backCanvas.transform, "Way " + (i + 1), null); wayEdges[i] = wayPics[i].gameObject.AddComponent<EdgeFade>();
+            wayPics[i].gameObject.SetActive(false);
+        }
 
         // soft shades behind the button columns (left and right) and the top bar, so they stand out from the café
         void Shade(Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, float turn, float alpha)
@@ -1316,34 +1382,12 @@ public class App : MonoBehaviour
             pill.gameObject.SetActive(false);
         }
 
-        // the games, a row of cards at the bottom right (or tap a table in the café)
-        gamesRow = Ui.Rect("Games", root).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(HomeGames.Length * CardStep - 6, CardH), new Vector2(-12, 12));
-        var title = Ui.Label(gamesRow, "اختار لعبتك", 15, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
-        title.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(300, 22), new Vector2(0, 5));
-        title.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.9f);
+        // the five games, round buttons up the right side from the bottom (or tap a table in the café)
+        gamesRow = Ui.Rect("Games", root).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(56, 250), new Vector2(-12, 4));
         for (int i = 0; i < HomeGames.Length; i++)
         {
             var g = HomeGames[i];
-            int k = Loc.En ? i : HomeGames.Length - 1 - i;   // Arabic reads right to left: the first game on the right
-            var b = Ui.Button(gamesRow, GameNames[g], Menus.GlassColor, Ui.GoldLight, 11, () => { Sfx.Tap(); Pick(g); });
-            ((RectTransform)b.transform).Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(CardStep - 6, CardH), new Vector2(k * CardStep, 0));
-            var lbl = b.GetComponentInChildren<Text>();
-            lbl.rectTransform.anchorMin = new Vector2(0, 0); lbl.rectTransform.anchorMax = new Vector2(1, 0); lbl.rectTransform.pivot = new Vector2(0.5f, 0);
-            lbl.rectTransform.sizeDelta = new Vector2(-6, 22); lbl.rectTransform.anchoredPosition = new Vector2(0, 3);
-            lbl.fontSize = 14; FitText.OneLine(lbl);
-            // the game's own board, from above, over its name
-            var ic = Ui.Picture(b.transform, "Icon", Ui.New("g_" + g)); ic.color = Color.white;
-            ic.rectTransform.anchorMin = Vector2.zero; ic.rectTransform.anchorMax = Vector2.one;
-            ic.rectTransform.offsetMin = new Vector2(5, 26); ic.rectTransform.offsetMax = new Vector2(-5, -5);
-            float shape = (CardStep - 16f) / (CardH - 31f), pic = 294f / 336f;
-            ic.uvRect = shape > pic ? new Rect(0, (1 - pic / shape) / 2, 1, pic / shape) : new Rect((1 - shape / pic) / 2, 0, shape / pic, 1);
-            gameButtons[g] = b.GetComponent<Image>();
-            gameIcons[g] = ic;
-            Ui.Glass(b.transform, 0.5f);
-            // the chosen game: a gold tile, and a little gold bar under it
-            var mark = Ui.Box(gamesRow, "Mark", Ui.Gold);
-            mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(26, 3.5f), new Vector2(k * CardStep + CardStep / 2 - 3, -4));
-            gameMarks[g] = mark.gameObject; mark.gameObject.SetActive(false);
+            Menus.GameButton(gamesRow, GameIcon(g), GameNames[g], () => { Sfx.Tap(); Pick(g); }).name = "Game " + g;
         }
 
         // the one big button: straight into a game (the last one you played), with a soft glow breathing behind it
@@ -1383,7 +1427,7 @@ public class App : MonoBehaviour
     }
 
     // the home screen's cards and big button, in canvas units (the button's middle, from the left)
-    const float CardStep = 84, CardH = 100, PlayW = 184, PlayX = 0;   // (in the middle, between the two front tables)
+    const float PlayW = 184, PlayX = 0;   // (in the middle, between the two front tables)
     /// The gold button: bright at the top, a darker lip, a pale edge, standing on a shadow.
     static void GoldDress(Image img)
     {
@@ -1484,7 +1528,15 @@ public class App : MonoBehaviour
         Loc.Set(false); yield return new WaitForSeconds(0.5f);
         foreach (var (open, name) in new (System.Action, string)[] { (() => menus.OpenWheel(), "wheel"), (() => { menus.OpenPrizeRace(); menus.FakeRace(); }, "race"), (() => menus.OpenRewards(), "rewards"), (() => menus.OpenSettings(), "settings"), (() => menus.OpenShop(0), "shop"), (() => menus.OpenSeason(), "season") })
         { open(); yield return new WaitForSeconds(0.9f); Still("q0-" + name + ".png"); yield return new WaitForSeconds(0.4f); menus.Close(); menus.Close(); yield return new WaitForSeconds(0.3f); }
-        Pick("domino"); yield return new WaitForSeconds(1.2f); Still("q0-picker.png"); yield return new WaitForSeconds(0.4f); Unpick(); yield return new WaitForSeconds(0.4f);
+        Pick("domino"); yield return new WaitForSeconds(1.2f); Still("q0-picker.png"); yield return new WaitForSeconds(0.4f); Unpick(); yield return new WaitForSeconds(1.5f);
+        foreach (var zg in new[] { "chess", "tawla" })
+        {
+            Pick(zg);
+            foreach (var at in new[] { 0.25f, 0.5f, 0.75f, 0.93f }) { while (near < at) yield return null; Still("q0-zoom-" + zg + "-" + (int)(at * 100) + ".png"); yield return null; }
+            yield return new WaitForSeconds(1f); Still("q0-zoom-" + zg + "-in.png"); yield return new WaitForSeconds(0.3f);
+            Unpick(); while (near > 0.5f) yield return null; Still("q0-zoom-" + zg + "-out.png"); yield return new WaitForSeconds(1.5f);
+        }
+        Pick("domino"); yield return new WaitForSeconds(0.5f); Unpick(); yield return new WaitForSeconds(0.4f);
         foreach (var (mode, want, tag) in new[] { ("ffa2", "domino", "domino"), ("ffa4", "domino", "four"), ("estimation", "estimation", "estimation"), ("chess", "chess", "chess"), ("mahbousa", "tawla", "backgammon"), ("ludo2", "ludo", "ludo") })
         {
             if (view != null) Leave();

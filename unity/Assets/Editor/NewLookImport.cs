@@ -13,7 +13,7 @@ public class NewLookImport : AssetPostprocessor
         t.textureCompression = TextureImporterCompression.Compressed;
         // (the pictures of the screens are drawn at their size: no smaller copies; the table and boards need them)
         string n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-        bool flat = n == "lobby" || n.StartsWith("splash") || n.StartsWith("t_") || n.StartsWith("g_");
+        bool flat = n == "lobby" || n.StartsWith("splash") || n.StartsWith("t_") || n.StartsWith("w_") || n.StartsWith("g_");
         t.mipmapEnabled = !flat;
         t.anisoLevel = flat ? 1 : 4;
     }

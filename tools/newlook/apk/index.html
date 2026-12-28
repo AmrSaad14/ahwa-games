@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>*{margin:0}html,body{width:100%;height:100%;overflow:hidden;background:#04191a}iframe{border:0;position:absolute;left:0;top:0;transform-origin:0 0}</style><body><script>
+/* the game's own way to fit a screen: never less than 844 x 390 units, whatever the phone */
+var f=null,last='';function fit(){var w=innerWidth,h=innerHeight;if(w<h||w<100)return;var c=(window.App?App.cut():0),k=Math.min(w/844,h/390),W=Math.ceil(w/k),H=Math.ceil(h/k),i=Math.round(c/k),key=W+'x'+H+'/'+i;if(key===last)return;last=key;if(f)f.remove();f=document.createElement('iframe');f.style.width=W+'px';f.style.height=H+'px';f.style.transform='scale('+k+')';f.src='ui/new.html?app=1&s=home&on=0&in=0,'+i+',0,'+i;document.body.appendChild(f)}
+function home(){last='';fit()}
+addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setTimeout(fit,250)});setTimeout(fit,300);
+</script></body>

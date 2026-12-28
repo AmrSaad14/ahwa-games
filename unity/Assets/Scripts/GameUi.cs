@@ -429,7 +429,8 @@ public partial class GameUi : MonoBehaviour
     public void ShowPicker(string g, string gameName)
     {
         game = g;
-        picker.gameObject.SetActive(true);
+        if (!picker.gameObject.activeSelf) pickerIn = -0.35f;   // (a beat after the view starts to move)
+        pickerOpen = true; picker.gameObject.SetActive(true);
         friendPanel.gameObject.SetActive(false);
         pickerTitle.Set(gameName);
         pickerIcon.texture = App.GameIconOf(g);
@@ -446,6 +447,7 @@ public partial class GameUi : MonoBehaviour
         float k_ = Mathf.Min(1f, (root.rect.height - 92) / (344 + extra));
         picker.localScale = Vector3.one * k_;
         picker.anchoredPosition = new Vector2(root.rect.width / 2 - 200 * k_ - 14, -root.rect.height / 2 + (344 + extra) * k_ / 2 + Mathf.Max(6, (root.rect.height - 92 - (344 + extra) * k_) / 2));
+        pickerAt = picker.anchoredPosition; pickerSize = k_; MovePicker();
         modeTrack.sizeDelta = new Vector2(376, 44 + extra);
         modeRow.sizeDelta = new Vector2(368, 36 + extra);
         stakeRect.anchoredPosition = new Vector2(0, -110 - extra);
@@ -465,8 +467,28 @@ public partial class GameUi : MonoBehaviour
         RefreshPicker();
     }
     public void ShowFriendPanel() { if (picker.gameObject.activeSelf) friendPanel.gameObject.SetActive(true); }
-    public void HidePicker() { picker.gameObject.SetActive(false); }
-    public bool PickerOpen => picker != null && picker.gameObject.activeSelf;
+    /// Closed: it slides off to the right as the view pulls back (at once when a game opens).
+    public void HidePicker()
+    {
+        pickerOpen = false; friendPanel.gameObject.SetActive(false);
+        if (app.view != null || pickerIn <= 0) picker.gameObject.SetActive(false);
+        MovePicker();
+    }
+    public bool PickerOpen => picker != null && pickerOpen;
+    bool pickerOpen; float pickerIn; CanvasGroup pickerGroup; Vector2 pickerAt; float pickerSize = 1;
+
+    void MovePicker()
+    {
+        if (!picker.gameObject.activeSelf) return;
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 1 / 30f);
+        pickerIn = Mathf.MoveTowards(pickerIn, pickerOpen ? 1 : 0, dt / (pickerOpen ? 0.42f : 0.24f));
+        if (!pickerOpen && (pickerIn <= 0 || app.view != null)) { picker.gameObject.SetActive(false); return; }
+        if (pickerGroup == null) pickerGroup = picker.gameObject.AddComponent<CanvasGroup>();
+        float k = Mathf.Clamp01(pickerIn), e = pickerOpen ? Ui.Ease(k) : k * k;
+        pickerGroup.alpha = Mathf.Clamp01(k * 1.8f); pickerGroup.blocksRaycasts = pickerOpen; pickerGroup.interactable = true;
+        picker.anchoredPosition = pickerAt + new Vector2(150 * (1 - e), 0);
+        picker.localScale = Vector3.one * pickerSize * Mathf.Lerp(0.94f, 1, e);
+    }
 
     void RefreshPicker()
     {
@@ -1868,6 +1890,7 @@ public partial class GameUi : MonoBehaviour
     void Update()
     {
         Orient();
+        MovePicker();
         if (queuePanel.gameObject.activeSelf)
         {
             float left = botsAtLocal - Time.time;

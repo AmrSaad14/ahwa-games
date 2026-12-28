@@ -251,6 +251,18 @@ public partial class Menus : MonoBehaviour
         t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(Btn.x + 6, 14), new Vector2(0, -1)); Edge(t);
         return r;
     }
+    /// One of the five games' buttons on the lobby's right side: like the rail on the left, its name under it.
+    public static RectTransform GameButton(RectTransform col, Texture2D icon, string label, Action onClick)
+    {
+        var b = Ui.Button(col, "", GlassColor, Ui.GoldLight, 10, () => onClick());
+        var r = ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x, 50), Vector2.zero);
+        Ui.RoundFace(b.transform, GlassColor, 36);
+        var ic = Ui.Picture(r, "Icon", icon); ic.color = Ui.GoldLight;
+        ic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(22, 22), new Vector2(0, -7));
+        var t = Ui.Label(r, label, 9, Ui.GoldLight, TextAnchor.MiddleCenter, Ui.Bold);
+        t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(Btn.x + 14, 14), new Vector2(0, -35)); Edge(t);
+        return r;
+    }
     const float RailGap = 6;
     /// Words that lie straight on the café's picture: bigger, white, with a dark edge.
     static void Edge(Text t) { t.fontSize = 10; t.color = Color.white; var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.005f, 0.02f, 0.95f); o.effectDistance = new Vector2(1, -1); FitText.OneLine(t); }

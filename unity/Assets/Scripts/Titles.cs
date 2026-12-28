@@ -152,6 +152,32 @@ public class UiGradient : BaseMeshEffect
     }
 }
 
+/// Softens a picture's edges away (a part of its width and height all round), so it melts into what's behind it.
+public class EdgeFade : BaseMeshEffect
+{
+    float edge;
+    public void Set(float e) { if (Mathf.Abs(e - edge) < 0.0005f) return; edge = e; if (graphic != null) graphic.SetVerticesDirty(); }
+    public override void ModifyMesh(VertexHelper vh)
+    {
+        if (!IsActive() || edge <= 0 || vh.currentVertCount != 4) return;
+        UIVertex lo = new UIVertex(), hi = new UIVertex();
+        vh.PopulateUIVertex(ref lo, 0); vh.PopulateUIVertex(ref hi, 2);
+        vh.Clear();
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+            {
+                float u = x == 0 ? 0 : x == 1 ? edge : x == 2 ? 1 - edge : 1, w = y == 0 ? 0 : y == 1 ? edge : y == 2 ? 1 - edge : 1;
+                var v = lo;
+                v.position = new Vector3(Mathf.Lerp(lo.position.x, hi.position.x, u), Mathf.Lerp(lo.position.y, hi.position.y, w), 0);
+                v.uv0 = new Vector4(Mathf.Lerp(lo.uv0.x, hi.uv0.x, u), Mathf.Lerp(lo.uv0.y, hi.uv0.y, w), 0, 0);
+                if (x == 0 || x == 3 || y == 0 || y == 3) v.color.a = 0;
+                vh.AddVert(v);
+            }
+        for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 3; x++) { int i = y * 4 + x; vh.AddTriangle(i, i + 4, i + 5); vh.AddTriangle(i, i + 5, i + 1); }
+    }
+}
+
 /// The title's moving effect: shine (a light sweeps across), glow (it breathes), pulse (it beats gently).
 public class TitleFx : MonoBehaviour
 {
