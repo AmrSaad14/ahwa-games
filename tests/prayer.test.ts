@@ -29,6 +29,8 @@ test('a prayer notification goes out once, to phones that did not turn it off', 
   const push = new Push(store, { serviceAccount: JSON.stringify({ client_email: 'x', private_key: 'y', project_id: 'p' }), times: '', tz: 'Africa/Cairo' });
   (push as unknown as { send: (t: string, ti: string) => Promise<boolean> }).send = async (token, title) => { sent.push({ token, title }); return true; };
   const asr = prayerTimes(new Date('2026-11-07T10:00:00Z')).asr;
+  assert.equal(await push.prayerTick(new Date(asr + 30_000)), 0, 'switched off unless PRAYER_PUSH=on');
+  process.env.PRAYER_PUSH = 'on';
   assert.equal(await push.prayerTick(new Date(asr - 60_000)), 0, 'not before the time');
   assert.equal(await push.prayerTick(new Date(asr + 30_000)), 1);
   assert.deepEqual(sent, [{ token: 'tok-a', title: 'أذان العصر' }]);

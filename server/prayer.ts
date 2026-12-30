@@ -6,6 +6,9 @@ const FAJR = 19.5, ISHA = 17.5;
 // a minute or two of care, as Egyptian calendars do (never call it early)
 const SAFETY: Record<PrayerName, number> = { fajr: 1, dhuhr: 2, asr: 1, maghrib: 2, isha: 1 };
 
+/** Prayer reminders are switched off for everyone. PRAYER_PUSH=on in the server's settings brings them (and their switch in the app) back. */
+export const prayerOn = () => process.env.PRAYER_PUSH === 'on';
+
 export type PrayerName = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 export const PRAYERS: PrayerName[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 

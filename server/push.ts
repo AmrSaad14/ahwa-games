@@ -16,7 +16,7 @@
 // Free hosts that sleep when nobody plays can't run a clock: point any free cron service (cron-job.org, for
 // example) at PUBLIC_URL/api/cron/push?key=ADMIN_KEY every 15 minutes; it wakes the server and sends any reminder
 // that is due. A reminder is sent at most once per time slot, even across restarts.
-import { prayerTimes, PRAYERS, PRAYER_TEXT } from './prayer';
+import { prayerOn, prayerTimes, PRAYERS, PRAYER_TEXT } from './prayer';
 import crypto from 'node:crypto';
 import http2 from 'node:http2';
 import type { Store } from './db';
@@ -214,7 +214,7 @@ export class Push {
 
   /** At each prayer time in Cairo (a few minutes' window, once each): a notification to every phone that wants it. */
   async prayerTick(now = new Date()): Promise<number> {
-    if (!this.enabled) return 0;
+    if (!this.enabled || !prayerOn()) return 0;
     const times = prayerTimes(now);
     for (const p of PRAYERS) {
       const at = times[p];
